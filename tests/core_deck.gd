@@ -4,6 +4,9 @@ func run(p) -> void:
 	var n = p.get_tree().current_scene
 	var s: Ship = n.ships.sloop
 	var c := Game.captain
+	s.anchor_down = false
+	for t in n.things.values():
+		if t is Door: t.locked = false
 	await p.wait(1.0)
 	p.check(c.ship == s and c.on_floor, "captain stands aboard the sloop")
 	var before := s.to_local(c.global_position)

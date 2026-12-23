@@ -11,15 +11,18 @@ var key_item := "iron_keys"
 var iron := false
 var guarded := false               ## found open, it is something to wonder about
 var open := false
-var locked := false
+var locked := false:
+	set(v):
+		locked = v
+		_weigh()
 var broken := false
 var size := Vector3(1.1, 2.1, 0.1) ## door: width, height, thick. Hatch: width, thick, depth.
 var _leaf: Node3D
 var _shape: CollisionShape3D
+var _cells := PackedInt64Array()   ## walking graph points in the doorway
 var _tick := randi() % 8
 var _auto := 0.0                   ## seconds until it closes behind an NPC
 var _strength := 60.0
-var _work := 0.0
 
 static func make_door(s: Ship, at: Vector3, portal_name: String, d_size := Vector3(1.1, 2.1, 0.1), is_iron := false) -> Door:
 	var d := Door.new()
@@ -67,7 +70,20 @@ func _ready() -> void:
 			m = Kit.box(size, Color(0.2, 0.21, 0.23) if iron or kind == Kind.CAGE else Color(0.36, 0.25, 0.16))
 			m.position.x = size.x * 0.5
 		_leaf.add_child(m)
+	if kind != Kind.HATCH:
+		var astar := ship.nav.astar
+		for id in astar.get_point_ids():
+			var q := astar.get_point_position(id) - position
+			if absf(q.y) < 0.4 and Vector2(q.x, q.z).length() < 0.6:
+				_cells.append(id)
+	_weigh()
 	_apply(false)
+
+## People walk the long way round rather than through a locked door, if there is one.
+func _weigh() -> void:
+	for id in _cells:
+		if ship.nav.astar.has_point(id):
+			ship.nav.astar.set_point_weight_scale(id, 60.0 if locked else 1.0)
 
 func _hatch_mesh() -> Node3D:
 	var root := Node3D.new()
@@ -143,6 +159,15 @@ func break_open() -> void:
 	_apply(true)
 	opened.emit(null)
 
+## Mended and locked again, as good as a tired carpenter makes it.
+func repair() -> void:
+	broken = false
+	open = false
+	locked = true
+	_auto = 0.0
+	_strength = 60.0
+	_apply(false)
+
 func _apply(animate: bool) -> void:
 	_shape.set_deferred("disabled", open)
 	if portal != "":
@@ -157,7 +182,7 @@ func _apply(animate: bool) -> void:
 	else:
 		_leaf.rotation = target
 
-func receive_stim(what: String, amount: float, from: Vector3, _source: Node) -> void:
+func receive_stim(what: String, amount: float, _from: Vector3, _source: Node) -> void:
 	if what != Stim.FORCE or broken:
 		return
 	if iron:
@@ -167,8 +192,6 @@ func receive_stim(what: String, amount: float, from: Vector3, _source: Node) -> 
 	_strength -= amount * (0.7 if iron else 1.0)
 	if _strength <= 0.0:
 		break_open()
-		if from.distance_to(middle()) < 0.01:
-			return
 
 func oddity() -> Dictionary:
 	if broken:
@@ -195,8 +218,6 @@ func _physics_process(delta: float) -> void:
 		_auto -= delta * 8.0
 		if _auto <= 0.0 and not _blocked():
 			set_open(false)
-			if key_item != "" and guarded:
-				locked = true
 
 func _in_way(who: Person) -> bool:
 	var d := who.position - position

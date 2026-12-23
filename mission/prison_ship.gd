@@ -25,6 +25,8 @@ func _m(n: String) -> Vector3:
 
 func _doors() -> void:
 	var l := ship.layout
+	cage = Cage.make(ship)                # first: it rebuilds the walking graph the doors refer to
+	things.cage_door = cage.door
 	for w in l.walls:
 		for d in w.doors:
 			var n: String = d[3]
@@ -44,8 +46,6 @@ func _doors() -> void:
 	things.powder_hatch.guarded = false
 	for n in ["main_hatch", "crew_gun_door"]:
 		things[n].set_open(true)
-	cage = Cage.make(ship)
-	things.cage_door = cage.door
 
 func _stores() -> void:
 	things.bell = Bell.make(ship, _m("bell"))
@@ -105,7 +105,7 @@ func man() -> void:
 	_hand("Lieutenant Harrow", "officer", "officer", [on.call(0.0, ALL_HANDS, "officer", "patrol", ["officer", "signal_lamps", Vector3(-2.6, 4.9, 14.0)]),
 		on.call(ALL_HANDS, end, "helm", "man", [], "helm")])
 	_hand("Marine Colley", "guard", "cell_guard", [on.call(0.0, SMALL_HOURS, "cell_guard", "patrol", ["cell_guard", Vector3(-1.2, -1.8, 5.0), Vector3(-0.4, -1.8, 0.2)]),
-		on.call(SMALL_HOURS, ALL_HANDS, Vector3(0.3, -1.8, 1.6), "sit"), on.call(ALL_HANDS, end, "cell_guard", "stand")]).items["iron_keys"] = 1
+		on.call(SMALL_HOURS, ALL_HANDS, Vector3(0.3, -1.8, 1.6), "sit"), on.call(ALL_HANDS, end, "cell_guard", "stand")])
 	_hand("Cook Barrow", "cook", "cook", [on.call(0.0, 7.5, "cook", "cook"), on.call(7.5, ALL_HANDS, "hammock_8", "sleep"), on.call(ALL_HANDS, end, "winch", "work")])
 	_hand("Marine Tull", "marine", Vector3(1.6, 0.95, 3.6), [on.call(0.0, SMALL_HOURS, Vector3(1.6, 0.95, 3.6), "patrol", [Vector3(1.6, 0.95, 3.6), Vector3(-1.2, 0.95, -4.4), Vector3(3.0, 0.95, 0.4)]),
 		on.call(SMALL_HOURS, ALL_HANDS, Vector3(1.6, 0.95, -1.6), "sit"), on.call(ALL_HANDS, end, "guard_main_p", "stand")])
@@ -135,6 +135,7 @@ func _hand(who_name: String, role: String, post, routine: Array) -> Person:
 	p.set("routine", routine)
 	folk[who_name] = p
 	if role == "guard" and who_name == "Marine Colley":
+		Kit.bag(p)["iron_keys"] = 1
 		things.guard_keys = KeyRing.hang(p)
 	return p
 
