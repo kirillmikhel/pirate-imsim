@@ -114,7 +114,7 @@ func move(delta: float) -> void:
 	var swam := swimming
 	swimming = not indoors and submerged > (0.9 if swimming else 1.15)
 	if swimming and not swam and _vy < -3.5:
-		Sim.make_noise(global_position, "splash", self, clampf(-_vy / 9.0, 0.4, 1.5))
+		Sim.make_noise(global_position, "splash", self, clampf(-_vy / 9.0, 0.2, 1.5))     # let down gently from a rope it is hardly a sound
 		Game.fx.emit("splash", Vector3(global_position.x, surface, global_position.z), clampf(-_vy / 8.0, 0.3, 1.5))
 	if swimming:
 		wet = 60.0

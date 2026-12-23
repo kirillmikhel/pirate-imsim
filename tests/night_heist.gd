@@ -52,7 +52,7 @@ func run(probe) -> void:
 
 func _watch() -> void:
 	if OS.has_environment("TRACE") and Engine.get_physics_frames() % 60 == 0 and Sea.time - t0 > 40.0:
-		var m: Npc = night.prison_kit.folk[OS.get_environment("TRACE")]
+		var m: Npc = night.prison_kit.folk.get(OS.get_environment("TRACE"), night.prisoner)
 		note("%s at %s %s lvl %d, me %s" % [m.name, m.position.snapped(Vector3.ONE * 0.1), m.mode, m.awareness.level, s.to_local(c.global_position).snapped(Vector3.ONE * 0.1)])
 	if c.ship and c.cam and c.ship.is_indoors(c.chest()) and c.cam.global_position.distance_to(c.global_position) < 1.0 and not c.cam.first_person():
 		inside += 1
@@ -214,7 +214,12 @@ func _disguise() -> bool:
 	if not t.cell_hatch.open:
 		await walk(s, Vector3(-1.4, 0.95, 0.2))
 		if not t.cell_hatch.open and not await use(t.cell_hatch, "Open"): return await stuck("cell hatch")
-	if not await walk(s, Vector3(0.3, -1.8, 0.4)): return await stuck("down to the cage")
+	for i in 4:                                        # a hatch may have fallen shut behind somebody
+		if s.to_local(c.global_position).y > 0.0 and not t.cell_hatch.open:
+			await walk(s, Vector3(-1.4, 0.95, 0.2))
+			if not t.cell_hatch.open: await use(t.cell_hatch, "Open")
+		if await walk(s, Vector3(0.3, -1.8, 0.4), 0.9, 14.0): break
+	if s.to_local(c.global_position).y > 0.0: return await stuck("down to the cage")
 	await walk(s, Vector3(1.9, -1.8, 0.4), 0.5, 10.0)
 	if not v.following and v.interact_prompt(c) == "Hush him": await use(v, "Hush")
 	if not v.following and not await use(v, "Follow"): return await stuck("he will not follow")
@@ -414,7 +419,9 @@ func _take(guard: Npc) -> bool:
 			await Drive.aim_at(p, func() -> Vector3: return guard.global_position + Vector3.UP * 1.1)
 			if c.tools.lantern and c.tools.lantern.lit: await p.press("lantern")
 			await p.press("lantern")
-			note("flashed him: blind %.1f s" % guard.dazzled)
+			var beam := c.cam.aim_dir()
+			var gap := guard.eye() - c.chest()
+			note("flashed him: blind %.1f s (lit %s, %.1f m, beam %.2f, his face %.2f)" % [guard.dazzled, c.tools.lantern.lit if c.tools.lantern else null, gap.length(), beam.dot(gap.normalized()), guard.facing().dot(-gap.normalized())])
 			await Drive.walk_to(p, func() -> Vector3: return guard.global_position, 1.1, 1.0)
 			await use(guard, "Take down", 0.8)
 			if c.tools.lantern and c.tools.lantern.lit: await p.press("lantern")
@@ -439,6 +446,10 @@ func _get_out() -> bool:
 	if not await walk(s, way_in): return await stuck("back to the way out")
 	await p.until(func() -> bool: return v.global_position.distance_to(c.global_position) < 3.0, 15.0)
 	note("prisoner is in %s, %.1f m behind" % [s.room_at(v.global_position + Vector3.UP * 0.1), v.global_position.distance_to(c.global_position)])
+	if route in ["ladder", "gunport"]:                  # boots overhead: out when they have gone forward
+		var over: Npc = night.prison_kit.folk["Sailor Rudd"]
+		await p.until(func() -> bool: return over.position.z < -3.0 and over.wish.dot(s.global_basis.z) < 0.1, 60.0)
+		note("Rudd has gone forward (%s)" % over.position.snapped(Vector3.ONE * 0.1))
 	if not await climb(r, true): return false
 	note("out")
 	var ok: bool = await p.until(func() -> bool: return v.swimming, 45.0)

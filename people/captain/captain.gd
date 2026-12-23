@@ -391,6 +391,8 @@ func _climb(delta: float) -> void:
 		if at_end:
 			on_floor = false
 			_vy = 0.0
+		elif is_instance_valid(r):
+			r.step_off(self)
 		r.finished.emit(self, at_end)
 
 func _near_top() -> bool:

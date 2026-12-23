@@ -259,6 +259,8 @@ func follow_tick(_delta: float) -> void:
 		_follow_ashore(leader.global_position, pace)
 
 func _follow_ashore(at: Vector3, pace: float) -> void:
+	if n.ship and not leader.on_floor:          # in the air: wait and see where he lands
+		return
 	if n.ship:                                  # stepping off onto a quay
 		var local := n.ship.to_local(at)
 		if n.arrived() and Sea.time > _follow_at:
@@ -282,6 +284,8 @@ func _follow_ashore(at: Vector3, pace: float) -> void:
 		n.face(d, 0.15)
 
 func _go_over(at: Vector3) -> void:
+	if not n.on_floor:                          # already on the way down
+		return
 	var local := n.ship.to_local(at)
 	var out := _way_out(at) if n.ship.is_indoors(n.global_position) else null
 	if out:
@@ -290,7 +294,7 @@ func _go_over(at: Vector3) -> void:
 			n._path.clear()
 			out.interact(n)
 			return
-		if n.arrived() and Sea.time > _follow_at:
+		if Sea.time > _follow_at and (n._path.is_empty() or n._path[-1].distance_to(sill) > 0.8):
 			_follow_at = Sea.time + REPATH
 			path_to(sill)
 		step(Npc.BRISK)

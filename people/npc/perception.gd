@@ -235,6 +235,8 @@ func hear(ev: Dictionary) -> void:
 	if kind in EXPECTED and _company_expected(ev.pos):
 		return
 	var odd: Array = ODD.get(kind, [0.7, 1.8])
+	if src is Person and src.clothes in ["navy", "officer"] and kind in ["step", "door"] and n.wanted.is_empty():
+		odd = [odd[0] * 0.6, 1.0]                  # shod feet at an honest pace: worth a look, no more
 	var gain: float = odd[0] * lerpf(0.35, 1.3, h) * (1.3 if n.unsettled > 0.0 else 1.0) * (1.0 - 0.5 * n.drunk)
 	reason = {"whistle": "odd_whistle", "voice": "odd_voice", "shout": "odd_voice", "splash": "odd_splash", "pistol": "odd_gun", "cannon": "odd_gun", "blast": "odd_gun"}.get(kind, "notice_heard")
 	var blur := (1.0 - h) * 3.0

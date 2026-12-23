@@ -155,9 +155,25 @@ func interact_prompt(who: Person) -> String:
 		return "Climb out"
 	return "Climb down to the boat" if _boat_below() else "Climb down to the water"
 
-func _boat_below() -> bool:
+func _boat_below(within := 5.0) -> Rowboat:
 	var foot := deck.to_global(points[0])
-	return Ship.all.any(func(s: Ship) -> bool: return s is Rowboat and s != deck and not s.gone and s.global_position.distance_to(foot) < 5.0)
+	for s in Ship.all:
+		if is_instance_valid(s) and s is Rowboat and s != deck and not s.gone and s.global_position.distance_to(foot) < within:
+			return s
+	return null
+
+## At the foot of the climb: a boat lying there is stepped into, not missed.
+func step_off(who: Person) -> void:
+	var boat := _boat_below(3.2)
+	if boat == null:
+		return
+	var at := boat.to_local(who.global_position)
+	at = Vector3(clampf(at.x, -0.35, 0.35), 0.25, clampf(at.z, -1.1, 1.1))
+	for p in Senses.people():                      # not onto somebody's knees
+		if p != who and p.ship == boat and absf(p.position.z - at.z) < 0.7:
+			at.z = p.position.z + (0.9 if p.position.z < 0.0 else -0.9)
+	who.go_aboard(boat)
+	who.place(boat.to_global(at))
 
 func interact(who: Person) -> void:
 	if who.has_method("climb_route"):
@@ -177,4 +193,6 @@ func _physics_process(delta: float) -> void:
 		var dir: float = _auto[who]
 		if advance(who, dir * SPEED * 0.9 * delta) == int(dir):
 			dismount(who)
+			if dir < 0.0:
+				step_off(who)
 			finished.emit(who, dir > 0.0)

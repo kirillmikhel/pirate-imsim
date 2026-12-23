@@ -125,7 +125,7 @@ func man() -> void:
 	_hand("Marine Tull", "marine", Vector3(1.6, 0.95, 3.6), [on.call(0.0, SMALL_HOURS, Vector3(1.6, 0.95, 3.6), "patrol", [Vector3(1.6, 0.95, 3.6), Vector3(0.6, 0.95, -11.6)]).merged({"pauses": [16.0, 9.0]}),
 		on.call(SMALL_HOURS, ALL_HANDS, Vector3(1.6, 0.95, -1.6), "sit"), on.call(ALL_HANDS, end, "guard_main_p", "stand")])
 	var rounds := {"guard_fore": ["guard_fore", Vector3(-2.2, 3.7, -9.0), Vector3(2.2, 3.7, -8.6)],
-		"guard_main_p": ["guard_main_p", Vector3(-3.4, 3.7, 3.0)], "guard_main_s": ["guard_main_s", Vector3(2.4, 3.7, -9.4)]}
+		"guard_main_p": [Vector3(-3.4, 3.7, 3.0), Vector3(-2.6, 3.7, -7.0)], "guard_main_s": ["guard_main_s", Vector3(2.4, 3.7, -9.4)]}
 	var haul := {"guard_fore": "winch", "guard_main_p": Vector3(0.6, 3.7, -13.2), "guard_main_s": Vector3(-0.8, 3.7, -13.2)}
 	var by_stove := {"guard_fore": Vector3(2.0, 0.95, -3.4), "guard_main_p": "", "guard_main_s": Vector3(2.2, 0.95, -1.0)}
 	var first := ["Sailor Finch", "Sailor Rudd", "Sailor Moss"]
@@ -136,8 +136,8 @@ func man() -> void:
 		_hand(first[i], "guard", post, [on.call(0.0, 6.12, post, "patrol", rounds[post]), on.call(6.12, ALL_HANDS, "hammock_%d" % (i + 1), "sleep"), on.call(ALL_HANDS, end, haul[post], "work")])
 		if post == "guard_main_s":                 # walks forward past the ladder: about half a minute with his back to it
 			folk[first[i]].routine[0].merge({"pauses": [9.0, 22.0], "face": Vector3(0.9, 0, -0.4)}, true)
-		elif post == "guard_main_p":               # keeps a lookout over the port side, back to the deck
-			folk[first[i]].routine[0].merge({"pauses": [14.0, 14.0], "face": Vector3(-1, 0, 0.1)}, true)
+		elif post == "guard_main_p":               # looks out over the port side, back to the deck, above the gunport and then well forward of it
+			folk[first[i]].routine[0].merge({"pauses": [12.0, 24.0], "face": Vector3(-1, 0, 0.1)}, true)
 		var r := [on.call(0.0, 5.85, "hammock_%d" % (i + 4), "sleep"), on.call(5.85, 6.12, Vector3(1.4 - i * 1.2, 3.7, 1.2), "stand")]
 		if by_stove[post] is String:
 			r.append(on.call(6.12, ALL_HANDS, post, "patrol", rounds[post]))
