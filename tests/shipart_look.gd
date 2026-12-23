@@ -140,7 +140,7 @@ func _in(s: Ship, room: String, at: Vector3, yaw: float) -> void:
 	lamp.position = Vector3(0.3, 1.0, -0.3)
 	var back := Basis(Vector3.UP, yaw) * Vector3(0.45, 0, 2.5)
 	var head := Vector3(at.x, y + 1.55, at.z)
-	var cam := head + back + Vector3(0, 0.75, 0)
+	var cam := head + back + Vector3(0, 0.4, 0)
 	p.camera(s.to_global(cam), s.to_global(head + Basis(Vector3.UP, yaw) * Vector3(0.3, -0.35, -1.5)), 68)
 	var m: ShipModel = s.get_node("Model")
 	for i in 30:

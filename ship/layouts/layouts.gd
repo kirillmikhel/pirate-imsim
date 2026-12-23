@@ -38,7 +38,11 @@ static func sloop() -> ShipLayout:
 		"cargo_3": Vector3(-1.5, hold, 1.8), "cargo_4": Vector3(1.5, hold, 1.8), "prisoner": Vector3(-1.2, hold, 6.0),
 		"ladder_p": Vector3(-2.75, 0.0, 3.0), "ladder_s": Vector3(2.75, 0.0, 3.0), "boat_tow": Vector3(0, 0, 13.0)}
 	l.solids = [AABB(Vector3(-0.22, deck, -2.3), Vector3(0.44, 9, 0.44)), AABB(Vector3(-0.18, hold, -2.3), Vector3(0.36, 2.4, 0.36)),
-		AABB(Vector3(-0.35, deck, 5.7), Vector3(0.7, 1.1, 0.35))]
+		AABB(Vector3(-0.35, deck, 5.7), Vector3(0.7, 1.1, 0.35)),
+		AABB(Vector3(-2.7, hold, 4.2), Vector3(0.9, 0.55, 1.9))]                       # bunk in the cabin
+	for g in ["gun_p", "gun_s", "gun_p2", "gun_s2"]:
+		var m: Vector3 = l.marks[g]
+		l.solids.append(AABB(Vector3(m.x + (0.08 if m.x > 0 else -1.08), deck, m.z - 0.28), Vector3(1.0, 0.55, 0.56)))
 	return l
 
 ## The navy prison ship. 9 rooms on 3 decks. Bow -18, stern +18. Bulkheads at z = -6 and z = +6.
@@ -51,7 +55,7 @@ static func prison() -> ShipLayout:
 	l.floors = [
 		{"y": d1, "z0": -18.0, "z1": 6.0, "holes": [Rect2(-0.8, -12.2, 1.6, 2.6), Rect2(-0.8, -1.3, 1.6, 2.6)]},
 		{"y": q, "z0": 6.0, "z1": 18.0, "holes": [Rect2(1.4, 8.0, 1.3, 3.6)]},
-		{"y": d2, "z0": -16.0, "z1": 17.0, "holes": [Rect2(1.5, -10.2, 1.4, 2.6), Rect2(-3.3, -1.3, 1.4, 2.6), Rect2(-3.2, 12.4, 1.2, 2.6)]},
+		{"y": d2, "z0": -16.0, "z1": 18.0, "holes": [Rect2(1.5, -10.2, 1.4, 2.6), Rect2(-3.3, -1.3, 1.4, 2.6), Rect2(-3.2, 12.4, 1.2, 2.6)]},
 		{"y": d3, "z0": -14.0, "z1": 15.0, "holes": []}]
 	l.walls = [
 		{"z": -6.0, "y0": d2, "y1": d1, "doors": [[-1.8, 1.1, 2.1, "crew_gun_door"]]},
@@ -111,7 +115,10 @@ static func prison() -> ShipLayout:
 		AABB(Vector3(-0.8, d1, -15.0), Vector3(1.6, 0.8, 0.7)),
 		AABB(Vector3(-0.3, d1, -7.4), Vector3(0.6, 12, 0.6)), AABB(Vector3(-0.3, d1, 2.2), Vector3(0.6, 12, 0.6)), AABB(Vector3(-0.25, q, 12.6), Vector3(0.5, 10, 0.5)),
 		AABB(Vector3(-0.3, d2, -7.4), Vector3(0.6, 2.7, 0.6)), AABB(Vector3(-0.3, d2, 2.2), Vector3(0.6, 2.7, 0.6)),
-		AABB(Vector3(2.4, d2, 13.8), Vector3(1.0, 0.7, 2.0)), AABB(Vector3(-0.35, q, 8.0), Vector3(0.7, 1.2, 0.35))]
+		AABB(Vector3(2.4, d2, 13.8), Vector3(1.0, 0.7, 2.0)), AABB(Vector3(-0.35, q, 8.0), Vector3(0.7, 1.2, 0.35)),
+		# guns in the gun room, window seat, skylight, balustrade at the break of the quarterdeck
+		AABB(Vector3(-4.7, d2, -4.6), Vector3(1.75, 0.7, 0.8)), AABB(Vector3(2.95, d2, -1.2), Vector3(1.75, 0.7, 0.8)), AABB(Vector3(2.95, d2, 2.2), Vector3(1.75, 0.7, 0.8)),
+		AABB(Vector3(-3.3, d2, 17.2), Vector3(6.6, 0.55, 0.7)), AABB(Vector3(-1.75, q, 14.25), Vector3(1.1, 0.5, 0.9)), AABB(Vector3(-2.5, q, 5.95), Vector3(5.0, 0.95, 0.18))]
 	return l
 
 ## The guard frigate. Walkable weather deck, sealed below.
@@ -131,7 +138,11 @@ static func frigate() -> ShipLayout:
 		"winch": Vector3(0, d, -15.5), "gun_p": Vector3(-4, d, -6), "gun_p2": Vector3(-4, d, 0), "gun_p3": Vector3(-4, d, 5), "gun_s": Vector3(4, d, -6), "gun_s2": Vector3(4, d, 0), "gun_s3": Vector3(4, d, 5),
 		"chaser": Vector3(1.6, d, -17.0), "ladder_side": Vector3(5.35, 0, 2), "ladder_top": Vector3(4.6, d, 2), "lamp_stern": Vector3(0, q + 2, 20.6), "lamp_main": Vector3(-1.4, d + 2.2, 4), "lamp_bow": Vector3(0.0, d + 2.0, -18.6),
 		"marine_1": Vector3(-2.5, d, 3), "marine_2": Vector3(2.5, d, 3), "marine_3": Vector3(-2.5, d, -4), "marine_4": Vector3(2.5, d, -4), "flag": Vector3(0, 26, 20), "spawn": Vector3(1, d, 1)}
-	l.solids = [AABB(Vector3(-0.35, d, -10.0), Vector3(0.7, 14, 0.7)), AABB(Vector3(-0.35, d, 2.0), Vector3(0.7, 14, 0.7)), AABB(Vector3(-0.3, q, 15.4), Vector3(0.6, 11, 0.6)), AABB(Vector3(-0.35, q, 11), Vector3(0.7, 1.2, 0.35)), AABB(Vector3(-0.8, d, -16.2), Vector3(1.6, 0.8, 0.7))]
+	l.solids = [AABB(Vector3(-0.35, d, -10.0), Vector3(0.7, 14, 0.7)), AABB(Vector3(-0.35, d, 2.0), Vector3(0.7, 14, 0.7)), AABB(Vector3(-0.3, q, 15.4), Vector3(0.6, 11, 0.6)), AABB(Vector3(-0.35, q, 11), Vector3(0.7, 1.2, 0.35)), AABB(Vector3(-0.8, d, -16.2), Vector3(1.6, 0.8, 0.7)),
+		AABB(Vector3(-0.55, q, 13.55), Vector3(1.1, 0.5, 0.9)), AABB(Vector3(-2.9, q, 8.95), Vector3(5.8, 0.95, 0.18))]
+	for g in ["gun_p", "gun_p2", "gun_p3", "gun_s", "gun_s2", "gun_s3"]:
+		var m: Vector3 = l.marks[g]
+		l.solids.append(AABB(Vector3(m.x + (0.1 if m.x > 0 else -1.5), d, m.z - 0.4), Vector3(1.4, 0.7, 0.8)))
 	return l
 
 static func rowboat() -> ShipLayout:

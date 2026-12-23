@@ -46,7 +46,7 @@ static func draw(b: ShipBuilder) -> void:
 		return
 	var k := b.kit("rig")
 	var l := b.l
-	var wood := ShipBuilder.hex("#7d5c36") if l.id != "sloop" else ShipBuilder.hex("#64472c")
+	var wood := ShipBuilder.hex("#96784f") if l.id != "sloop" else ShipBuilder.hex("#84694a")
 	for mi in pl.masts.size():
 		var m: Dictionary = pl.masts[mi]
 		_mast(b, k, m, wood)

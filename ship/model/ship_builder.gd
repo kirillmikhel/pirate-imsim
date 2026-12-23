@@ -14,13 +14,13 @@ static func hex(s: String) -> Color:
 	return Color(s).srgb_to_linear()
 
 static func palette(id: String) -> Dictionary:
-	var p := {"deck": hex("#ab9169"), "tar": hex("#2f2a28"), "wale": hex("#211e1d"), "band": hex("#b07a2a"), "below": hex("#8b8974"),
-		"bulwark": hex("#7a3024"), "rail": hex("#33291f"), "timber": hex("#7a5636"), "dark": hex("#4d3725"), "ceiling": hex("#8a6a48"),
+	var p := {"deck": hex("#b8a585"), "tar": hex("#443f3c"), "wale": hex("#33302e"), "band": hex("#c39343"), "below": hex("#8f907c"),
+		"bulwark": hex("#8a4636"), "rail": hex("#51443a"), "timber": hex("#93795a"), "dark": hex("#65523f"), "ceiling": hex("#a48f72"),
 		"iron": hex("#45464a"), "brass": hex("#c2963e"), "gilt": hex("#c99a3a"), "rope": hex("#94794f"), "tarred": hex("#2c2723"), "white": hex("#cfc5ad")}
 	match id:
 		"sloop":
-			p.merge({"deck": hex("#8d7859"), "tar": hex("#33302e"), "wale": hex("#262322"), "band": hex("#4a3a2a"), "bulwark": hex("#5c4630"),
-				"rail": hex("#5f452c"), "timber": hex("#755334"), "ceiling": hex("#7d5f40")}, true)
+			p.merge({"deck": hex("#a08d6f"), "tar": hex("#484441"), "wale": hex("#393533"), "band": hex("#5a4a3a"), "bulwark": hex("#75614a"),
+				"rail": hex("#7a624a"), "timber": hex("#8d7354"), "ceiling": hex("#978064")}, true)
 		"rowboat":
 			p.merge({"tar": hex("#6a5138"), "wale": hex("#3b2d21"), "band": hex("#6a5138"), "deck": hex("#86694a"), "bulwark": hex("#86694a"), "rail": hex("#4d3725")}, true)
 	return p
@@ -403,12 +403,12 @@ func _hatch(f: Dictionary, r: Rect2, weather: bool) -> void:
 # --- bulkheads and stairs -------------------------------------------------------
 func interior(room: String) -> Array:
 	match room:
-		"captains_cabin": return [MeshKit.PAINT, hex("#6d7a66")]
-		"powder_store": return [MeshKit.PAINT, hex("#a59d88")]
-		"cell": return [MeshKit.PLANK, hex("#5f503c")]
-		"cable_store": return [MeshKit.PLANK, hex("#6b5138")]
-		"crew_quarters": return [MeshKit.PLANK, hex("#866446")]
-		"cabin": return [MeshKit.PLANK, hex("#8a6843")]
+		"captains_cabin": return [MeshKit.PAINT, hex("#8b9a84")]
+		"powder_store": return [MeshKit.PAINT, hex("#b9b19c")]
+		"cell": return [MeshKit.PLANK, hex("#786a57")]
+		"cable_store": return [MeshKit.PLANK, hex("#877055")]
+		"crew_quarters": return [MeshKit.PLANK, hex("#9c8265")]
+		"cabin": return [MeshKit.PLANK, hex("#a0845f")]
 	return [MeshKit.PLANK, pal.timber]
 
 func _bulkhead(w: Dictionary) -> void:
