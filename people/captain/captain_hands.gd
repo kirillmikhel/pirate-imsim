@@ -68,7 +68,7 @@ func _best() -> Dictionary:
 		var beside := d < 1.0 and (flat.length() < 0.3 or c.facing().dot(flat.normalized()) > 0.35)
 		if angle > (1.2 if n is ClimbRoute else VIEW_ANGLE) and not beside:
 			continue
-		found.append([angle + d * (0.02 if angle < 0.15 and not body else 0.35) - (0.2 if body else 0.0) + (0.9 if body and n.get("following") else 0.0) - (0.45 if n is ClimbRoute and d < 0.9 else 0.0), n, pt])   # whoever follows you, or a hiding place, never covers the way out
+		found.append([angle + d * (0.02 if angle < 0.15 and not body else 0.35) - (0.2 if body else 0.0) + (0.9 if body and n.get("following") else 0.0) - (0.45 if n is ClimbRoute and d < 0.9 else 0.0) - (0.8 if n is GrappleLine else 0.0), n, pt])   # whoever follows you, or a hiding place, never covers the way out; a grapple beats the gun beside it
 	found.sort_custom(func(a, b): return a[0] < b[0])
 	for f in found:
 		var hit := c.ray(eye, f[2], 1 | 2)
