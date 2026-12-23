@@ -60,6 +60,7 @@ func release(action: String) -> void:
 func look(dx: float, dy: float) -> void:        ## mouse motion in pixels
 	var e := InputEventMouseMotion.new()
 	e.relative = Vector2(dx, dy)
+	e.screen_relative = e.relative               # `relative` gets scaled by the window stretch, this does not
 	Input.parse_input_event(e)
 
 ## Screenshot. Not available with --headless.

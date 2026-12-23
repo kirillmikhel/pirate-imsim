@@ -11,6 +11,7 @@ var length := 0.0
 var deck: Node3D                              ## the ship (or the world) the points belong to
 var needs_hook := false                       ## out of reach without a hook, unless standing in a boat below
 var riders := {}                              ## Person -> metres along the route
+var _slack := {}                              ## Person -> offset from the line, taken up in the first moments
 var _auto := {}                               ## Person -> direction, for those without their own climbing controls
 
 ## Points run from outside to inside. Points on the hull line are pushed clear of the planks, and the step over
@@ -97,17 +98,22 @@ func nearest_t(local: Vector3) -> float:
 
 # --- climbing ----------------------------------------------------------------
 func mount(who: Person) -> void:
-	riders[who] = clampf(nearest_t(deck.to_local(who.global_position)), 0.0, length)
+	var here := deck.to_local(who.global_position)
+	riders[who] = clampf(nearest_t(here), 0.0, length)
+	_slack[who] = here - at(riders[who])
 	who.climbing = true
-	if deck is Ship and who.ship != deck:
-		who.go_aboard(deck)
+	var on: Ship = deck as Ship
+	if who.ship != on:
+		who.go_aboard(on)
 
 ## Moves a climber. Returns -1 at the start, 1 at the end, 0 on the way.
 func advance(who: Person, metres: float) -> int:
+	if absf(tangent(riders[who]).y) < 0.3 and absf(at(riders[who]).x) > 1.5:
+		metres *= 1.7                              # swinging a leg over the rail is quick
 	var t: float = riders[who] + metres
 	riders[who] = clampf(t, 0.0, length)
-	var want := deck.to_global(at(riders[who]))
-	who.global_position = who.global_position.lerp(want, 0.25) if who.global_position.distance_to(want) < 1.5 else who.global_position.move_toward(want, 0.12)
+	_slack[who] = (_slack[who] as Vector3).move_toward(Vector3.ZERO, 0.05)
+	who.global_position = deck.to_global(at(riders[who]) + _slack[who])
 	var along := tangent(riders[who])
 	if absf(along.y) > 0.75 and deck is Ship:       # on a ladder: chest to the hull
 		var c := Vector3(-signf(points[0].x), 0, 0) if absf(points[0].x) > 0.5 else Vector3(0, 0, -signf(points[0].z))
@@ -118,12 +124,13 @@ func advance(who: Person, metres: float) -> int:
 
 func dismount(who: Person) -> void:
 	riders.erase(who)
+	_slack.erase(who)
 	_auto.erase(who)
 	who.climbing = false
 
 # --- interactable --------------------------------------------------------------
 func interact_at(who: Node3D) -> Vector3:
-	return deck.to_global(at(nearest_t(deck.to_local(who.global_position + Vector3.UP * 0.6))))
+	return deck.to_global(at(nearest_t(deck.to_local(who.global_position)))) + Vector3.UP * 1.1   # where the hands go
 
 func interact_range() -> float:
 	return 2.1

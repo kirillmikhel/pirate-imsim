@@ -36,6 +36,7 @@ var on_floor := false
 var _stride := 0.0
 var _vy := 0.0
 var _collider: CollisionShape3D
+var hidden_in: Node3D = null               ## a HidingPlace: out of sight, out of play
 var _push := Vector3.ZERO                  ## shove momentum, world space, fades quickly
 var _exposure := 0.0
 var _exposure_time := -1.0
@@ -74,6 +75,8 @@ func facing() -> Vector3:
 ## How easy this person is to see right now, 0..1: light on the body, posture, movement. The guards' senses
 ## and the captain's own display both use this, so what the player reads is what the guards get.
 func exposure() -> float:
+	if hidden_in:
+		return 0.0
 	if absf(Sea.time - _exposure_time) < 0.1:
 		return _exposure
 	_exposure_time = Sea.time
@@ -97,7 +100,7 @@ func move(delta: float) -> void:
 	_board_check()
 	staggered = maxf(0.0, staggered - delta)
 	dazzled = maxf(0.0, dazzled - delta)
-	if climbing or carried_by:
+	if climbing or carried_by or hidden_in:
 		velocity = Vector3.ZERO
 		return
 	if staggered > 0.0:
@@ -107,7 +110,11 @@ func move(delta: float) -> void:
 	var surface := Sea.height(global_position.x, global_position.z)
 	var indoors := ship != null and ship.contains(global_position)
 	var submerged := surface - global_position.y
+	var swam := swimming
 	swimming = not indoors and submerged > (0.9 if swimming else 1.15)
+	if swimming and not swam and _vy < -3.5:
+		Sim.make_noise(global_position, "splash", self, clampf(-_vy / 9.0, 0.4, 1.5))
+		Game.fx.emit("splash", Vector3(global_position.x, surface, global_position.z), clampf(-_vy / 8.0, 0.3, 1.5))
 	if swimming:
 		wet = 60.0
 		_vy = lerpf(_vy, clampf((submerged - 1.35 - dive * 1.5) * 3.0, -2.5, 2.5), delta * 5.0)
@@ -156,7 +163,7 @@ func _footsteps(v: float, delta: float) -> void:
 
 ## Attach to whichever ship is under our feet.
 func _board_check() -> void:
-	if carried_by:
+	if carried_by or hidden_in or climbing:    # a climb decides for itself which ship it belongs to
 		return
 	var here := Ship.containing(global_position + Vector3.UP * 0.3)
 	if here == null and ship and not swimming and not climbing and ship.to_local(global_position).y > 0.5 \
