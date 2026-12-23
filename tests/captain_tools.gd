@@ -118,6 +118,7 @@ func run(p) -> void:
 	await p.press("lantern")
 	var z := man(Vector3(3.0, 3.7, -1.5), Vector3(0, 0, 1))
 	put(Vector3(3.0, 3.7, 1.0), Vector3(0, 0, -1))
+	await Drive.turn_to(p, z.global_position - c.global_position)      # the light goes where you look
 	await p.wait(6.0)
 	await p.press("lantern"); await p.wait(0.05)
 	p.check(z.dazzled > 1.0, "blinds a man at 2.5 m for %.1f s" % z.dazzled)
