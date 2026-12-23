@@ -87,7 +87,6 @@ var crew_jobs := {}                         ## job name -> Person. Jobs: helm, s
 var _ever_manned := false
 var _hands_t := 0.0
 var _crew_factor := 1.0
-var _second_anchor := -1.0
 var _tick := 0.0
 var _rudder := 0.0
 var _sail := 0.0
@@ -275,6 +274,35 @@ func relieve(job: String, who: Person = null) -> void:
 		crew_jobs.erase(job)
 		_hands_t = 0.0
 
+## Send the nearest able people of `side_name` who have no post to fill these jobs. Posts stay empty until someone walks there.
+func muster(jobs: Array, side_name := "", skip_roles: Array = ["captain", "officer", "prisoner"]) -> void:
+	var mine := side_name if side_name else side()
+	for j in jobs:
+		var holder = crew_jobs.get(j)
+		if holder != null and is_instance_valid(holder) and holder.can_act() and holder.ship == self:
+			continue
+		var m := job_mark(j)
+		if m == "":
+			continue
+		var best: Npc = null
+		var near := 1e9
+		for p in people():
+			if not p is Npc or not p.can_act() or side_of(p) != mine or p.role in skip_roles or p.weapon_out or p in crew_jobs.values():
+				continue
+			var d: float = to_local(p.global_position).distance_to(layout.marks[m])
+			if d < near:
+				near = d
+				best = p
+		if best == null:
+			return
+		man(j, best)
+		var spot := nav.nearest_pos(layout.marks[m])
+		best.post = spot
+		if best.has_method("order_to"):
+			best.call("order_to", spot, "work")
+		else:
+			best.go_to(spot)
+
 func _ghosts() -> bool:
 	if not _ever_manned and not crew_jobs.is_empty():
 		_ever_manned = true
@@ -324,7 +352,7 @@ func _count_hands() -> void:
 	_crew_factor = clampf(n / float(spec.hands), 0.0, 1.0)
 
 # --- anchor and lines ---------------------------------------------------------
-## Quiet and quick: she starts to drift. The crew may drop another if enough hands are free.
+## Quiet and quick: she starts to drift. Whoever commands may order drop_second_anchor() if enough hands are free.
 func cut_cable() -> void:
 	if not _anchor:
 		return
@@ -333,7 +361,6 @@ func cut_cable() -> void:
 	weigh_progress = 0.0
 	anchors -= 1
 	Sim.make_noise(mark(job_mark("anchor")) if job_mark("anchor") else global_position, "thud", self)
-	_second_anchor = 50.0
 	cable_cut.emit()
 
 ## True if there was an anchor and hands to drop it.
@@ -351,13 +378,6 @@ func _anchor_work(delta: float) -> void:
 			_anchor = false
 			weighing = false
 			weigh_progress = 0.0
-	if _second_anchor > 0.0:
-		if speed > 1.5 or sail_order > 0.1:
-			_second_anchor = -1.0                    # they are sailing her, not drifting
-		elif free_hands() >= ceili(spec.hands * 0.5):
-			_second_anchor -= delta                  # half a minute to notice, the rest to do it
-			if _second_anchor <= 0.0:
-				drop_second_anchor()
 
 func grapple(o: Ship) -> void:
 	grappled = o
@@ -389,6 +409,13 @@ func stow(kind: String, tons := 2.5) -> void:
 	cargo.append({"kind": kind, "tons": tons, "floats": CARGO.get(kind, true)})
 	load_tons += tons
 	cargo_changed.emit()
+
+## Fill the hold with a mixed cargo of about this weight.
+func load_cargo(tons: float) -> void:
+	var kinds := ["rum", "timber", "iron", "cloth", "salt_pork"]
+	while tons > 0.05:
+		stow(kinds[cargo.size() % kinds.size()], minf(tons, 2.5))
+		tons -= 2.5
 
 ## Throw up to n pieces overboard. What floats stays behind and marks our course.
 func jettison(n := 1) -> int:

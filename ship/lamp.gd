@@ -34,7 +34,7 @@ func _ready() -> void:
 	add_child(_light)
 	_flame = MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(1.3, 1.3)
+	q.size = Vector2(1.0, 1.0)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -68,8 +68,13 @@ func set_lit(b: bool) -> void:
 		_show()
 
 func _show() -> void:
-	_flame.visible = lit
+	_flame.visible = lit and _far_glow()
 	_light.visible = lit and _near()
+
+## The effects module draws halos close by; beyond that this small point is all there is to see.
+func _far_glow() -> bool:
+	var c := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return c == null or c.global_position.distance_to(global_position) > 390.0 or get_tree().get_first_node_in_group("fx") == null
 
 func _near() -> bool:
 	var c := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -82,9 +87,10 @@ func _process(delta: float) -> void:
 		return
 	if fmod(_t, 0.4) < delta:
 		_light.visible = _near()
+		_flame.visible = _far_glow()
 		var c := get_viewport().get_camera_3d()
 		if c:                                  # keep the glow readable at sea range
-			_flame.scale = Vector3.ONE * clampf(c.global_position.distance_to(global_position) / 40.0, 0.7, 5.0)
+			_flame.scale = Vector3.ONE * clampf(c.global_position.distance_to(global_position) / 40.0, 0.7, 10.0)
 	_light.light_energy = energy * (0.94 + 0.06 * sin(_t * 9.0) + 0.04 * sin(_t * 23.0))
 
 func receive_stim(kind: String, amount: float, _from: Vector3, source: Node) -> void:

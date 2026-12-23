@@ -24,12 +24,14 @@ static func launch(from_ship: Ship, pos: Vector3, vel: Vector3) -> Cannonball:
 
 func _physics_process(delta: float) -> void:
 	age += delta
+	if not is_instance_valid(shooter):
+		shooter = null
 	velocity.y -= ShipGuns.GRAVITY * delta
 	var a := global_position
 	var b := a + velocity * delta
 	_rigging(a, b)
 	var q := PhysicsRayQueryParameters3D.create(a, b, 1 | 2 | 4 | 8)
-	if age < 0.25 and is_instance_valid(shooter):
+	if age < 0.25 and shooter:
 		q.exclude = [shooter.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit and hit.position.y > Sea.height(hit.position.x, hit.position.z) - 0.8:

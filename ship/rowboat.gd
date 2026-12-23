@@ -27,7 +27,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	super()
-	anchors = 0
+	anchors = 1
 	var lamp := Lamp.make(self, layout.marks.lamp_bow, 6.0, false)
 	lamp.lamp_name = "boat lantern"
 	add_child(Painter.new())
@@ -42,6 +42,8 @@ func row(pull: float, steer: float) -> void:
 	_input_age = 0.0
 	if absf(pull) > 0.1 and moored_to:
 		cast_off_line()
+	if absf(pull) > 0.1 and _anchor and not weighing:
+		anchor_down = false
 
 func tow_behind(s: Ship) -> void:
 	towed_by = s
@@ -102,6 +104,9 @@ func _drive(delta: float) -> void:
 	if moored_to:
 		var want := moored_to.global_position + moored_to.right_flat() * moor_local.x - moored_to.forward_flat() * moor_local.z
 		_follow(want, moored_to.velocity_world(), wrapf(moored_to._yaw + moor_yaw - _yaw, -PI, PI), delta, 3.0)
+		return
+	if _anchor:
+		_follow(global_position, Vector3.ZERO, 0.0, delta, 1.0)
 		return
 	if towed_by:
 		var post: Vector3 = towed_by.global_position - towed_by.forward_flat() * (towed_by.layout.length * 0.5)

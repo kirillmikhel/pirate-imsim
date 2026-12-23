@@ -2,7 +2,7 @@ class_name ShipFlooding extends RefCounted
 ## Water in rooms. Rooms trade water through open doors and hatches; holes and openings let the sea in.
 ## Heights are ship-local y. The sea's surface is a tilted plane in ship space, so heel decides which holes matter.
 
-const HOLE_AREA := 0.16              ## m2 of effective hole per size 1
+const HOLE_AREA := 0.1              ## m2 of effective hole per size 1
 const G2 := 19.62
 
 static func volume(s: Ship, room: String) -> float:
@@ -33,6 +33,8 @@ static func step(s: Ship, delta: float) -> void:
 		return
 	var flow := {}                                      # room -> m3 this step
 	for h in s.holes:
+		if not h.has("room"):                              # added by hand, without breach()
+			h.merge({"room": room_for(s, h.pos), "patch_left": 300.0})
 		var d := sea_depth_at(s, h.pos)
 		h.wet = d > 0.0 and h.room != ""
 		if h.room == "":

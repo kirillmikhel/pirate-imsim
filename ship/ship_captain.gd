@@ -53,6 +53,7 @@ var _party: Array = []
 var _party_sent := false
 var _report_due := false
 var _quiet_until := 0.0
+var _reef_sight := 150.0
 
 func _ready() -> void:
 	ship = get_parent() as Ship
@@ -63,6 +64,7 @@ func _ready() -> void:
 	Sim.noise.connect(_on_noise)
 	Sim.report_landed.connect(func(r): if ship.global_position.distance_to(home) < 260.0: wanted.append(r.traits))
 	ship.grounded.connect(func(_d): if state != "watch": aground_by_mistake.emit())
+	ship.cable_cut.connect(_on_cable_cut)
 	_set_home.call_deferred()
 	if ship.flag == "none":
 		ship.flag = own_flag
@@ -89,6 +91,7 @@ func _physics_process(delta: float) -> void:
 		pilot.see_reef = 150.0 * minf(1.6, ShipLookout.light_factor()) * (1.0 - 0.8 * Sim.fog) * minf(1.0, eyes.quality())
 		if ship.is_lit():
 			pilot.see_reef *= 0.7                      # own lamps spoil night eyes
+		_reef_sight = pilot.see_reef
 		sightings = eyes.look()
 		_judge(0.3)
 	awareness.tick(delta, [0.05, 0.05, 1.0 / patience, 0.07][awareness.level])
@@ -108,7 +111,7 @@ func _judge(dt: float) -> void:
 	var look_at: Ship = null
 	if not worst.is_empty():
 		var o: Ship = worst.ship
-		var pace: float = 0.14 + 0.55 * float(worst.q) + (0.5 if awareness.level >= Awareness.SEARCHING else 0.0)
+		var pace: float = 0.08 + 0.45 * float(worst.q) + (0.5 if awareness.level >= Awareness.SEARCHING else 0.0)
 		if ship.flash > 0.0 or o.flash > 0.0:
 			pace += 1.0
 		if worst_cap > awareness.meter - 1.0:          # a mere light does not refresh a hot chase
@@ -233,6 +236,10 @@ func stand_down() -> void:
 
 func _on_level(level: int, before: int) -> void:
 	level_changed.emit(level, before)
+	if level == Awareness.CALM:
+		alarm = false
+	elif level == Awareness.SEARCHING and level > before and state == "watch" and watching == null:
+		alarm = true                                   # word came by lamp or by ear, not by our own eyes
 	if level > before:
 		match level:
 			Awareness.CURIOUS: _speak("Sail there! Hand me the glass.")
@@ -382,6 +389,9 @@ func _command(delta: float) -> void:
 	if state == "board":
 		_board(delta)
 		return
+	if state == "salvage":
+		_pick_up(delta)
+		return
 	if level == Awareness.HOSTILE and seeing(quarry):
 		_go("chase")
 		_chase(delta)
@@ -390,9 +400,6 @@ func _command(delta: float) -> void:
 		_go("search")
 		_leg = 0
 		_spot = Vector3.INF
-	if state == "salvage":
-		_pick_up(delta)
-		return
 	_search(delta)
 
 func _chase(delta: float) -> void:
@@ -414,6 +421,8 @@ func _chase(delta: float) -> void:
 		return
 	pilot.ignore = quarry
 	pilot.blood_up = d < 230.0
+	if pilot.blood_up:
+		pilot.see_reef = minf(pilot.see_reef, _reef_sight * 0.6)     # all eyes are on the prize
 	var aim: Vector3 = s.pos
 	var pace := 1.0
 	if d > 70.0:
@@ -424,7 +433,9 @@ func _chase(delta: float) -> void:
 		var right := quarry.right_flat()
 		var side := signf((ship.global_position - s.pos).dot(right))
 		aim += right * side * (ship.layout.half_beam_max + quarry.layout.half_beam_max + 1.0) + s.vel * 3.0
-		pace = clampf(0.45 + (s.vel.length() + 1.5 - ship.speed) * 0.2, 0.15, 1.0)
+		var behind: float = (s.pos - ship.global_position).dot(quarry.forward_flat()) * signf(quarry.forward_flat().dot(ship.forward_flat()))
+		if behind < 16.0:
+			pace = clampf(0.5 + (s.vel.length() + behind * 0.12 - ship.speed) * 0.4, 0.05, 1.0)
 	pilot.steer_to(aim, delta, pace)
 
 ## Floating goods within easy reach are hard to sail past.
@@ -545,11 +556,13 @@ func _fire(side: String) -> void:
 	var s := _sight_of(quarry)
 	if s.is_empty():
 		return
+	var guess: float = s.d * (0.015 if s.lit else 0.03)        # judging range at night is hard
 	for g in ship.guns:
 		if ShipGuns.side(g) != side:
 			continue
 		var t := ShipGuns.flight_time(s.d)
 		var aim: Vector3 = s.pos + s.vel * t
+		aim += Vector3(randfn(0.0, guess), 0, randfn(0.0, guess))
 		if _shots == 0:
 			aim += s.vel.normalized() * 22.0 if s.vel.length() > 1.0 else Vector3.FORWARD * 22.0
 		elif quarry is Rowboat:
@@ -612,40 +625,20 @@ static func cross(p: Person, to: Ship, index := 0) -> void:
 # --- hands -----------------------------------------------------------------------------------
 ## Law 3: an empty post stays empty until somebody walks there. Fill the ones that matter first.
 func _man_posts() -> void:
-	var crew: Array = []
-	for p in ship.people():
-		if p is Npc and p.can_act() and Ship.side_of(p) == ("navy" if ship.faction == "navy" else "free") and not p.role in ["captain", "officer", "prisoner"] and not p.weapon_out:
-			crew.append(p)
-	if crew.is_empty():
-		return
 	var jobs: Array = ["lookout"]
+	if ship.flood_total() > 0.0 and ship.job_mark("pump") != "":
+		jobs.append("pump")
 	if not stationary:
 		jobs += ["helm", "sails"]
 		if awareness.level >= Awareness.SEARCHING:
 			jobs += ["chaser", "gun_p", "gun_s"].filter(func(g): return ship.guns.has(g))
-	if ship.flood_total() > 0.0:
-		jobs.insert(1, "pump")
-	for j in jobs:
-		var holder = ship.crew_jobs.get(j)
-		if holder != null and is_instance_valid(holder) and holder.can_act() and holder.ship == ship:
-			continue
-		var mark := ship.job_mark(j)
-		if mark == "":
-			continue
-		var best: Npc = null
-		var near := 1e9
-		for p in crew:
-			if p in ship.crew_jobs.values():
-				continue
-			var d: float = ship.to_local(p.global_position).distance_to(ship.layout.marks[mark])
-			if d < near:
-				near = d
-				best = p
-		if best:
-			ship.man(j, best)
-			var post := ship.nav.nearest_pos(ship.layout.marks[mark])
-			best.post = post
-			if best.has_method("order_to"):
-				best.call("order_to", post, "work")
-			else:
-				best.go_to(post)
+	ship.muster(jobs, "navy" if ship.faction == "navy" else "free")
+
+## The cable parts: half a minute to notice, call hands and let go the second anchor. Busy hands cannot.
+func _on_cable_cut() -> void:
+	await get_tree().create_timer(15.0, true, true).timeout
+	if command_alive() and not ship.anchor_down and state == "watch":
+		_speak("We are adrift! Second anchor, lively!")
+		await get_tree().create_timer(20.0, true, true).timeout
+		if command_alive() and state == "watch":
+			ship.drop_second_anchor()

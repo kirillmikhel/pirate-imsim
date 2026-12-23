@@ -12,7 +12,7 @@ static func ground_pen(s: Ship, at: Vector3, yaw: float) -> float:
 	var worst := -100.0
 	for o in [[-0.44, 0.0, 0.9], [-0.22, 0.0, 1.0], [0.0, 0.0, 1.0], [0.22, 0.0, 1.0], [0.44, 0.0, 0.95], [0.0, 1.0, 0.75], [0.0, -1.0, 0.75]]:
 		var q: Vector3 = at - f * hl * o[0] + r * s.layout.half_beam_max * o[1]
-		worst = maxf(worst, Sea.terrain_height(q.x, q.z) + d * o[2])
+		worst = maxf(worst, Sea.terrain_height(q.x, q.z) + d * o[2] + 0.06)
 	return worst
 
 ## Move from `a` to `b` over the seabed. Returns where the ship really ends up.
@@ -118,7 +118,7 @@ static func hulls(s: Ship, delta: float) -> Vector3:
 		var tied: bool = s.grappled == o or o.grappled == s
 		if tied and c.gap > 14.0:
 			s.cast_off()
-		elif tied or (c.gap < 1.6 and rel.length() < 1.0 and absf(s.drive_want) < 1.6 and absf(o.drive_want) < 1.6):
+		elif tied or (c.gap < 2.6 and rel.length() < 1.0 and absf(s.drive_want) < 1.6 and absf(o.drive_want) < 1.6):
 			# Fenders and a line over the rail: match her motion, close the gap, lie parallel.
 			s.alongside = o
 			var hold := -n * clampf(c.gap - 0.12, -0.5, 1.5) * (0.7 if tied else 0.35)

@@ -1,5 +1,5 @@
 extends RefCounted
-## Polar, momentum, tacking, irons, and the beat from the prison ship to the free port with a scripted helmsman.
+## Run with tests/shipsim_sea.tscn. Polar, momentum, tacking, irons, and the beat from the prison ship to the free port with a scripted helmsman.
 const Lib = preload("res://tests/shipsim_lib.gd")
 func run(p) -> void:
 	var n := Lib.clear(p)

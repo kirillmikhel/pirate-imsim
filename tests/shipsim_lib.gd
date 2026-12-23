@@ -15,7 +15,7 @@ static func terrain(x: float, z: float) -> float:
 	var r := reef(x, z)
 	return maxf(h, -2.5 - maxf(0.0, r - 10.0) * 0.6)
 
-## Remove the ships of the night scene so the probe has the sea to itself.
+## Back to an empty sea with a steady wind and a moonlit night. Probes here run in tests/shipsim_sea.tscn.
 static func clear(p, sea := true) -> Node3D:
 	var n: Node3D = p.get_tree().current_scene
 	for s in Ship.all.duplicate():
@@ -38,7 +38,18 @@ static func ship(n: Node3D, id: String, at: Vector3, heading: Vector3, faction :
 	n.add_child(s)
 	s.global_position = at
 	s.set_heading(heading.normalized())
+	s.reset_physics_interpolation()
 	return s
 
 static func off_wind(deg: float) -> Vector3:
 	return (-Sea.wind_dir).rotated(Vector3.UP, deg_to_rad(deg))
+
+static func hand(s: Ship, mark: String, faction := "navy", role := "sailor") -> Npc:
+	var p := Npc.new()
+	p.role = role
+	p.faction = faction
+	p.clothes = "navy" if faction == "navy" else "pirate"
+	s.add_child(p)
+	p.ship = s
+	p.position = s.nav.nearest_pos(s.layout.marks[mark]) + Vector3.UP * 0.05
+	return p

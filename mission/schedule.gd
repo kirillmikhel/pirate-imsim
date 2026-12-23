@@ -97,6 +97,7 @@ func _try_to_sail() -> void:
 	sailed.emit()
 
 func _steer() -> void:
+	ship.muster(["helm", "sails"], "navy")
 	if ship.get("aground"):
 		ship.sail_set = 0.0
 		return

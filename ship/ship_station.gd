@@ -4,6 +4,8 @@ class_name ShipStation extends Node3D
 var ship: Ship
 var job := ""
 var mark_name := ""
+var station_name: String:                 ## what the captain and the display call it
+	get: return job
 var user: Person = null
 var _relieved: Person = null              ## whoever stood here before; they get the post back
 
@@ -28,12 +30,15 @@ static func populate(s: Ship) -> void:
 		st.job = j
 		st.mark_name = m
 		st.name = "Station_" + m
-		st.position = s.layout.marks[m] + Vector3.UP * 0.9
+		st.position = s.layout.marks[m]
 		s.add_child(st)
 
 func _ready() -> void:
 	add_to_group("interactable")
 	add_to_group("station")
+
+func interact_at(_who: Person) -> Vector3:
+	return to_global(Vector3.UP * 0.9)
 
 func interact_prompt(who: Person) -> String:
 	if user == who or ship.gone:
@@ -92,6 +97,9 @@ func occupy(who: Person) -> void:
 	user = who
 	ship.man(job, who)
 
+func station_left(who: Person) -> void:
+	leave(who)
+
 ## Step away. The person who was relieved takes over again if still able.
 func leave(who: Person) -> void:
 	if user != who:
@@ -102,7 +110,8 @@ func leave(who: Person) -> void:
 		ship.man(job, _relieved)
 	_relieved = null
 
-## Called every physics tick by whoever holds the station. Keys: steer, sail, trim (-1..1), fire (bool), aim (Vector3).
+## Called every physics tick by whoever holds the station.
+## Keys: steer, sail, trim (-1..1), fire (bool), aim (Vector3, world direction of the look).
 ## Returns true when a shot left the gun.
 func control(input: Dictionary, delta: float) -> bool:
 	var sail: float = input.get("sail", 0.0)
@@ -118,5 +127,17 @@ func control(input: Dictionary, delta: float) -> bool:
 		if trim != 0.0:
 			ship.sail_trim += trim * delta * 0.4
 	if input.get("fire", false) and ship.guns.has(mark_name):
-		return ship.fire_gun(mark_name, input.get("aim", global_position + ShipGuns.out_dir(ship, mark_name) * 150.0))
+		return ship.fire_gun(mark_name, target_of(input.get("aim", ShipGuns.out_dir(ship, mark_name))))
 	return false
+
+## What a look along `dir` from this gun points at: a hull, the land, the water, or a spot far off on the horizon.
+func target_of(dir: Vector3) -> Vector3:
+	var from := to_global(Vector3.UP * 1.5)
+	dir = dir.normalized()
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * ShipGuns.RANGE, 1 | 2, [ship.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit:
+		return hit.position
+	if dir.y < -0.01:
+		return from + dir * minf(ShipGuns.RANGE * 0.95, from.y / -dir.y)
+	return from + dir * 260.0
