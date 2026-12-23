@@ -19,6 +19,8 @@ var pose_speed := 1.0                       ## plays job poses faster or slower
 var weapon := "cutlass"                     ## stance when the Person has weapon_out: "cutlass" or "pistol". hold() sets it from the prop's name.
 var skeleton: Skeleton3D
 var body: MeshInstance3D
+var far_body: MeshInstance3D                ## the same person with a third of the triangles, shown beyond NEAR metres
+const NEAR := 7.0
 
 var _face := {}
 var _material: ShaderMaterial
@@ -91,8 +93,13 @@ func _build() -> void:
 			skeleton.set_bone_parent(b, PersonRig.PARENT[b])
 	body = MeshInstance3D.new()
 	body.name = "Body"
-	skeleton.add_child(body)
-	body.skeleton = NodePath("..")
+	body.visibility_range_end = NEAR
+	far_body = MeshInstance3D.new()
+	far_body.name = "FarBody"
+	far_body.visibility_range_begin = NEAR
+	for b: MeshInstance3D in [body, far_body]:
+		skeleton.add_child(b)
+		b.skeleton = NodePath("..")
 	for a: Array in [_from, _out, _base]:
 		a.resize(N)
 		a.fill(Quaternion.IDENTITY)
@@ -113,9 +120,10 @@ func set_outfit(o: String) -> void:
 		skeleton.set_bone_pose_position(b, skeleton.get_bone_rest(b).origin)
 	skeleton.scale = Vector3.ONE * float(_face.size)
 	body.mesh = d.mesh
+	far_body.mesh = d.far_mesh
 	body.skin = d.skin
+	far_body.skin = d.skin
 	_material = d.material
-	body.material_override = _material
 	_apply_stains()
 	set_ghost(_ghost)
 	_clip = null
@@ -148,11 +156,23 @@ func hold(prop: Node3D, hand := "R") -> void:
 		prop.get_parent().remove_child(prop)
 	hand_node(hand).add_child(prop)
 	_held[hand] = prop
-	var n := prop.name.to_lower()
-	if n.contains("pistol"):
-		weapon = "pistol"
-	elif n.contains("cutlass"):
-		weapon = "cutlass"
+	var kind := kind_of(prop)
+	match kind:
+		"pistol", "cutlass":
+			weapon = kind
+		"bottle":                            # stands upright when put down, lies along the fist when held
+			prop.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0, 0.09))
+	if prop.has_meta("prop") and kind == "lantern":
+		for part in prop.get_children():     # modelled from its foot; hangs from its ring
+			part.position.y -= 0.47
+
+## What a held thing is, whoever made it.
+static func kind_of(prop: Node3D) -> String:
+	if prop == null:
+		return ""
+	if prop.has_meta("prop"):
+		return prop.get_meta("prop")
+	return "lantern" if prop.has_method("set_lit") else prop.name.to_lower()
 
 func held(hand := "R") -> Node3D:
 	return _held.get(hand) if is_instance_valid(_held.get(hand)) else null
@@ -200,8 +220,9 @@ func set_ghost(on: bool) -> void:
 	if on and _ghost_material == null:
 		_ghost_material = ShaderMaterial.new()
 		_ghost_material.shader = load("res://people/model/ghost.gdshader")
-	body.material_override = _ghost_material if on else _material
-	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for b: MeshInstance3D in [body, far_body]:
+		b.material_override = _ghost_material if on else _material
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for h in _held.values():
 		if is_instance_valid(h):
 			h.visible = not on
@@ -267,6 +288,7 @@ func _choose(p: Person, dt: float) -> void:
 	var rate := 1.0                          # cycles per second factor, or metres for strides
 	var fade := 0.25
 	var down := p.dead or p.unconscious > 0.0
+	var parry := p.weapon_out and pose in ["guard", "parry"]        # with a weapon out, "guard" means blade up
 	if p.carried_by:
 		want = "carried"
 	elif down and p.swimming:
@@ -296,17 +318,17 @@ func _choose(p: Person, dt: float) -> void:
 	elif p.swimming:
 		want = "swim" if speed > 0.45 else "tread"
 		rate = speed; fade = 0.45
-	elif speed > 0.35 and (speed > 0.7 or not JOB_POSES.has(pose)):
+	elif speed > 0.35 and (speed > 0.7 or parry or not JOB_POSES.has(pose)):
 		want = "sneak" if p.sneaking else ("run" if speed > (2.5 if _clip_name == "run" else 2.8) else "walk")
 		fade = 0.18
-	elif JOB_POSES.has(pose):
+	elif JOB_POSES.has(pose) and not parry:
 		want = JOB_POSES[pose]; fade = 0.35; rate = pose_speed
 	elif p.sneaking:
 		want = "sneak_idle"; fade = 0.22
 	elif p.fear > 0.85 and not p.weapon_out:
 		want = "cower"; fade = 0.3
 	elif p.weapon_out:
-		want = "sword" if weapon == "cutlass" else "pistol"
+		want = "parry" if parry else ("sword" if weapon == "cutlass" else "pistol"); fade = 0.12 if parry else 0.25
 	elif p.fear > 0.4:
 		want = "idle_tense"; fade = 0.4
 	else:
@@ -324,9 +346,10 @@ func _choose(p: Person, dt: float) -> void:
 		elif p.carrying or held("both"):
 			over = "carry_box"
 		elif p.weapon_out:
-			over = "sword" if weapon == "cutlass" else "pistol"
+			over = "parry" if parry else ("sword" if weapon == "cutlass" else "pistol")
 	if want != _clip_name or _clip == null:
 		_begin(want, fade)
+		_job_tool(want)
 	if _clip.stride:
 		if want != "climb":
 			_advance_stride(speed, dt, want)
@@ -344,7 +367,7 @@ func _choose(p: Person, dt: float) -> void:
 func _begin(clip: String, fade: float) -> void:
 	var c := PersonClips.get_clip(clip)
 	var strides: bool = _clip != null and _clip.stride and c.stride
-	_from.assign(_base)
+	_from.assign(_base)                      # crossfade from wherever the body is right now
 	_from_hip = _base_hip
 	_fade = 0.0 if _clip else 1.0
 	_fade_time = fade
@@ -352,6 +375,16 @@ func _begin(clip: String, fade: float) -> void:
 		_t = fposmod(_phase + _time * 0.13, 1.0) if c.loop and not c.stride else (0.12 if c.stride else 0.0)
 	_clip = c
 	_clip_name = clip
+
+## Things that belong to a pose and would look silly missing: the spyglass at the eye, the hammer.
+var _tool_shown: Node3D
+func _job_tool(clip: String) -> void:
+	if is_instance_valid(_tool_shown):
+		_tool_shown.queue_free()
+		_tool_shown = null
+	if clip in ["spyglass", "work"] and held("R") == null:
+		_tool_shown = PersonLook.tool(clip)
+		hand_node("R").add_child(_tool_shown)
 
 func _advance_stride(speed: float, dt: float, clip: String) -> void:
 	var yaw := atan2(-_vel.x, -_vel.z) if clip != "swim" else 0.0
@@ -380,9 +413,9 @@ func _compose(p: Person, dt: float) -> void:
 			_blend(_upper, _upper_t, 0, N, u)
 		elif strides:
 			_blend(_upper, _upper_t, UPPER_FROM, 14, u * (0.8 if _upper.begins_with("carry") else 0.9))
-	for h in ["R", "L"]:
+	for h: String in ["R", "L"]:             # a lit lantern is held up, a dark one hangs by the leg
 		var thing := held(h)
-		if thing and thing.name.to_lower().contains("lantern") and _shot == "" and _clip_name not in ["climb", "swim", "tread", "helm"]:
+		if kind_of(thing) == "lantern" and thing.get("lit") != false and (_shot == "" or h == "L") and _clip_name not in ["climb", "swim", "tread", "helm"]:
 			var first := PersonRig.ARM_R if h == "R" else PersonRig.ARM_L
 			_blend("lantern", _upper_t, first, first + 4, 0.92)
 	if _shot != "":
@@ -435,12 +468,13 @@ func _live(p: Person, dt: float, strides: bool, speed: float) -> void:
 	for b in 20:
 		skeleton.set_bone_pose_rotation(b, _out[b])
 	_swing_cloth(dt, strides, speed, alive)
-	for h in ["R", "L"]:                     # a lantern always hangs straight down, with a little swing
+	for h: String in ["R", "L"]:             # a lantern always hangs straight down, with a little swing
 		var thing := held(h)
-		if thing and thing.name.to_lower().contains("lantern"):
-			var parent := thing.get_parent() as Node3D
+		if kind_of(thing) == "lantern":
+			var at := PersonRig.HAND_R if h == "R" else PersonRig.HAND_L
+			var palm := (skeleton.global_basis * skeleton.get_bone_global_pose(at).basis * hand_node(h).basis).orthonormalized()
 			var swing := Quaternion(Vector3.RIGHT, _tails[2].x * 0.7) * Quaternion(Vector3.BACK, _tails[2].y)
-			thing.global_basis = Basis(Quaternion(Vector3.UP, global_rotation.y) * swing).scaled(parent.global_basis.get_scale())
+			thing.basis = palm.inverse() * Basis(Quaternion(Vector3.UP, global_rotation.y) * swing)
 
 func _turn_head(dt: float) -> void:
 	var want := Vector2.ZERO
@@ -467,6 +501,8 @@ func _swing_cloth(dt: float, _strides: bool, speed: float, alive: bool) -> void:
 	var flutter := 0.035 * sin(_time * 5.3) + 0.02 * sin(_time * 8.9 + 1.7)
 	var drag := clampf(_vel.z * 0.085, -0.45, 0.35)            # moving forward (-Z) trails backward
 	var flare := clampf(absf(_yaw_rate) * 0.05, 0.0, 0.28)
+	var room := clampf((PersonRig.REST[0].y + _out_hip.y + 0.04) / 0.62, 0.05, 1.0)
+	var floor_angle := acos(room) if not flat and not _clip_name in ["swim", "tread", "carried", "float", "climb"] else 0.0    # low down, the skirts spread over the floor
 	var h := minf(dt, 0.034)
 	for i in 5:
 		var want := Vector2(gx + drag, gz + clampf(-_vel.x * 0.06, -0.3, 0.3) + clampf(_yaw_rate * 0.03, -0.2, 0.2))
@@ -478,12 +514,18 @@ func _swing_cloth(dt: float, _strides: bool, speed: float, alive: bool) -> void:
 			want.y += side * (flare + 0.02 * speed)
 			if flat:
 				want = Vector2(thigh * 0.7, leg.x)
-			elif i < 2:
-				want.x = maxf(want.x, thigh * 0.86)
+				if down.z > 0.4 and i >= 2:      # on the back: lies under the legs, not through the floor
+					want.x += 0.26
+				elif down.z < -0.4 and i < 2:
+					want.x -= 0.24
+			elif i < 2:                      # a thigh lifts its panel a little way, then slips out past it
+				want.x = maxf(want.x, minf(thigh * 0.86, 0.62))
+				want.y += side * maxf(0.0, thigh - 0.60) * 0.42
+				want.x = maxf(want.x, floor_angle)
 			else:
 				want.x = clampf(want.x, -1.3, 0.25)
-				want.x = minf(want.x, thigh * 0.62 + 0.02)
-			want.y = maxf(want.y * side, atan2(leg.x * side, -leg.y) * 0.8 if not flat else -9.0) * side
+				want.x = minf(minf(want.x, thigh * 0.62 + 0.02), -floor_angle)
+			want.y = maxf(want.y * side, asin(clampf(leg.x * side, -1.0, 1.0)) * 0.8 if not flat else -9.0) * side
 		else:
 			var hd := (skeleton.global_basis.orthonormalized() * skeleton.get_bone_global_pose(PersonRig.HEAD).basis).inverse() * Vector3.DOWN
 			want = Vector2(clampf(atan2(-hd.z, -hd.y) + drag * 1.2, -1.4, 0.12), clampf(atan2(hd.x, -hd.y), -0.6, 0.6)) if alive and hd.y < -0.2 else Vector2.ZERO
@@ -492,7 +534,7 @@ func _swing_cloth(dt: float, _strides: bool, speed: float, alive: bool) -> void:
 		_tails[i] += _tails_v[i] * h
 		if i < 2:                            # cloth never passes through the thigh
 			var leg2 := _out[PersonRig.LEG_R if i == 0 else PersonRig.LEG_L] * Vector3.DOWN
-			_tails[i].x = maxf(_tails[i].x, atan2(-leg2.z, -leg2.y) * 0.80 - 0.02) if not flat else _tails[i].x
+			_tails[i].x = maxf(_tails[i].x, minf(atan2(-leg2.z, -leg2.y) * 0.80 - 0.02, 0.60)) if not flat else _tails[i].x
 		var bone := PersonRig.SKIRT_FR + i if i < 4 else PersonRig.HAIR
 		skeleton.set_bone_pose_rotation(bone, Quaternion(Vector3.RIGHT, _tails[i].x) * Quaternion(Vector3.BACK, _tails[i].y))
 

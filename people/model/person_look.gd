@@ -7,7 +7,7 @@ const SKINS := ["e3bda2", "d3a586", "bd8c6b", "a37353", "815540", "63402f", "4a3
 const HAIRS := ["1a1412", "2c1d14", "4a2f1c", "6e4424", "93602f", "8a3b1c", "77706a"]
 ## Outfit: body variants (third entry onward worn by women where listed), hats to pick from, colours. A list of colours means "pick one".
 const OUTFITS := {
-	"captain": {"body": ["captain"], "hat": ["captain"], "c": {"coat": "1d2733", "trim": "5d1f1c", "vest": "7d6335", "breeches": "2b2520", "boots": "1f1713", "leather": "4a2e1c", "accent": "a81f22", "hat": "17181c", "linen": "d8cdb6"}},
+	"captain": {"body": ["captain"], "hat": ["captain"], "c": {"coat": "463a33", "trim": "6d2622", "vest": "7d6335", "breeches": "2b2520", "boots": "1f1713", "leather": "4a2e1c", "accent": "b8242a", "hat": "24262c", "linen": "d8cdb6"}},
 	"pirate": {"body": ["pirate_0", "pirate_2"], "fem": ["pirate_1"], "hat": ["tricorn", "bandana", "knit", ""], "c": {"coat": ["4a3a28", "3c4433", "56302a"], "trim": ["2c2620", "5b4a2f"], "vest": ["5a2f25", "3f4a3c", "6b5328"], "breeches": ["4b4236", "3a3630", "57493a"], "boots": "2a1d15", "leather": "4d301d", "accent": ["8c2b22", "a86a1f", "2f5a5c", "5a2b4a"], "hat": "221c18", "linen": ["c9bda3", "b7a98c", "a99d8a"], "stocking": "8d8371"}},
 	"pilot": {"body": ["pilot"], "hat": [""], "c": {"coat": "4d5a4a", "trim": "363f35", "vest": "6f5d45", "breeches": "3f3a33", "boots": "261b14", "accent": "b58a3c", "linen": "cfc3aa", "stocking": "8f8672"}},
 	"gunner": {"body": ["gunner"], "hat": [""], "c": {"breeches": "34302c", "boots": "1d1512", "leather": "5b3a23", "linen": "9c8f7a", "stocking": "5c544a"}},
@@ -49,7 +49,7 @@ static func face_for(outfit: String, seed_number: int) -> Dictionary:
 static func _pick(list: Variant, g: RandomNumberGenerator) -> String:
 	return list[g.randi() % list.size()] if list is Array else list
 
-## Returns {mesh, skin, shoulder, material}.
+## Returns {mesh, far_mesh, skin, shoulder, material}.
 static func dress(outfit: String, seed_number: int, face: Dictionary) -> Dictionary:
 	_load()
 	var o: Dictionary = OUTFITS.get(outfit, OUTFITS.pirate)
@@ -64,9 +64,9 @@ static func dress(outfit: String, seed_number: int, face: Dictionary) -> Diction
 		var names := ["body_" + body, "head_" + face.head]
 		if hat != "":
 			names.append("hat_" + hat)
-		_meshes[key] = _merge(names)
+		_meshes[key] = [_merge(names), _merge(names.map(func(n): return n + "_lo"))]
 	var dx: float = SHOULDER.get(body, 0.0)
-	return {"mesh": _meshes[key], "skin": _skin(dx), "shoulder": dx, "material": _material(o, face, g)}
+	return {"mesh": _meshes[key][0], "far_mesh": _meshes[key][1], "skin": _skin(dx), "shoulder": dx, "material": _material(o, face, g)}
 
 static func _material(o: Dictionary, face: Dictionary, g: RandomNumberGenerator) -> ShaderMaterial:
 	var skin := Color(SKINS[face.skin])
@@ -93,6 +93,7 @@ static func _material(o: Dictionary, face: Dictionary, g: RandomNumberGenerator)
 	m.set_shader_parameter("pal", pal)
 	m.set_shader_parameter("metal", metal)
 	m.set_shader_parameter("cloth", _cloth)
+	m.set_shader_parameter("edge", 0.14 if face.head == "captain" else 0.03)
 	var lin := Color(c.trim).darkened(0.35).srgb_to_linear()
 	m.set_shader_parameter("lining", Vector3(lin.r, lin.g, lin.b))
 	return m
@@ -117,7 +118,7 @@ static func _merge(names: Array) -> ArrayMesh:
 		if base:
 			for i in idx.size():
 				idx[i] += base
-		for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+		for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
 			if out[k] == null:
 				out[k] = a[k].duplicate()
 			else:
@@ -146,3 +147,31 @@ static func _skin(dx: float) -> Skin:
 			s.add_bind(b, Transform3D(Basis(), -rest(b, dx)))
 		_skins[dx] = s
 	return _skins[dx]
+
+## Small tools drawn only while a pose uses them. Same axes as held props.
+static func tool(kind: String) -> Node3D:
+	var n := Node3D.new()
+	var parts := [[0.021, 0.30, Vector3(0, 0, -0.10), "6b4423"], [0.017, 0.24, Vector3(0, 0, -0.34), "b08a3e"], [0.025, 0.03, Vector3(0, 0, -0.45), "b08a3e"], [0.024, 0.025, Vector3(0, 0, 0.05), "b08a3e"]] if kind == "spyglass" \
+		else [[0.014, 0.32, Vector3(0, 0, -0.10), "7a5a38"]]
+	for q in parts:
+		var c := CylinderMesh.new()
+		c.top_radius = q[0]; c.bottom_radius = q[0]; c.height = q[1]; c.radial_segments = 8; c.rings = 0
+		_part(n, c, q[2], q[3], 0.6 if q[3] == "b08a3e" else 0.0)
+	if kind == "work":
+		var b := BoxMesh.new()
+		b.size = Vector3(0.04, 0.12, 0.04)
+		_part(n, b, Vector3(0, 0, -0.25), "8d9196", 0.6)
+		n.get_child(1).rotation = Vector3.ZERO
+	return n
+
+static func _part(n: Node3D, mesh: PrimitiveMesh, at: Vector3, colour: String, metallic: float) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(colour)
+	m.metallic = metallic
+	m.roughness = 0.45
+	mesh.material = m
+	var i := MeshInstance3D.new()
+	i.mesh = mesh
+	i.position = at
+	i.rotation.x = PI / 2
+	n.add_child(i)

@@ -30,7 +30,7 @@ const LOOPS := {
 	"carry_body": [4.0, 8, false], "carry_box": [4.0, 8, false], "carried": [3.0, 8, false], "cower": [1.6, 16, false], "sleep": [4.5, 16, false], "float": [4.0, 16, false],
 	"lie_0": [4.0, 4, false], "lie_1": [4.0, 4, false], "bound": [5.0, 16, false], "helm": [1.0, 17, false], "haul": [1.7, 28, false], "pump": [1.25, 24, false],
 	"row": [2.3, 32, false], "spyglass": [6.0, 16, false], "lean_rail": [8.0, 24, false], "sit": [7.0, 24, false], "work": [1.1, 24, false], "warm_hands": [3.2, 24, false],
-	"guard": [9.0, 32, false], "aim": [4.0, 8, false], "listen": [6.0, 16, false], "sword": [2.6, 16, false], "pistol": [4.0, 8, false], "lantern": [4.0, 8, false], "stir": [2.0, 24, false],
+	"guard": [9.0, 32, false], "aim": [4.0, 8, false], "listen": [6.0, 16, false], "sword": [2.6, 16, false], "parry": [2.2, 8, false], "pistol": [4.0, 8, false], "lantern": [4.0, 8, false], "stir": [2.0, 24, false],
 }
 ## name: [length, strike, [[time, pose, ease], ...]]  ease: 0 smooth, 1 fast in the middle of a blow, 2 slows into the pose
 const SHOTS := {
@@ -358,16 +358,16 @@ static func sit(r: PersonRig, t: float) -> void:
 		r.reach(s, Vector3(0.15 * s, 0.70, -0.27), Vector3(s, 0, 0.5), Vector3(-0.6 * s, 0.1, -1), Vector3(0, -1, 0)); r.grip(s, 0.3)
 
 # --- jobs ------------------------------------------------------------------------------------------------
-const WHEEL := Vector3(0, 1.10, -0.50)
+const WHEEL := Vector3(0, 1.12, -0.58)          ## hub of the wheel seen from someone at the helm; spokes end 0.6 m out
 static func helm(r: PersonRig, t: float) -> void:     # t is the wheel: 0 hard left, 1 hard right
 	var k := t * 2.0 - 1.0
 	r.hips(Vector3(0.05 * k, -0.045 - 0.02 * absf(k), 0.0), 3, -6 * k, -4 * k)
-	r.torso(7, -11 * k, -9 * k); r.head(-8, 9 * k, 5 * k)
+	r.torso(11, -11 * k, -9 * k); r.head(-8, 9 * k, 5 * k)
 	r.plant(1, Vector3(0.09, 0, 0.09), 0, 18); r.plant(-1, Vector3(-0.09, 0, -0.06), 0, 14)
 	for s: int in [1, -1]:
-		var a := deg_to_rad(90.0 - s * 58.0 - k * 46.0)
+		var a := deg_to_rad(90.0 - s * 66.0 - k * 40.0)
 		var d := Vector3(cos(a), sin(a), 0)
-		var at := WHEEL + d * 0.40
+		var at := WHEEL + d * 0.46
 		r.reach(s, at + Vector3(0, -0.015, 0.085), Vector3(s * 0.9, -1, 0.4), d, Vector3(0, -0.25, -1)); r.grip(s, 0.85)
 static func haul(r: PersonRig, t: float) -> void:     # hand over hand on a hanging rope
 	var pull := cos(t * 2 * TAU)
@@ -468,6 +468,8 @@ static func k_block(r: PersonRig) -> void:
 	_fight_legs(r, 0.06, 16, -0.13); r.torso(-3, 0); r.head(-2, -14)
 	r.reach(1, Vector3(0.30, 1.46, -0.40), Vector3(1, -0.9, 0), Vector3(-1, 0.35, -0.12), Vector3(0, -0.4, -1)); r.grip(1, 1)
 	r.reach(-1, Vector3(-0.24, 1.26, -0.28), Vector3(-1, -0.6, 0.3), Vector3(0, 1, 0), Vector3(0, 0, -1)); r.grip(-1, 0.3)
+static func parry(r: PersonRig, t: float) -> void:       # holds the blade across, ready to take a blow
+	k_block(r); r.hip.y += 0.006 * w(t); r.q[2] = r.q[2] * PersonRig.rot(1.0 * w(t, 1, 0.2))
 static func pistol(r: PersonRig, _t: float) -> void: k_pistol(r)
 static func k_pistol(r: PersonRig) -> void:              # held ready, muzzle up
 	r.hips(Vector3(0, -0.03, 0), 1, 16); r.plant(1, Vector3(0.03, 0, -0.10), 0, 6); r.plant(-1, Vector3(-0.05, 0, 0.10), 0, 34)

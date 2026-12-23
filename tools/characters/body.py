@@ -164,9 +164,9 @@ def boots(B, top=.44, slot="boots", bucket=True):
     foot(B, slot, tall=.115)
 
 # --- upper garments -------------------------------------------------------------------
-def shirt(B, slot="linen", o=.006, y0=1.0, open_neck=False, puff=.012):
+def shirt(B, slot="linen", o=.006, y0=1.0, open_neck=False, puff=.012, under=.0):
     ys = [y0, 1.05, 1.12, 1.20, 1.28, 1.35, 1.40, 1.435, 1.462]
-    def ofs(y): return o + puff * np.exp(-((y - 1.06) / .05) ** 2)
+    def ofs(y): return o + puff * np.exp(-((y - 1.06) / .05) ** 2) - under * ss(1.36, 1.43, y)
     B.add(loft([B.ring(y, ofs(y)) for y in ys], slot, w_torso, sharp=80))
     if open_neck:   # a V of skin on the breastbone
         angs = np.radians([-20, -10, 0, 10, 20]); R = []

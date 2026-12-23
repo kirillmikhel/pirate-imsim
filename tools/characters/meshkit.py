@@ -213,16 +213,48 @@ def bake_ao(a, occluders, rays=48, dist=.35, ground=True):
         ao[i] = cache[key]
     a["ao"] = ao
 
+def thin(a, ratio):
+    """Far version: Blender's edge collapse on the welded surface, then every corner takes its data from the nearest original vertex of the same slot."""
+    import bpy
+    key = {}; weld = np.array([key.setdefault(tuple(np.round(p, 4)), len(key)) for p in a["p"]]); P = np.array(list(key))
+    F = weld[a["f"]]; ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); F = F[ok]; S = a["slot"][a["f"][ok][:, 0]].astype(int)
+    group = np.arange(len(P))                                            # drop loose bits too small to see from afar: buttons, laces
+    for _ in range(60):
+        m = group[F].min(1); before = group.copy()
+        for k in range(3): np.minimum.at(group, F[:, k], m)
+        if (group == before).all(): break
+    big = np.zeros(len(P), bool)
+    for g in np.unique(group[F[:, 0]]):
+        q = np.where(group == g)[0]; big[q] = np.linalg.norm(np.ptp(P[q], axis=0)) > .045
+    keep = big[F[:, 0]]; F, S = F[keep], S[keep]
+    me = bpy.data.meshes.new("lo"); me.from_pydata([tuple(p) for p in P], [], [tuple(int(i) for i in f) for f in F])
+    for s in range(len(SLOTS)): me.materials.append(bpy.data.materials.get(SLOTS[s]) or bpy.data.materials.new(SLOTS[s]))
+    me.polygons.foreach_set("material_index", S[:len(me.polygons)]) if len(me.polygons) == len(S) else None
+    ob = bpy.data.objects.new("lo", me); bpy.context.scene.collection.objects.link(ob)
+    mod = ob.modifiers.new("d", "DECIMATE"); mod.ratio = ratio; mod.use_collapse_triangulate = True
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    V = np.array([v.co[:] for v in ev.vertices]); src = []; out = {}; f = []; pos = []
+    by = {s: np.where(a["slot"] == s)[0] for s in np.unique(a["slot"])}
+    for poly in ev.polygons:
+        n = np.array(poly.normal); t = []; c = by[poly.material_index]
+        for i in poly.vertices:
+            d = np.sum((a["p"][c] - V[i]) ** 2, 1) + .0004 * (1 - a["n"][c] @ n); j = int(c[np.argmin(d)])
+            if (i, j) not in out: out[(i, j)] = len(src); src.append(j); pos.append(V[i])
+            t.append(out[(i, j)])
+        f.append(t)
+    bpy.data.objects.remove(ob); src = np.array(src)
+    return {**{k: v[src] for k, v in a.items() if k not in ("f", "p")}, "p": np.array(pos), "f": np.array(f)}
+
 def write_glb(path, parts):
     """parts: {name: finished arrays}. One skinned mesh node per part, all on one skeleton.
-    COLOR_0 = (occlusion, shade, bump strength, 1); TEXCOORD_1.x = palette slot."""
+    COLOR_0 = (occlusion, shade, bump strength, 10 * palette slot), all in 8 bits."""
     buf = bytearray(); views = []; acc = []
-    def put(arr, typ, comp, target=None, mm=False):
+    def put(arr, typ, comp, target=None, mm=False, joints=False):
         while len(buf) % 4: buf.append(0)
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": arr.nbytes, **({"target": target} if target else {})})
         buf.extend(arr.tobytes()); a = {"bufferView": len(views) - 1, "componentType": comp, "count": len(arr), "type": typ}
         if mm: a["min"] = [float(x) for x in np.atleast_1d(arr.min(0))]; a["max"] = [float(x) for x in np.atleast_1d(arr.max(0))]
-        if comp == 5121 and typ == "VEC4": a["normalized"] = True
+        if comp == 5121 and not joints: a["normalized"] = True
         acc.append(a); return len(acc) - 1
     f32 = lambda x: np.asarray(x, np.float32)
     nodes = []; meshes = []
@@ -237,11 +269,12 @@ def write_glb(path, parts):
     ibm = put(f32(ib).reshape(-1, 16), "MAT4", 5126)
     tops = [0]
     for name, a in parts.items():
-        col = np.stack([a["ao"], a["shade"], a["rough"], np.ones(len(a["p"]))], 1)
+        col = np.concatenate([np.round(np.clip(np.stack([a["ao"], a["shade"], a["rough"]], 1), 0, 1) * 255), a["slot"][:, None] * 10], 1).astype(np.uint8)
+        w8 = np.floor(a["w"] * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)
         prim = {"attributes": {"POSITION": put(f32(a["p"]), "VEC3", 5126, 34962, True), "NORMAL": put(f32(a["n"]), "VEC3", 5126, 34962),
                 "TANGENT": put(f32(a["t"]), "VEC4", 5126, 34962), "TEXCOORD_0": put(f32(a["uv"]), "VEC2", 5126, 34962),
-                "TEXCOORD_1": put(f32(np.stack([a["slot"], a["slot"] * 0], 1)), "VEC2", 5126, 34962), "COLOR_0": put(f32(np.clip(col, 0, 1)), "VEC4", 5126, 34962),
-                "JOINTS_0": put(a["j"], "VEC4", 5123, 34962), "WEIGHTS_0": put(a["w"], "VEC4", 5126, 34962)},
+                "COLOR_0": put(col, "VEC4", 5121, 34962),
+                "JOINTS_0": put(a["j"].astype(np.uint8), "VEC4", 5121, 34962, joints=True), "WEIGHTS_0": put(w8.astype(np.uint8), "VEC4", 5121, 34962)},
                 "indices": put(a["f"].astype(np.uint32).reshape(-1), "SCALAR", 5125, 34963)}
         meshes.append({"name": name, "primitives": [prim]}); nodes.append({"name": name, "mesh": len(meshes) - 1, "skin": 0}); tops.append(len(nodes) - 1)
     g = {"asset": {"version": "2.0", "generator": "under-dark-sail characters"}, "scene": 0, "scenes": [{"nodes": tops}], "nodes": nodes, "meshes": meshes,

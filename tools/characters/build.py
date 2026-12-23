@@ -1,5 +1,5 @@
 """Builds assets/characters/people.glb.  Run: python3 tools/characters/build.py   (needs numpy and bpy's mathutils)
-Parts: body_<outfit>[_n], head_<name>, hat_<name>. people/model/person_look.gd combines and colours them."""
+Parts: body_<outfit>[_n], head_<name>, hat_<name>, each with a far version ending in _lo. people/model/person_look.gd combines and colours them."""
 import os, sys
 import bpy                                   # brings in mathutils
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -7,7 +7,7 @@ from body import *
 import heads as H
 
 def captain():
-    b = Body(wide=1.02); breeches(b); boots(b, .45); shirt(b); vest(b, y0=.88); neck(b); cravat(b)
+    b = Body(wide=1.02); breeches(b); boots(b, .45); shirt(b, under=.026); vest(b, y0=.88); neck(b); cravat(b)
     coat(b, hem=.40, o=.026, flare=1.12, gap=(9, 26, 44), facing="trim", facing_w=15, trim="trim", collar=("trim", .058), pleats=1.1)
     b.both(sleeve(b, "coat", .016, .50, cuff=("trim", .375, .492, .034))); b.both(ruffle(b)); b.both(hand(1.12))
     sash(b, .044, side=-1, y=1.05, length=.52, back=True); strap(b, "leather", side=1, o=.036, width=.05, brass="brass"); return b
@@ -18,7 +18,7 @@ def pirate(n):
     if n == 2: slops(b, ragged=.05); stockings(b, "skin"); foot(b, "skin", sole=False, tall=.092); b.both(sleeve(b, "linen", .012, .26, blouse=.010)); b.both(bare_arm(b, .22)); strap(b, "leather", side=1, o=.018, brass="brass")
     b.both(hand(1.12)); sash(b, [.022, .036, .020][n], side=[1, -1, 1][n], length=.34); return b
 def pilot():
-    b = Body(wide=.95, girth=.90, arm=.90, leg=.88, fem=.5, dx=-.008); breeches(b); stockings(b); foot(b, "boots", buckle="steel"); shirt(b); vest(b, y0=.86); neck(b); neckerchief(b, "accent")
+    b = Body(wide=.95, girth=.90, arm=.90, leg=.88, fem=.5, dx=-.008); breeches(b); stockings(b); foot(b, "boots", buckle="steel"); shirt(b, under=.026); vest(b, y0=.86); neck(b); neckerchief(b, "accent")
     coat(b, hem=.44, o=.024, flare=.85, gap=(10, 24, 30), facing="coat", collar=("trim", .070), buttons="steel", pleats=.9)
     b.both(sleeve(b, "coat", .012, .50, cuff=("trim", .40, .488, .024))); b.both(hand(1.08)); return b
 def gunner():
@@ -34,14 +34,14 @@ def lookout():
     b.both(sleeve(b, "linen", .012, .36, blouse=.014)); b.both(bare_arm(b, .33)); b.both(hand(1.02)); band_sash(b); return b
 def band_sash(b): b.add(band(b, 1.0, 1.05, .022, "cloth2", tilt=.08)); neckerchief(b, "accent")
 def navy(n):
-    b = Body(wide=[1, 1.06, .95][n], fem=[0, 0, 1][n], belly=[0, .03, 0][n], girth=[1, 1.08, .96][n], arm=[1, 1.08, .92][n], leg=[1, 1.05, .95][n], dx=[0, .01, -.008][n]); slops(b, y1=.44, r=.112); stockings(b); foot(b, "boots", buckle="steel"); shirt(b); vest(b, y0=.96, buttons=None); neck(b); neckerchief(b)
+    b = Body(wide=[1, 1.06, .95][n], fem=[0, 0, 1][n], belly=[0, .03, 0][n], girth=[1, 1.08, .96][n], arm=[1, 1.08, .92][n], leg=[1, 1.05, .95][n], dx=[0, .01, -.008][n]); slops(b, y1=.44, r=.112); stockings(b); foot(b, "boots", buckle="steel"); shirt(b, under=.026); vest(b, y0=.96, buttons=None); neck(b); neckerchief(b)
     coat(b, hem=.86, o=.026, gap=(8, 22, 16), facing="trim", facing_w=16, collar=("trim", .036)); b.both(sleeve(b, "coat", .012, .50, cuff=("trim", .42, .492, .016))); b.both(hand(1.10)); return b
 def marine(n):
-    b = Body(wide=[1.06, 1.0][n], fem=[0, .9][n], arm=[1.08, 1][n], dx=[.008, 0][n]); breeches(b); stockings(b, "stocking", y0=.56); foot(b, "boots", buckle="brass"); shirt(b); vest(b, y0=.90); neck(b); cravat(b, tail=False)
+    b = Body(wide=[1.06, 1.0][n], fem=[0, .9][n], arm=[1.08, 1][n], dx=[.008, 0][n]); breeches(b); stockings(b, "stocking", y0=.56); foot(b, "boots", buckle="brass"); shirt(b, under=.026); vest(b, y0=.90); neck(b); cravat(b, tail=False)
     coat(b, hem=.55, o=.026, flare=.95, gap=(8, 20, 40), facing="trim", facing_w=17, trim="trim", collar=("trim", .046)); b.both(sleeve(b, "coat", .013, .50, cuff=("trim", .395, .492, .026))); b.both(hand(1.10))
     strap(b, "linen", 1, .040, .052, brass="brass"); strap(b, "linen", -1, .045, .052); b.add(band(b, 1.01, 1.055, .042, "linen")); b.add(box((-.12 * b.wide, .93, .21), (.15, .11, .05), "dark", w_skirt, rot=rotm((0, 1, 0), 24))); return b
 def officer(rank):
-    b = Body(wide=1.02 + .04 * rank, belly=.045 * rank, girth=1 + .06 * rank, dx=.008 * rank); breeches(b); stockings(b, y0=.50); foot(b, "boots", buckle="brass"); shirt(b); vest(b, y0=.86); neck(b); cravat(b)
+    b = Body(wide=1.02 + .04 * rank, belly=.045 * rank, girth=1 + .06 * rank, dx=.008 * rank); breeches(b); stockings(b, y0=.50); foot(b, "boots", buckle="brass"); shirt(b, under=.026); vest(b, y0=.86); neck(b); cravat(b)
     coat(b, hem=.46, o=.026, flare=1.05 + .1 * rank, gap=(11, 26, 42), facing="trim", facing_w=16, trim="brass", collar=("trim", .046)); b.both(sleeve(b, "coat", .014, .50, cuff=("trim", .385, .492, .030)))
     b.both(ruffle(b)); b.both(hand(1.08)); scabbard(b, .055)
     if rank: strap(b, "accent", 1, .040, .075); b.both(loft(tube([arm_at(.362), arm_at(.364), arm_at(.376), arm_at(.378)], [.05, .088, .087, .05], n=10), "brass", w_arm, sharp=45, bump=.1))
@@ -114,6 +114,9 @@ if __name__ == "__main__":
         k = n.split("_")[0]
         other = [fin["head_short"]] if k == "body" else ([fin["body_navy_0"]] if k == "head" else [fin["head_short"]])
         bake_ao(a, [a] + other, 40 if "--fast" not in sys.argv else 10)
+    lo = {}
+    for n, a in fin.items(): lo[n + "_lo"] = thin(a, {"body": .36, "head": .26, "hat": .45}[n.split("_")[0]])
+    fin.update(lo)
     os.makedirs(root + "/assets/characters", exist_ok=True); write_glb(root + "/assets/characters/people.glb", fin)
     for n, a in fin.items(): print("%-20s %5d tris %5d verts" % (n, len(a["f"]), len(a["p"])))
     print({n: b.dx for n, b in bodies.items() if b.dx})

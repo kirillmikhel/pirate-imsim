@@ -1,4 +1,5 @@
 extends RefCounted
+## Run with the empty stage: tools/play.sh tests/chars_lineup.gd tests/chars_stage.tscn --shots
 ## Renders every outfit in a row: front, back, close-ups, by moonlight and by lamplight. Look at shots/chars_*.jpg.
 var root: Node3D
 var sun: DirectionalLight3D
@@ -29,7 +30,7 @@ func stage(p) -> void:
 	root.add_child(sun)
 	var fl := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(60, 60)
+	pm.size = Vector2(40, 12)
 	var fm := StandardMaterial3D.new()
 	fm.albedo_color = Color(0.30, 0.25, 0.19)
 	pm.material = fm
@@ -48,7 +49,7 @@ func run(p) -> void:
 	var i := 0
 	for o in PersonModel.OUTFITS:
 		var m := person(o, 1, Vector3((i % 6) * 0.95 - 2.4, 0, -6.0 * (i / 6)))
-		p.check(m.body.mesh.surface_get_array_index_len(0) / 3 < 7500, "%s: %d triangles" % [o, m.body.mesh.surface_get_array_index_len(0) / 3])
+		p.check(m.body.mesh.surface_get_array_index_len(0) / 3 < 7500, "%s: %d triangles near, %d far" % [o, m.body.mesh.surface_get_array_index_len(0) / 3, m.far_body.mesh.surface_get_array_index_len(0) / 3])
 		i += 1
 	for row in 2:
 		var z := -6.0 * row
