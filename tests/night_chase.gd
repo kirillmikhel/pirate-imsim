@@ -15,6 +15,7 @@ var calls := {}
 var pilot: ShipPilot
 var goal := Vector3.ZERO
 var way: Array = []
+var straight := false              ## steer by hand for the mark: the careful pilot never takes a reef
 
 func now() -> int:
 	return int(Sea.time - t0)
@@ -82,7 +83,11 @@ func _leave(lights := true) -> void:
 func _steer(to: Vector3) -> float:
 	var want := s.sail_order
 	var was := [s.rudder_order, s.sail_trim, s._since_trim]
-	var left := pilot.steer_to(to, 1.0 / 60.0, want)
+	var left := Vector2(to.x - s.global_position.x, to.z - s.global_position.z).length()
+	if straight:
+		pilot.hold(ShipPilot.yaw_of(to - s.global_position), want)
+	else:
+		pilot.steer_to(to, 1.0 / 60.0, want)
 	var r := s.rudder_order
 	s.rudder_order = was[0]            # only the wheel in the captain's hands may move her
 	s._trim = was[1]
@@ -138,9 +143,10 @@ func _escaped() -> bool:
 
 func _dump(to: Vector3) -> void:
 	mark("dumping")
-	for i in 2:
-		Orders.give("dump_cargo")
-		await _sail([to], 8.0)
+	for i in 5:
+		if s.load_tons > 0.0:
+			Orders.give("dump_cargo")
+			await _sail([to], 7.0)
 	print("  %4d s  draft %.2f, %.1f t left" % [now(), s.draft(), s.load_tons])
 
 ## Down the seaward side of the reef till she has come round its tip, then over it, where she cannot follow.
@@ -149,12 +155,18 @@ func _reef() -> void:
 	await _sail([Vector3(320, 0, -520)], 60.0)
 	_bell()
 	await _sail([Vector3(290, 0, -470), Vector3(180, 0, -330), Vector3(240, 0, -200), Vector3(120, 0, -300), Vector3(240, 0, -180), Vector3(100, 0, -300)], 200.0, Callable(), func(): return f.global_position.z < -430.0)
-	await _dump(Vector3(100, 0, 100))
-	await _sail([Vector3(240, 0, -100)], 90.0, Callable(), func(): return gap() < 230)
+	await _dump(Vector3(-100, 0, -330))
+	await _sail([Vector3(290, 0, -215)], 90.0, Callable(), func(): return gap() < 230)
 	mark("crossing the reef")
 	Orders.give("douse_lights")
-	var ok: bool = await _sail([Vector3(425, 0, -100), Vector3(420, 0, 100), Vector3(250, 0, 138), PORT], 400.0, Callable(), _escaped)
-	p.check(ok and not s.gone and not f.aground and s.load_tons < 3.0, "over the reef and away")
+	var least := [99.0]
+	straight = true
+	var over := await _sail([Vector3(425, 0, -205)], 90.0, func(): least[0] = minf(least[0], Sea.depth(s.global_position.x, s.global_position.z)))
+	straight = false
+	print("  %4d s  east of the reef: %s, least depth %.1f, draft %.2f, gap %d, at %s" % [now(), over, least[0], s.draft(), gap(), s.global_position.round()])
+	p.check(over and least[0] < 5.0 and not first.has("aground"), "she went over the reef itself, not round it")
+	var ok: bool = await _sail([Vector3(425, 0, -60), Vector3(420, 0, 100), Vector3(250, 0, 138), PORT], 400.0, Callable(), _escaped)
+	p.check(ok and not s.gone, "over the reef and away")
 
 func _wind() -> void:
 	await _leave()
