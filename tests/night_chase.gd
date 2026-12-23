@@ -46,7 +46,7 @@ func run(probe) -> void:
 	var what := OS.get_environment("CASE") if OS.has_environment("CASE") else "run"
 	print("== ", what)
 	await call("_" + what)
-	print("  end %d s: gap %d, frigate %s/%s, shots %d, hits %d, sails %.2f, holes %d, flood %.2f, calls %s" % [now(), gap(), c.state, Awareness.NAMES[c.awareness.level], shots, hits, s.sail_damage, s.holes.size(), s.flood_total(), calls])
+	print("  end %d s: gap %d, frigate %s/%s, shots %d, hits %d, tense %d, sails %.2f, holes %d, flood %.2f, calls %s" % [now(), gap(), c.state, Awareness.NAMES[c.awareness.level], shots, hits, tense, s.sail_damage, s.holes.size(), s.flood_total(), calls])
 
 func _heard(speaker: String, text: String, who: Node3D) -> void:
 	if who is Crew:
@@ -136,24 +136,35 @@ func _run() -> void:
 func _escaped() -> bool:
 	return c.awareness.level < 2 and first.has("hostile")
 
+func _dump(to: Vector3) -> void:
+	mark("dumping")
+	for i in 2:
+		Orders.give("dump_cargo")
+		await _sail([to], 8.0)
+	print("  %4d s  draft %.2f, %.1f t left" % [now(), s.draft(), s.load_tons])
+
+## Down the seaward side of the reef till she has come round its tip, then over it, where she cannot follow.
 func _reef() -> void:
 	await _leave()
-	await _sail([PAST], 90.0)
+	await _sail([Vector3(320, 0, -520)], 60.0)
 	_bell()
-	var gate := Vector3(440, 0, -470)
-	await _sail([gate], 12.0)
-	for i in 3:
-		Orders.give("dump_cargo")
-		await _sail([gate], 6.0)
-	print("  draft %.2f tons %.1f" % [s.draft(), s.load_tons])
-	var ok: bool = await _sail([Vector3(400, 0, -345), Vector3(290, 0, -330), Vector3(150, 0, -250), PORT], 400.0, Callable(), _escaped)
-	p.check(ok and not s.gone, "over the reef and away")
+	await _sail([Vector3(290, 0, -470), Vector3(180, 0, -330), Vector3(240, 0, -200), Vector3(120, 0, -300), Vector3(240, 0, -180), Vector3(100, 0, -300)], 200.0, Callable(), func(): return f.global_position.z < -430.0)
+	await _dump(Vector3(100, 0, 100))
+	await _sail([Vector3(240, 0, -100)], 90.0, Callable(), func(): return gap() < 230)
+	mark("crossing the reef")
+	Orders.give("douse_lights")
+	var ok: bool = await _sail([Vector3(425, 0, -100), Vector3(420, 0, 100), Vector3(250, 0, 138), PORT], 400.0, Callable(), _escaped)
+	p.check(ok and not s.gone and not f.aground and s.load_tons < 3.0, "over the reef and away")
 
 func _wind() -> void:
 	await _leave()
 	await _sail([Vector3(330, 0, -560)], 60.0)
 	_bell()
-	var ok: bool = await _sail([Vector3(-420, 0, -560), PORT], 480.0, Callable(), _escaped)
+	await _dump(Vector3(150, 0, -600))
+	await _sail([Vector3(-420, 0, -560)], 240.0, Callable(), func(): return gap() > 560)
+	Orders.give("douse_lights")
+	mark("lights out")
+	var ok: bool = await _sail([Vector3(-420, 0, -560), PORT], 300.0, Callable(), _escaped)
 	p.check(ok and not s.gone, "away upwind")
 
 func _dark() -> void:

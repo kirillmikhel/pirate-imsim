@@ -14,6 +14,7 @@ signal state_changed(state: String)
 
 const SIGNAL_ID := "signal_tonight"
 const HAIL_AT := 140.0
+const CHASER_AT := 400.0                           ## the long bow gun reaches far and seldom hits: it keeps a stern chase alive
 const QUARTERS := 60.0                             ## seconds from the first alarm at anchor to the first gun
 
 @export var stationary := false                    ## guards a berth: watches, hails, raises the alarm, never sails
@@ -555,13 +556,13 @@ func _gunnery(delta: float) -> void:
 	if awareness.level < Awareness.HOSTILE or state in ["board", "salvage"] or not seeing(quarry):
 		return
 	var s := _sight_of(quarry)
-	if s.is_empty() or s.d > 260.0 or s.d < 14.0:
+	if s.is_empty() or s.d > CHASER_AT or s.d < 14.0:
 		return
 	for g in ship.guns:
 		var side := ShipGuns.side(g)
 		if guns_ready.has(side) or not ship.guns[g].loaded or ship.powder <= 0 or ShipGuns.hands(ship, g) <= 0.0:
 			continue
-		if ShipGuns.bears(ship, g, s.pos) and (side == "chaser" or s.d < 200.0):
+		if ShipGuns.bears(ship, g, s.pos) and (side == "chaser" or s.d < 210.0):
 			guns_ready[side] = 4.0
 			guns_warning.emit(side, 4.0)
 			Game.fx.emit("linstock", ship.mark(g) + Vector3.UP * 1.2, 4.0)
