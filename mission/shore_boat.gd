@@ -67,7 +67,26 @@ func _physics_process(_delta: float) -> void:
 				boat.speed = 0.0
 				boat.anchor_down = true
 
+## Round the big hull, never into it.
+func _clear(to: Vector3) -> Vector3:
+	var here := target.to_local(boat.global_position)
+	var there := target.to_local(to)
+	var wide := target.layout.half_beam_max + 1.0
+	var long := target.layout.length * 0.5 + 2.5
+	var meets := false
+	for i in range(1, 24):
+		var q := here.lerp(there, i / 24.0)
+		if absf(q.x) < wide and absf(q.z) < long:
+			meets = true
+	if not meets:
+		return to
+	var end := signf(there.z) if absf(there.z) > 1.0 else 1.0
+	if absf(here.z) < long + 1.0:                          # alongside: out and past the end first
+		return target.to_global(Vector3(signf(here.x) * (wide + 5.0), 0, end * (long + 5.0)))
+	return target.to_global(Vector3(signf(there.x) * (wide + 5.0), 0, signf(here.z) * (long + 5.0)))
+
 func _row(to: Vector3, hands: int) -> void:
+	to = _clear(to)
 	var want := to - boat.global_position
 	want.y = 0.0
 	var d := want.length()

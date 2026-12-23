@@ -33,7 +33,8 @@ func _dazzle() -> void:
 			continue
 		var to: Vector3 = p.eye() - holder.chest()
 		var d := to.length()
-		if d < 4.5 and beam.dot(to / d) > 0.75 and p.facing().dot(-to / d) > 0.4 and Sim.ambient_light < 0.5:
+		# close to, the view from behind the shoulder and the lantern hand point quite different ways
+		if d < 4.5 and beam.dot(to / d) > (0.75 if d > 2.4 else 0.4) and p.facing().dot(-to / d) > 0.4 and Sim.ambient_light < 0.5:
 			p.dazzled = maxf(p.dazzled, 2.6 - d * 0.3)
 			if holder == Game.captain and p.faction == "navy":
 				Game.hint.emit("He is blinded. Close in and hold [E] to take him down, even from the front.")

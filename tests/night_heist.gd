@@ -24,7 +24,7 @@ func run(probe) -> void:
 	sloop = night.ships.sloop
 	route = OS.get_environment("ROUTE") if OS.has_environment("ROUTE") else "gunport"
 	var hour := OS.get_environment("HOUR")
-	Sim.hour = float(hour) if hour != "" else (22.8 if route == "stern" else 21.0)     # the captain is in bed from 22:36
+	Sim.hour = float(hour) if hour != "" else {"stern": 22.8, "ladder": 22.4, "disguise": 22.4}.get(route, 21.0)     # the captain is in bed from 22:36, when the supply boat leaves the ladder too
 	c.beaten.connect(func(by): note("BEATEN by %s" % by.name))
 	for n: Npc in night.prison_kit.folk.values():
 		n.awareness.changed.connect(func(l: int, was: int):
@@ -342,8 +342,7 @@ func _get_in() -> bool:
 	await p.shot("heist_way_" + route)
 	if route == "ladder":                              # the starboard hand walks forward now and then: go up behind his back
 		var hand: Npc = night.prison_kit.folk["Sailor Moss" if Sim.night_hours() < 6.0 else "Sailor Bly"]
-		var tull2: Npc = night.prison_kit.folk["Marine Tull"]
-		await p.until(func() -> bool: return hand.position.z < -1.5 and hand.position.z > -6.5 and hand.wish.length() > 0.8 and hand.facing().dot(s.global_basis.z) < -0.7 and tull2.position.z < 3.0, 150.0)   # just gone forward
+		await p.until(func() -> bool: return hand.position.z < -1.5 and hand.position.z > -6.5 and hand.wish.length() > 0.8 and hand.facing().dot(s.global_basis.z) < -0.7, 150.0)   # just gone forward
 		await sneak(true)
 	if not await climb(r): return false
 	if s.room_at(c.global_position + Vector3.UP * 0.1) != ROOM[route]: return await stuck("came out in the wrong place")
