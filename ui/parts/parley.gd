@@ -74,7 +74,7 @@ func _draw() -> void:
 	for o in _options:
 		w = maxf(w, UiStyle.width(f, o.text, 20) + 70.0)
 	var x := size.x * 0.5 - w * 0.5
-	var y := size.y - 74.0 - hud.parts.helm.height() - _options.size() * 32.0
+	var y: float = size.y - 74.0 - hud.parts.helm.height() - _options.size() * 32.0
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(UiStyle.NIGHT, 0.66 * _a)
 	box.set_corner_radius_all(3)

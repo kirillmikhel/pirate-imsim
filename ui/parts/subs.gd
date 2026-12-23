@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var c := Hud.captain()
-	var y := size.y - (92.0 + hud.parts.helm.height() + hud.parts.parley.height())
+	var y: float = size.y - (92.0 + hud.parts.helm.height() + hud.parts.parley.height())
 	for i in range(_lines.size() - 1, -1, -1):
 		var l: Dictionary = _lines[i]
 		var node: Node3D = l.node if is_instance_valid(l.node) else null

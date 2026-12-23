@@ -96,20 +96,20 @@ func _draw_ink() -> void:
 	var c := _ink
 	var ink := UiStyle.INK
 	var mid := SIZE.x * 0.5
-	UiStyle.say(c, UiStyle.fell_i(), Vector2(mid, 56), "A True Relation of the Night, set down at %s" % str(_facts.get("hour_text", Sim.clock_text())), 19, UiStyle.INK_SOFT, 0.5, 0)
+	UiStyle.say(c, UiStyle.fell_i(), Vector2(mid, 56), "A True Relation of the Night, set down at %s" % _hour(), 19, UiStyle.INK_SOFT, 0.5, 0)
 	UiStyle.say(c, UiStyle.fell(), Vector2(mid, 108), _head, 54, ink, 0.5, 0)
 	UiStyle.rule(c, Vector2(64, 130), SIZE.x - 128, ink)
 	var top := 166.0
 	var bottom := SIZE.y - 84.0
 	var col_w := (SIZE.x - 128.0 - 44.0) * 0.5
 	for px in [21, 20, 19, 18, 17, 16]:
-		if _set(px, col_w, top, bottom, false) or px == 16:
-			_set(px, col_w, top, bottom, true)
+		if _typeset(px, col_w, top, bottom, false) or px == 16:
+			_typeset(px, col_w, top, bottom, true)
 			break
 	c.draw_line(Vector2(mid, top - 14), Vector2(mid, bottom - 4), Color(ink, 0.35), 1.0, true)
 
 ## Sets the text in two columns. Returns false when it does not fit; draws only when asked.
-func _set(px: int, w: float, top: float, bottom: float, really: bool) -> bool:
+func _typeset(px: int, w: float, top: float, bottom: float, really: bool) -> bool:
 	var f := UiStyle.fell()
 	var lead := px * 1.28
 	var rows: Array = []                     # [text, x, para, last]
@@ -154,6 +154,10 @@ func _set(px: int, w: float, top: float, bottom: float, really: bool) -> bool:
 		_justify(f, at, rows[r][0], px, rows[r][4], Color(UiStyle.INK, a))
 	return true
 
+func _hour() -> String:
+	var w: String = load("res://ui/parts/notes.gd").hour_words()
+	return w[0].to_lower() + w.substr(1)
+
 func _justify(f: Font, at: Vector2, s: String, px: int, w: float, col: Color) -> void:
 	var words := s.split(" ")
 	var gap := UiStyle.width(f, " ", px)
@@ -173,6 +177,10 @@ static func names(list: Array) -> String:
 	if list.is_empty(): return ""
 	if list.size() == 1: return str(list[0])
 	return ", ".join(list.slice(0, -1).map(func(x): return str(x))) + " and " + str(list[-1])
+
+## A list whose items have commas of their own.
+static func _list(items: Array) -> String:
+	return str(items[0]) if items.size() == 1 else ", ".join(items.slice(0, -1)) + ", and " + str(items[-1])
 
 static func cap(s: String) -> String:
 	return s[0].to_upper() + s.substr(1) if s != "" else s
@@ -203,7 +211,7 @@ static func story(kind: String, f: Dictionary) -> Array[String]:
 	elif alive.is_empty() and not seen.is_empty():
 		out.append("%s saw you, and did not live to say so. The navy has a hole in its books this morning, and will come looking for the shape of it." % cap(names(seen.map(func(s): return s.who))))
 	elif not alive.is_empty():
-		out.append("%s saw %s and will tell it for years. No officer has it on paper yet." % [cap(names(alive.slice(0, 3).map(func(s): return s.who))), _likeness(alive, [])])
+		out.append("%s saw %s, and will tell it for years. No officer has it on paper yet." % [cap(names(alive.slice(0, 3).map(func(s): return s.who))), _likeness(alive, [])])
 	if alarm and kind != "fort":
 		out.append("The bell was rung in earnest, and they heard it at the navy base.")
 	# what it cost them
@@ -244,22 +252,23 @@ static func story(kind: String, f: Dictionary) -> Array[String]:
 	return out
 
 static func _likeness(seen: Array, reports: Array) -> String:
+	var who := "somebody, moving fast"
 	var bits: Array = []
 	var t := {}
 	for s in seen:
 		if s is Dictionary and s.get("traits") is Dictionary:
 			t.merge(s.traits, false)
 	var clothes := str(t.get("clothes", ""))
-	if clothes in ["navy", "officer"]: bits.append("a stranger in a navy coat")
-	elif clothes != "": bits.append("a captain in pirate's clothes")
-	if t.get("face", false): bits.append("the face, seen close")
-	if t.get("weapon", false): bits.append("a blade in the hand")
+	if clothes in ["navy", "officer"]: who = "a stranger in a navy coat"
+	elif clothes != "": who = "a captain in no uniform"
+	if t.get("weapon", false): who += " with a blade out"
+	if t.get("face", false): bits.append("near enough to know the face again")
 	for r in reports:
 		if r is Dictionary and r.get("traits") is Dictionary and r.traits.has("hull"):
-			bits.append("a black sloop" if str(r.traits.hull).contains("black") else "a sloop")
-			if str(r.traits.get("name", "")) != "": bits.append("her name read off the stern")
+			bits.append("off a black sloop" if str(r.traits.hull).contains("black") else "off a sloop")
+			if str(r.traits.get("name", "")) != "": bits.append("her name read from the stern")
 			break
-	return names(bits) if not bits.is_empty() else "somebody, moving fast"
+	return ", ".join([who] + bits)
 
 static func _crew(f: Dictionary) -> Array[String]:
 	var out: Array[String] = []
@@ -288,6 +297,6 @@ static func _crew(f: Dictionary) -> Array[String]:
 	if not promises.is_empty():
 		if broken.is_empty(): bits.append("Every promise you made them was kept.")
 		else:
-			bits.append("You had promised %s. %s." % [names(broken), "They have not forgotten" if kept.is_empty() else "That one is still owed" if broken.size() == 1 else "Those are still owed"])
+			bits.append("You had promised %s. %s." % [_list(broken), "They have not forgotten" if kept.is_empty() else "That one is still owed" if broken.size() == 1 else "Those are still owed"])
 	out.append(" ".join(bits))
 	return out

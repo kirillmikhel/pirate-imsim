@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 		var m: Dictionary = _shown[k]
 		var alive: bool = is_instance_valid(k) and k.is_inside_tree()
 		var a: Awareness = m.aware
-		var on := alive and (a.meter > 0.12 or a.level > 0) and (k is Ship or k.can_act())
+		var on: bool = alive and (a.meter > 0.12 or a.level > 0) and (k is Ship or k.can_act())
 		m.a = move_toward(m.a, 1.0 if on else 0.0, delta * 3.0)
 		m.pulse = maxf(0.0, m.pulse - delta * 1.6)
 		if alive and a.level != m.level:
@@ -88,7 +88,7 @@ func _draw_mark(k: Node3D, m: Dictionary) -> void:
 	var col: Color = UiStyle.LADDER[lvl if lvl > 0 else 1]
 	var fill := clampf(a.meter - lvl, 0.0, 1.0) if lvl < 3 else 1.0
 	var next: Color = UiStyle.LADDER[mini(lvl + 1, 3)]
-	var r := (13.0 if lvl < 2 else 15.0) + 9.0 * m.pulse * m.pulse
+	var r: float = (13.0 if lvl < 2 else 15.0) + 9.0 * m.pulse * m.pulse
 	var at: Vector2 = s.pos
 	draw_circle(at, r, Color(UiStyle.NIGHT, 0.55 * alpha), true, -1.0, true)
 	draw_arc(at, r, 0, TAU, 40, Color(col, alpha * (0.35 if lvl < 3 else 1.0)), 1.5, true)
@@ -106,7 +106,7 @@ func _draw_mark(k: Node3D, m: Dictionary) -> void:
 	if not s.on:
 		var d := Vector2(sin(s.angle), -cos(s.angle))
 		var n := d.orthogonal()
-		var tip := at + d * (r + 13.0)
+		var tip: Vector2 = at + d * (r + 13.0)
 		draw_colored_polygon(PackedVector2Array([tip, at + d * (r + 4.0) + n * 6.5, at + d * (r + 4.0) - n * 6.5]), Color(col, alpha))
 	if k is Ship and (lvl > 0):
 		var words := "%s  %d m" % [k.ship_name, int(round(k.global_position.distance_to(Hud.captain().global_position) / 10.0) * 10)]

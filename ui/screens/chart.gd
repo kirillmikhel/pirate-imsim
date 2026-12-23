@@ -78,7 +78,7 @@ func _process(delta: float) -> void:
 	var e := ease(_a, 0.35)
 	_sheet.scale = Vector2.ONE * k
 	_sheet.position = size * 0.5 - SIZE * 0.5 + Vector2(0, (1.0 - e) * 60.0)
-	_sheet.rotation = deg_to_rad(-0.35 + (1.0 - e) * 2.0)
+	_sheet.rotation = deg_to_rad((1.0 - e) * 2.0)
 	_sheet.modulate.a = e
 	_ink.queue_redraw()
 	queue_redraw()
@@ -171,9 +171,10 @@ func _on_click(e: InputEvent) -> void:
 
 func _draw_ink() -> void:
 	var c := _ink
-	var ink := Color(UiStyle.INK, lerpf(0.55, 0.95, _light))
-	var soft := Color(UiStyle.INK_SOFT, lerpf(0.3, 0.75, _light))
-	var red := Color(UiStyle.RUBRIC_INK, lerpf(0.4, 0.95, _light))
+	var k := lerpf(0.1, 1.0, _light)                  # ink goes dark with the paper it lies on
+	var ink := Color(UiStyle.INK * k, lerpf(0.6, 0.95, _light))
+	var soft := Color(UiStyle.INK_SOFT * k, lerpf(0.3, 0.75, _light))
+	var red := Color(UiStyle.RUBRIC_INK * k, lerpf(0.4, 0.95, _light))
 	# neat line with a graduated edge
 	c.draw_rect(MAP, ink, false, 1.6)
 	c.draw_rect(MAP.grow(7), ink, false, 1.0)
@@ -298,9 +299,9 @@ func _margin(c: CanvasItem, ink: Color, soft: Color, red: Color) -> void:
 		c.draw_polyline(PackedVector2Array([o + d * r, o + d * r * 0.26 - n, o]), ink, 1.0, true)
 	UiStyle.say(c, UiStyle.fell_sc(), o + Vector2(0, -64), "N", 18, ink, 0.5, 0)
 	var wd := Vector2(Sea.wind_dir.x, Sea.wind_dir.z).normalized()
-	var a := o - wd * 82.0
-	c.draw_line(a, o - wd * 46.0, red, 2.4, true)
-	c.draw_colored_polygon(PackedVector2Array([o - wd * 34.0, o - wd * 47.0 + wd.orthogonal() * 6.0, o - wd * 47.0 - wd.orthogonal() * 6.0]), red)
+	var a := o - wd * 100.0
+	c.draw_line(a, o - wd * 72.0, red, 2.4, true)
+	c.draw_colored_polygon(PackedVector2Array([o - wd * 62.0, o - wd * 75.0 + wd.orthogonal() * 6.0, o - wd * 75.0 - wd.orthogonal() * 6.0]), red)
 	UiStyle.say(c, UiStyle.fell_i(), Vector2(mid, 338), "Wind out of the %s" % UiStyle.bearing(-Sea.wind_dir), 18, red, 0.5, 0)
 	UiStyle.rule(c, Vector2(x + 10, 360), w - 20, ink)
 	UiStyle.say(c, UiStyle.fell(), Vector2(mid, 390), load("res://ui/parts/notes.gd").hour_words(), 22, ink, 0.5, 0)

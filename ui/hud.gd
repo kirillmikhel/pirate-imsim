@@ -60,6 +60,10 @@ func title() -> void:
 func _process(delta: float) -> void:
 	play_layer.visible = not (parts.menu.is_open() or parts.ledger.is_open() or parts.chart.is_open())
 	Game.ui_open = parts.menu.is_open() or parts.ledger.is_open() or parts.chart.is_open() or parts.wheel.is_open()
+	var hush: float = parts.wheel._a               # the wheel has the floor
+	for n in PARTS:
+		if n != "wheel":
+			parts[n].modulate.a = 1.0 - 0.92 * hush
 	var c := captain()
 	if c == null:
 		return

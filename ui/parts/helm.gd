@@ -7,6 +7,7 @@ var _warn_dir := Vector3.ZERO
 var _warn_left := 0.0
 var _ship: Ship
 var _wind := 0.0
+var _broken := false
 const R := 62.0
 const NAMES := {"light": "Light", "laden": "Laden", "overloaded": "Overloaded"}
 
@@ -16,7 +17,7 @@ func _ready() -> void:
 		_warn_left = s)
 
 func height() -> float:
-	return 122.0 * _a
+	return (138.0 + (34.0 if _broken else 0.0)) * _a
 
 func active() -> bool:
 	return _a > 0.5
@@ -45,7 +46,7 @@ func _draw() -> void:
 	if _a <= 0.01 or not is_instance_valid(_ship):
 		return
 	var e := ease(_a, 0.4)
-	var at := Vector2(size.x * 0.5, size.y - R - 26.0 + (1.0 - e) * 30.0)
+	var at := Vector2(size.x * 0.5, size.y - R - 44.0 + (1.0 - e) * 30.0)
 	draw_texture_rect(Fx.soft(), Rect2(at - Vector2(330, 130), Vector2(660, 260)), false, Color(UiStyle.NIGHT, 0.75 * _a))
 	_compass(at)
 	_depth(at + Vector2(-R - 96.0, 0))
@@ -72,8 +73,8 @@ func _compass(at: Vector2) -> void:
 		for i in n + 1:
 			var a := _wind - hr + 2.0 * hr * i / n
 			var d := Vector2(sin(a), -cos(a))
-			draw_line(at + d * 34.0, at + d * (R - 3.0), zc, 1.1, true)
-		draw_arc(at, 34.0, _wind - hr - PI / 2, _wind + hr - PI / 2, 24, zc, 1.1, true)
+			draw_line(at + d * 36.0, at + d * (R - 2.0), zc, 1.1, true)
+		draw_arc(at, 36.0, _wind - hr - PI / 2, _wind + hr - PI / 2, 24, zc, 1.1, true)
 	draw_arc(at, R, 0, TAU, 72, Color(p, 0.85 * _a), 1.6, true)
 	draw_arc(at, R + 3.5, 0, TAU, 72, Color(p, 0.35 * _a), 1.0, true)
 	for i in 32:
@@ -83,7 +84,7 @@ func _compass(at: Vector2) -> void:
 	for i in 4:
 		var a := i * PI / 2 - head
 		var d := Vector2(sin(a), -cos(a))
-		UiStyle.say(self, UiStyle.fell_sc(), at + d * (R + 14.0) + Vector2(0, 5.5), ["N", "E", "S", "W"][i], 17, Color(UiStyle.RUBRIC.lightened(0.15) if i == 0 else p, _a), 0.5)
+		UiStyle.say(self, UiStyle.fell_sc(), at + d * (R - 17.0) + Vector2(0, 5.0), ["N", "E", "S", "W"][i], 16, Color(UiStyle.RUBRIC.lightened(0.15) if i == 0 else p, _a), 0.5)
 	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -R + 1), at + Vector2(-4.5, -R - 7), at + Vector2(4.5, -R - 7)]), Color(p, _a))
 	# the course you marked on the chart
 	var mark = hud.parts.chart.get("mark")
@@ -164,7 +165,7 @@ func _depth(at: Vector2) -> void:
 		for i in 3:
 			draw_circle(Vector2(at.x - 8 + i * 8, kd + 9), 1.3, Color(p, 0.55 * _a), true, -1.0, true)
 	var words := "aground" if _ship.aground else ("deep water" if left > 15.0 else "%.1f m to spare" % maxf(left, 0.0))
-	UiStyle.say(self, UiStyle.text(), Vector2(at.x, at.y + 52), words, 17, Color(col, _a), 0.5)
+	UiStyle.say(self, UiStyle.text(), Vector2(at.x, at.y + 54), words, 17, Color(col, _a), 0.5)
 	var ls := str(_st.load_state)
 	if ls == "":
 		ls = "light" if _ship.load_tons < 4.0 else ("laden" if _ship.load_tons < 11.0 else "overloaded")
@@ -192,7 +193,7 @@ func _sail(at: Vector2) -> void:
 	var knots := absf(_ship.speed) * 1.94
 	UiStyle.say(self, UiStyle.fell(), at + Vector2(38, 2), "%d" % int(round(knots)), 36, Color(p, _a))
 	UiStyle.say(self, UiStyle.fell_i(), at + Vector2(38, 19), "knots", 16, Color(UiStyle.PAPER_DIM, _a))
-	var words := "Anchored" if _ship.anchor_down else ("In irons, luffing" if _st.luffing and set_ > 0.05 else ["Bare masts", "Reefed", "Half sail", "Full sail"][clampi(int(ceil(set_ * 3.0 - 0.05)), 0, 3)])
+	var words: String = "Anchored" if _ship.anchor_down else ("In irons, luffing" if _st.luffing and set_ > 0.05 else ["Bare masts", "Reefed", "Half sail", "Full sail"][clampi(int(ceil(set_ * 3.0 - 0.05)), 0, 3)])
 	UiStyle.say(self, UiStyle.text(), at + Vector2(16, 52), words, 17, Color(UiStyle.AMBER if words.begins_with("In") else p, _a), 0.5)
 	if Hud.num(_ship, "load_tons") >= 0.0 and _st.best_trim >= 0.0 and set_ > 0.05 and not _st.luffing:
 		var off: float = _st.best_trim - _ship.sail_trim
@@ -209,13 +210,14 @@ func _damage(at: Vector2) -> void:
 	if Hud.num(_ship, "sail_damage") > 0.2: bad.append(["sail", "Sail torn"])
 	if _ship.get("rudder_ok") != null and Hud.num(_ship, "rudder_ok") < 0.5: bad.append(["rudder", "Rudder gone"])
 	if _ship.get("mast_ok") != null and Hud.num(_ship, "mast_ok") < 0.5: bad.append(["mast", "Mast down"])
+	_broken = not bad.is_empty()
 	if bad.is_empty():
 		return
 	var f := UiStyle.text()
 	var w := 0.0
 	for b in bad: w += 30.0 + UiStyle.width(f, b[1], 16) + 20.0
 	var x := at.x - (w - 20.0) * 0.5
-	var y := at.y - R - 58.0
+	var y := at.y - R - 54.0
 	for b in bad:
 		var box := StyleBoxFlat.new()
 		var bw := 30.0 + UiStyle.width(f, b[1], 16) + 10.0

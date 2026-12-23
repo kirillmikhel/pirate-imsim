@@ -131,33 +131,36 @@ func _show(page: String) -> void:
 			_item("Controls", func(): _go("controls"))
 			_item("Settings", func(): _go("settings"))
 			if not OS.has_feature("web"):
-				_item("Leave", func(): get_tree().quit())
+				_item("Quit", func(): get_tree().quit())
 		"pause":
 			_place(96, 0.42)
-			_item("Go on", close, 34)
+			_item("Resume", close, 34)
 			_item("Controls", func(): _go("controls"))
 			_item("Settings", func(): _go("settings"))
 			_item("Begin the night again", func(): _sure("again", restart))
 			if not OS.has_feature("web"):
-				_item("Leave", func(): _sure("leave", func(): get_tree().quit()))
+				_item("Quit", func(): _sure("leave", func(): get_tree().quit()))
 		"settings":
 			_place(96, 0.30)
 			_slider("Sound", "volume", 0.0, 1.0)
 			_slider("Mouse speed", "mouse", 0.2, 3.0)
-			_toggle("Turn mouse up and down about", "invert_y")
-			_toggle("Lighter picture, for slower machines", "low_quality")
+			_toggle("Invert mouse up and down", "invert_y")
+			_toggle("Low quality, for slower machines", "low_quality")
 			_gap(16)
 			_item("Back", _back)
 		"controls":
 			_place(0, 0.0)
 			_box.set_anchors_preset(PRESET_BOTTOM_WIDE)
 			_box.offset_top = -74
+			_box.offset_left = 0
+			_box.offset_right = 0
 			_box.alignment = BoxContainer.ALIGNMENT_CENTER
-			_item("Back" if _from != "" else "Go on", _back, 26, true)
+			_item("Back" if _from != "" else "Resume", _back, 26, true)
 	if _box.get_child_count() > 0:
 		for c in _box.get_children():
-			if c is Button:
-				c.grab_focus.call_deferred()
+			var f: Control = c if c is Button else (c.get_child(1) if c.get_child_count() > 1 else null)
+			if f:
+				f.grab_focus.call_deferred()
 				break
 
 func _go(page: String) -> void:
@@ -234,7 +237,7 @@ func _toggle(words: String, key: String) -> void:
 	var h := _row(words)
 	var b: Button = load("res://ui/screens/word_button.gd").new()
 	b.setup("Yes" if Game.settings[key] else "No", 24, false)
-	b.custom_minimum_size.x = 90
+	b.custom_minimum_size.x = 230
 	b.pressed.connect(func():
 		Game.settings[key] = not Game.settings[key]
 		b.text = "Yes" if Game.settings[key] else "No"
@@ -305,7 +308,7 @@ func _draw_title() -> void:
 	var f := UiStyle.spaced(UiStyle.fell_sc(), 3)
 	UiStyle.say(self, f, Vector2(x - 3, y + 92), "Under", 104, Color(p, _a), 0.0, 0)
 	UiStyle.say(self, f, Vector2(x - 3, y + 184), "Dark Sail", 104, Color(p, _a), 0.0, 0)
-	UiStyle.rule(self, Vector2(x, y + 214), 424, Color(p, 0.8 * _a))
+	UiStyle.rule(self, Vector2(x, y + 214), 540, Color(p, 0.8 * _a))
 	UiStyle.say(self, UiStyle.fell_i(), Vector2(x, y + 246), "wherein a Prisoner is fetched out of His Majesty's Ship before the Dawn", 21, Color(UiStyle.PAPER_DIM, _a))
 
 func _draw_side(head: String, plain: bool) -> void:
@@ -315,7 +318,7 @@ func _draw_side(head: String, plain: bool) -> void:
 	UiStyle.say(self, UiStyle.fell(), Vector2(96, y), head, 46, Color(UiStyle.PAPER, _a), 0.0, 0)
 	UiStyle.rule(self, Vector2(96, y + 24), 424, Color(UiStyle.PAPER, 0.75 * _a))
 	if not plain:
-		UiStyle.say(self, UiStyle.fell_i(), Vector2(98, y - 52), "%s, %s" % [load("res://ui/parts/notes.gd").hour_words(), Game.goal if Game.goal != "" else "at sea"], 21, Color(UiStyle.PAPER_DIM, _a))
+		UiStyle.say(self, UiStyle.fell_i(), Vector2(98, y - 52), "%s. %s" % [load("res://ui/parts/notes.gd").hour_words(), Game.goal if Game.goal != "" else "at sea"], 21, Color(UiStyle.PAPER_DIM, _a))
 
 func _draw_controls() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(UiStyle.NIGHT, 0.93 * _a))

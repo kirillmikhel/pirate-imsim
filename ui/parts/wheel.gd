@@ -146,7 +146,7 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(UiStyle.NIGHT, 0.42 * _a))
 	var pick := _chosen() if _open else -1
-	var r := Vector2(210.0, 150.0) * lerpf(0.88, 1.0, ease(_a, 0.4))
+	var r := Vector2(215.0, 165.0) * lerpf(0.88, 1.0, ease(_a, 0.4))
 	draw_circle(mid, 62.0, Color(UiStyle.NIGHT, 0.55 * _a), true, -1.0, true)
 	draw_arc(mid, 62.0, 0, TAU, 72, Color(UiStyle.PAPER, 0.7 * _a), 1.4, true)
 	draw_arc(mid, 57.0, 0, TAU, 72, Color(UiStyle.PAPER, 0.3 * _a), 1.0, true)
@@ -170,7 +170,7 @@ func _draw() -> void:
 	UiStyle.say(self, UiStyle.fell_sc(), mid + Vector2(0, -2), "Standing" if std else "Orders", 20, Color(UiStyle.PAPER, _a), 0.5)
 	var s := _standing()
 	UiStyle.say(self, UiStyle.text_i(), mid + Vector2(0, 17), s if s != "" and not std else "for when I am away" if std else "to all hands", 13, Color(UiStyle.PAPER_DIM, _a), 0.5)
-	var foot := Vector2(mid.x - 104.0, mid.y + 214.0)
+	var foot := Vector2(mid.x - 104.0, mid.y + 232.0)
 	var kw := UiStyle.key(self, foot, "RMB", 13, Color(UiStyle.PAPER_DIM, _a))
 	UiStyle.say(self, UiStyle.text(), foot + Vector2(kw + 9.0, 5), "orders for now" if std else "orders for when I am away", 16, Color(UiStyle.PAPER_DIM, _a))
 
