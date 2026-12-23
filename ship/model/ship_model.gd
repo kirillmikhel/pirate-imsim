@@ -91,7 +91,7 @@ func _build() -> void:
 	if l.id != "rowboat":
 		_wheel = Props.make("wheel")
 		add_child(_wheel)
-		_wheel.position = l.marks.helm + Vector3(0, 0, -0.76)
+		_wheel.position = l.marks.helm + Vector3(0, 0, -0.40)    # arm's length for PersonModel's "helm" pose
 	if l.id == "sloop":
 		for g in ["gun_p", "gun_s", "gun_p2", "gun_s2"]:
 			var m: Vector3 = l.marks[g]

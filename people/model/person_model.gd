@@ -14,7 +14,7 @@ const UPPER_FROM := 1                        ## bones 1..13 are the upper body
 var outfit := ""
 var seed_value := 0
 var pose := ""                              ## see set_pose
-var helm_turn := 0.0                        ## -1..1, turns the hands on the wheel in the "helm" pose
+var helm_turn := 0.0                        ## -1..1, turns the hands on the wheel in the "helm" pose; follows the rudder aboard a ship
 var pose_speed := 1.0                       ## plays job poses faster or slower
 var weapon := "cutlass"                     ## stance when the Person has weapon_out: "cutlass" or "pistol". hold() sets it from the prop's name.
 var skeleton: Skeleton3D
@@ -354,6 +354,8 @@ func _choose(p: Person, dt: float) -> void:
 		if want != "climb":
 			_advance_stride(speed, dt, want)
 	elif want == "helm":
+		if p.ship:
+			helm_turn = p.ship.rudder
 		_t = lerpf(_t, clampf(helm_turn * 0.5 + 0.5, 0.0, 1.0), 1.0 - exp(-6.0 * dt))
 	elif _clip.loop:
 		_t = fposmod(_t + dt * rate / _clip.length, 1.0)

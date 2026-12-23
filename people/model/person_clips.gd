@@ -329,7 +329,7 @@ static func cower(r: PersonRig, t: float) -> void:
 	r.torso(44 + 1.5 * w(t, 2)); r.head(24, 5 * w(t))
 	r.plant(1, Vector3(0.03, 0, 0.12), -34, 14); r.plant(-1, Vector3(-0.03, 0, -0.10), 0, 10)
 	for s: int in [1, -1]:
-		r.reach(s, Vector3(0.10 * s + sh, 1.14, -0.30), Vector3(s * 0.9, -0.6, -0.8), Vector3(-0.3 * s, 0.7, 0.4), Vector3(-0.5 * s, -0.2, 1)); r.grip(s, 0.25)
+		r.reach(s, Vector3(0.155 * s + sh, 0.88, -0.44), Vector3(s, -0.7, -0.3), Vector3(-0.1 * s, 0.2, 1), Vector3(-s, 0.1, 0.1)); r.grip(s, 0.25)
 static func _on_back(r: PersonRig, y: float) -> void:
 	r.hip = Vector3(0, y, 0) - PersonRig.REST[0]
 	r.q[0] = PersonRig.rot(90)

@@ -37,7 +37,7 @@ def navy(n):
     b = Body(wide=[1, 1.06, .95][n], fem=[0, 0, 1][n], belly=[0, .03, 0][n], girth=[1, 1.08, .96][n], arm=[1, 1.08, .92][n], leg=[1, 1.05, .95][n], dx=[0, .01, -.008][n]); slops(b, y1=.44, r=.112); stockings(b); foot(b, "boots", buckle="steel"); shirt(b, under=.026); vest(b, y0=.96, buttons=None); neck(b); neckerchief(b)
     coat(b, hem=.86, o=.026, gap=(8, 22, 16), facing="trim", facing_w=16, collar=("trim", .036)); b.both(sleeve(b, "coat", .012, .50, cuff=("trim", .42, .492, .016))); b.both(hand(1.10)); return b
 def marine(n):
-    b = Body(wide=[1.06, 1.0][n], fem=[0, .9][n], arm=[1.08, 1][n], dx=[.008, 0][n]); breeches(b); stockings(b, "stocking", y0=.56); foot(b, "boots", buckle="brass"); shirt(b, under=.026); vest(b, y0=.90); neck(b); cravat(b, tail=False)
+    b = Body(wide=[1.06, 1.0][n], fem=[0, .9][n], arm=[1.08, 1][n], dx=[.008, 0][n]); breeches(b); stockings(b, "stocking", y0=.49); foot(b, "boots", buckle="brass"); shirt(b, under=.026); vest(b, y0=.90); neck(b); cravat(b, tail=False)
     coat(b, hem=.55, o=.026, flare=.95, gap=(8, 20, 40), facing="trim", facing_w=17, trim="trim", collar=("trim", .046)); b.both(sleeve(b, "coat", .013, .50, cuff=("trim", .395, .492, .026))); b.both(hand(1.10))
     strap(b, "linen", 1, .040, .052, brass="brass"); strap(b, "linen", -1, .045, .052); b.add(band(b, 1.01, 1.055, .042, "linen")); b.add(box((-.12 * b.wide, .93, .21), (.15, .11, .05), "dark", w_skirt, rot=rotm((0, 1, 0), 24))); return b
 def officer(rank):
@@ -51,7 +51,7 @@ def cook():
     b.both(sleeve(b, "cloth2", .012, .28, blouse=.010, cuff=("cloth2", .235, .29, .018))); b.both(bare_arm(b, .24)); b.both(hand(1.14)); apron(b, "linen", y1=.48); return b
 def prisoner():
     b = Body(wide=.96, girth=.88, arm=.86, leg=.86, dx=-.006); slops(b, y1=.36, r=.078, ragged=.08); stockings(b, "skin", y0=.5); foot(b, "skin", sole=False, tall=.088); shirt(b, open_neck=True, y0=.90, o=.012, puff=.004); neck(b)
-    b.add(loft([b.ring(.93, .014), b.ring(.87, .032), b.ring(.79, .046)], "linen", w_skirt, sharp=80).moved(lambda p: p + [0, .035 * np.sin(p[0] * 60 + p[2] * 40), 0] if p[1] < .83 else p))
+    b.add(loft([b.ring(.93, .014), b.ring(.87, .032), b.ring(.79, .046)], "linen", w_torso, sharp=80).moved(lambda p: p + [0, .035 * np.sin(p[0] * 60 + p[2] * 40), 0] if p[1] < .83 else p))
     b.both(sleeve(b, "linen", .013, .40, blouse=.012)); b.both(bare_arm(b, .37)); b.both(hand(1.08)); return b
 
 def head(hair, stubble=0., brow=(1., 0.), open_=1., lash=0., **k):

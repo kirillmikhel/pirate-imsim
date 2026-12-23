@@ -3,7 +3,7 @@ class_name PersonLook extends RefCounted
 
 const SLOTS: Array[String] = ["skin", "hair", "coat", "trim", "linen", "breeches", "boots", "leather", "brass", "hat", "accent", "vest", "steel", "stocking", "eye", "dark", "stubble", "lip", "cloth2"]
 const ROUGH := {"skin": .62, "hair": .55, "boots": .42, "leather": .5, "brass": .32, "steel": .3, "eye": .2, "dark": .5, "hat": .8}
-const SKINS := ["e3bda2", "d3a586", "bd8c6b", "a37353", "815540", "63402f", "4a3024"]
+const SKINS := ["e3bda2", "d3a586", "bd8c6b", "a37353", "815540", "6f4a37", "583a2b"]
 const HAIRS := ["1a1412", "2c1d14", "4a2f1c", "6e4424", "93602f", "8a3b1c", "77706a"]
 ## Outfit: body variants (third entry onward worn by women where listed), hats to pick from, colours. A list of colours means "pick one".
 const OUTFITS := {
