@@ -1,0 +1,268 @@
+extends RefCounted
+## The whole job in the real night, played with keys and mouse only. One run per way in:
+##   ROUTE=cable|ladder|gunport|stern  tools/play.sh tests/night_heist.gd      (HOUR=23 by default)
+## Only open water is shortened. Prints where a player would be stuck and who noticed what.
+var p
+var night: Night
+var c: Captain
+var s: Ship
+var sloop: Ship
+var route := ""
+var t0 := 0.0
+var worst := 0
+var inside := 0                       ## frames with the lens in the hull or under water
+
+const OUTSIDE := {"cable": Vector3(0.4, -1.3, -29.0), "ladder": Vector3(10.0, -1.3, -1.0), "gunport": Vector3(-10.0, -1.3, 2.6), "stern": Vector3(0.0, -1.3, 24.0)}
+const ROOM := {"cable": "crew_quarters", "ladder": "main_deck", "gunport": "gun_room", "stern": "captains_cabin"}
+
+func run(probe) -> void:
+	p = probe
+	night = p.get_tree().current_scene
+	c = Game.captain
+	s = night.ships.prison
+	sloop = night.ships.sloop
+	route = OS.get_environment("ROUTE") if OS.has_environment("ROUTE") else "gunport"
+	var hour := OS.get_environment("HOUR")
+	Sim.hour = float(hour) if hour != "" else 23.0
+	c.beaten.connect(func(by): note("BEATEN by %s" % by))
+	for n: Npc in night.prison_kit.folk.values():
+		n.awareness.changed.connect(func(l: int, was: int):
+			worst = maxi(worst, l)
+			if l > was: note("%s -> %s (%.1f m, seen %.2f, light %.2f) %s" % [n.name, ["calm", "curious", "searching", "HOSTILE"][l],
+				n.global_position.distance_to(c.global_position), c.exposure(), Sim.light_at(c.chest()), n.perception.reason]))
+	p.get_tree().physics_frame.connect(_watch)
+	await p.wait(1.0)
+	t0 = Sea.time
+	note("route " + route)
+	if not await _leave_sloop() or not await _get_in():
+		return
+	if not await _reach_prisoner():
+		return
+	if not await _get_out():
+		return
+	await _home()
+	note("done: worst suspicion %d, alarm known to %d, lens in a wall %d frames" % [worst, night.prison_kit.folk.values().filter(func(n): return n.alarm_known).size(), inside])
+
+func _watch() -> void:
+	if c.ship and c.cam and c.ship.is_indoors(c.chest()) and c.cam.global_position.distance_to(c.global_position) < 1.0 and not c.cam.first_person():
+		inside += 1
+
+func note(t: String) -> void:
+	print("   %6.1f  %-16s %s" % [Sea.time - t0, room(), t])
+
+func room() -> String:
+	if c.swimming: return "in the water"
+	return c.ship.name + "/" + c.ship.room_at(c.global_position + Vector3.UP * 0.1) if c.ship else "ashore"
+
+func stuck(what: String) -> bool:
+	note("STUCK: %s   at %s, focus '%s'" % [what, (c.ship if c.ship else s).to_local(c.global_position).snapped(Vector3.ONE * 0.1), c.focus_text])
+	await p.shot("stuck_" + route)
+	p.failures += 1
+	return false
+
+# --- hands ------------------------------------------------------------------------
+## Look at a thing until its prompt shows, then hold E as long as asked.
+func use(n: Node3D, must := "", timeout := 4.0) -> bool:
+	var at := func() -> Vector3: return n.interact_at(c) if n.has_method("interact_at") else n.global_position + Vector3.UP * (1.0 if n is Person and not n.get("dead") and n.unconscious <= 0.0 else 0.1)
+	for i in int(timeout / 0.25):
+		if not is_instance_valid(n): return false
+		await Drive.aim_at(p, at)
+		await p.wait(0.15)
+		if c.focus == n and (must == "" or must.to_lower() in c.focus_text.to_lower()):
+			var text := c.focus_text
+			p.hold("interact")
+			await p.wait(0.1)
+			await p.until(func() -> bool: return c.hold_progress <= 0.0, 12.0)
+			p.release("interact")
+			await p.wait(0.3)
+			note("[%s]" % text)
+			return true
+	return false
+
+func sneak(on: bool) -> void:
+	if c.sneaking != on:
+		await p.press("sneak")
+
+func walk(ship: Ship, to: Vector3, close := 0.5, timeout := 40.0) -> bool:
+	var end: float = Sea.time + timeout
+	while Sea.time < end:
+		var path := ship.nav.path(ship.to_local(c.global_position), to)
+		if path.is_empty(): return false
+		var from := c.global_position
+		var got := true
+		for q in path:
+			if not await Drive.walk_to(p, func() -> Vector3: return ship.to_global(q), 0.35, 5.0):
+				got = false
+				break
+		if got or Vector2(to.x, to.z).distance_to(Vector2(ship.to_local(c.global_position).x, ship.to_local(c.global_position).z)) < close: return true
+		if c.focus and "Open" in c.focus_text:
+			await use(c.focus, "Open")
+		elif c.global_position.distance_to(from) < 0.3:
+			await p.press("jump")
+	return false
+
+func climb(r: ClimbRoute, down := false) -> bool:
+	if not await use(r): return await stuck("no prompt for " + r.prompt)
+	var key := "back" if down else "forward"
+	p.hold(key)
+	var ok: bool = await p.until(func() -> bool: return not c.climbing, 25.0)
+	p.release(key)
+	await p.wait(0.4)
+	return ok or await stuck("climbing does not end")
+
+func swim(to: Callable, close := 1.2, timeout := 40.0) -> bool:
+	return await Drive.walk_to(p, to, close, timeout)
+
+# --- the job --------------------------------------------------------------------------
+func _leave_sloop() -> bool:
+	if route == "ladder":                          # by boat
+		var boat: Rowboat = night.ships.rowboat
+		var rope: Node3D
+		for n in boat.get_children():
+			if n.has_method("interact_prompt") and "rope" in str(n.get_script().resource_path) + n.name.to_lower() or n.has_method("interact_prompt") and n.interact_prompt(c) == "Haul the boat alongside": rope = n
+		if not await walk(sloop, Vector3(0.6, 1.35, 8.0)): return await stuck("cannot walk to the stern")
+		if rope and not await use(rope, "Haul"): return await stuck("cannot haul the boat in")
+		await p.wait(8.0)
+		note("boat lies at %s" % sloop.to_local(boat.global_position).snapped(Vector3.ONE * 0.1))
+		var side := signf(sloop.to_local(boat.global_position).x)
+		if not await walk(sloop, Vector3(1.9 * side, 1.35, clampf(sloop.to_local(boat.global_position).z, -5.0, 5.0))): return await stuck("cannot walk to the rail")
+		p.hold("forward")
+		for i in 12:
+			await Drive.turn_to(p, boat.global_position - c.global_position)
+			await p.press("jump")
+			await p.wait(0.4)
+			if c.ship == boat or c.swimming: break
+		p.release("forward")
+		await p.wait(0.6)
+		if c.ship != boat:
+			note("missed the boat")
+			if not await swim(func() -> Vector3: return boat.global_position, 1.6): return await stuck("cannot reach the boat")
+			for i in 8:
+				await p.press("jump"); await p.wait(0.5)
+				if c.ship == boat: break
+		if c.ship != boat: return await stuck("cannot get into the boat")
+		note("in the boat")
+		await p.shot("heist_boat")
+		for n in boat.get_children():
+			if n.has_method("interact_prompt") and n.interact_prompt(c) in ["Cast off"]: await use(n, "Cast off")
+		var oars: ShipStation = boat.get_node("Station_helm")
+		if not await use(oars): return await stuck("cannot take the oars")
+		p.hold("forward"); await p.wait(5.0)
+		note("rowing at %.1f m/s, tow %s" % [boat.speed, boat.towed_by])
+		boat.global_position = s.to_global(Vector3(24.0, 0, -1.0)); boat.set_heading(s.global_basis * Vector3(-1, 0, 0))
+		boat.reset_physics_interpolation()
+		await p.until(func() -> bool: return s.to_local(boat.global_position).x < 9.5, 30.0)
+		p.release("forward")
+		await p.shot("heist_row")
+		await p.wait(4.0)
+		note("boat at %s" % s.to_local(boat.global_position).snapped(Vector3.ONE * 0.1))
+		await p.press("interact")
+		return true
+	if not await walk(sloop, Vector3(-2.0, 1.35, 0.4)): return await stuck("cannot walk to the rail")
+	p.hold("forward")
+	for i in 8:
+		await Drive.turn_to(p, sloop.global_basis * Vector3(-1, 0, 0))
+		await p.press("jump"); await p.wait(0.5)
+		if c.swimming: break
+	p.release("forward")
+	if not c.swimming: return await stuck("cannot leave the sloop")
+	note("swimming")
+	await p.wait(2.0)
+	c.place(s.to_global(OUTSIDE[route]))              # open water, shortened
+	await p.wait(0.5)
+	return true
+
+func _get_in() -> bool:
+	var r: ClimbRoute = night.things["way_" + route]
+	if c.swimming:
+		var foot := r.points[0]
+		await swim(func() -> Vector3: return s.to_global(foot), 1.3, 40.0)
+	await p.shot("heist_way_" + route)
+	if not await climb(r): return false
+	if s.room_at(c.global_position + Vector3.UP * 0.1) != ROOM[route]: return await stuck("came out in the wrong place")
+	note("aboard, wet %.0f s, exposure %.2f" % [c.wet, c.exposure()])
+	await sneak(true)
+	return true
+
+func _reach_prisoner() -> bool:
+	var t: Dictionary = night.things
+	match route:
+		"stern":
+			if not await walk(s, Vector3(-2.6, 0.95, 10.6)): return await stuck("to the desk")
+			await p.shot("heist_desk")
+			if not await use(t.keys): return await stuck("no prompt for the keys")
+			if not await use(t.signal_book): note("signal book not taken")
+			if not t.powder_hatch.open:
+				if not await walk(s, Vector3(-1.4, 0.95, 13.0)): return await stuck("to the powder hatch")
+				if not await use(t.powder_hatch): return await stuck("powder hatch")
+			if not await walk(s, Vector3(1.6, -1.8, 7.0)): return await stuck("down to the powder store")
+			if not await use(t.powder_door): return await stuck("powder door")
+		"cable":
+			if not t.cable_hatch.open:
+				if not await walk(s, Vector3(0.9, 0.95, -9.0)): return await stuck("to the cable hatch")
+				if not await use(t.cable_hatch): return await stuck("cable hatch")
+			if not await walk(s, Vector3(1.6, -1.8, -6.9)): return await stuck("down to the cable store")
+			await p.shot("heist_cable_store")
+			if not await use(t.cable_cell_door): return await stuck("cable store door")
+		_:
+			if route == "ladder" and not await walk(s, Vector3(1.0, 0.95, 2.2)): return await stuck("down the main hatch")
+			if not t.cell_hatch.open:
+				if not await walk(s, Vector3(-1.4, 0.95, 0.2)): return await stuck("to the cell hatch")
+				if not await use(t.cell_hatch): return await stuck("cell hatch")
+	note("next to the cell")
+	var guard: Npc = night.prison_kit.folk["Marine Colley"]
+	for i in 14:                                       # wait until his back is turned, then close in
+		if guard.unconscious > 0.0 or guard.dead: break
+		var behind := func() -> Vector3: return guard.global_position + guard.global_basis.z * 0.8
+		await walk(s, s.to_local(behind.call()), 0.6, 4.0)
+		if c.focus == guard and c.focus_text == "Take down":
+			if i == 0 or true: await p.shot("heist_takedown")
+			await use(guard, "Take down", 1.0)
+		elif c.focus: note("near the guard, focus: " + c.focus_text)
+	if guard.unconscious <= 0.0 and not guard.dead: return await stuck("the guard could not be taken (%s)" % guard.mode)
+	note("guard down")
+	if c.items.get("iron_keys", 0) == 0:
+		if not await use(guard, "Search"): return await stuck("cannot search the guard")
+	if not await walk(s, Vector3(0.3, -1.8, 0.4)): return await stuck("to the cage")
+	if not await use(t.cage_door): return await stuck("cage door")
+	if not t.cage_door.open and not await use(t.cage_door, "Open"): return await stuck("cage door stays shut")
+	var v: Prisoner = night.prisoner
+	if not await walk(s, Vector3(1.9, -1.8, 0.4)): note("cannot step into the cage")
+	if v.interact_prompt(c) == "Hush him" and not await use(v, "Hush"): return await stuck("cannot hush him")
+	await p.shot("heist_prisoner")
+	if not await use(v, "Follow"): return await stuck("he will not follow")
+	return true
+
+func _get_out() -> bool:
+	var v: Prisoner = night.prisoner
+	var r: ClimbRoute = night.things["way_" + ("gunport" if route == "ladder" else route)]
+	var way_in := r.points[-1]
+	if not await walk(s, way_in): return await stuck("back to the way out")
+	await p.until(func() -> bool: return v.global_position.distance_to(c.global_position) < 3.0, 15.0)
+	note("prisoner is in %s, %.1f m behind" % [s.room_at(v.global_position + Vector3.UP * 0.1), v.global_position.distance_to(c.global_position)])
+	if not await climb(r, true): return false
+	note("out")
+	var ok: bool = await p.until(func() -> bool: return v.swimming, 45.0)
+	if not ok: note("prisoner at %s mode %s" % [s.to_local(v.global_position).snapped(Vector3.ONE * 0.1), v.mode]); return await stuck("he does not come out")
+	note("he is in the water after me")
+	await swim(func() -> Vector3: return s.to_global(Vector3(signf(r.points[0].x) * 16.0, 0, r.points[0].z * 1.4)), 2.0, 14.0)
+	await p.until(func() -> bool: return v.global_position.distance_to(c.global_position) < 4.0, 20.0)
+	note("he is %.1f m away" % v.global_position.distance_to(c.global_position))
+	await p.shot("heist_away")
+	return true
+
+func _home() -> void:
+	var v: Prisoner = night.prisoner
+	c.place(sloop.to_global(Vector3(-9.0, -1.3, 3.0)))        # open water, shortened
+	v.go_aboard(null)
+	v.global_position = sloop.to_global(Vector3(-11.0, -1.3, 3.0))
+	v.reset_physics_interpolation()
+	await p.wait(0.5)
+	var best: ClimbRoute
+	for r: ClimbRoute in p.get_tree().get_nodes_in_group("climb_route"):
+		if r.deck == sloop and (best == null or r.points[0].x < best.points[0].x): best = r
+	if best == null: await stuck("no way up the sloop"); return
+	await swim(func() -> Vector3: return sloop.to_global(best.points[0]), 1.3)
+	if not await climb(best): return
+	var ok: bool = await p.until(func() -> bool: return v.ship == sloop and not v.climbing, 40.0)
+	p.check(ok, "%s: both back on the sloop after %.0f s" % [route, Sea.time - t0])
