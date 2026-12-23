@@ -7,7 +7,7 @@ const SPEC := {
 		"mass": 40.0, "sink_per_ton": 0.1, "sink_laden": 1.0, "reserve": 2.4, "hands": 2, "sail_time": 5.0, "weigh": 8.0,
 		"powder": 6, "reload": 24.0, "planks": 5, "pump": 0.5, "size": 1.0, "sail_hp": 0.08},
 	"frigate": {"top": 10.0, "polar": [52, 0.0, 62, 0.81, 72, 0.89, 95, 0.98, 140, 1.0, 180, 0.83],
-		"turn": 0.135, "tau_up": 13.0, "tau_down": 26.0, "heel": 0.06, "leeway": 0.06, "windage": 0.05, "fall_off": 0.05,
+		"turn": 0.135, "tau_up": 13.0, "tau_down": 26.0, "heel": 0.06, "leeway": 0.06, "windage": 0.05, "fall_off": 0.075,
 		"mass": 420.0, "sink_per_ton": 0.02, "sink_laden": 1.0, "reserve": 9.0, "hands": 12, "sail_time": 11.0, "weigh": 65.0,
 		"powder": 40, "reload": 32.0, "planks": 20, "pump": 1.0, "size": 1.6, "sail_hp": 0.05},
 	"prison": {"top": 8.0, "polar": [55, 0.0, 66, 0.62, 80, 0.85, 100, 0.95, 140, 1.0, 180, 0.85],

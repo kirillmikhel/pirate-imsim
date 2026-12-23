@@ -110,7 +110,7 @@ func water(p) -> void:
 		s.breach(s.to_global(Vector3(2.0, -0.8, 1.0)), 2.0)
 	p.check(await p.until(func(): return s.gone, 200.0), "badly holed she goes down")
 	await p.wait(4.0)
-	p.check(man.ship == null and man.swimming and not man.dead, "her man is swimming")
+	p.check(man.ship == null and man.swimming and not man.dead, "her man is swimming (ship %s, swimming %s, dead %s, climbing %s, mode %s, %s)" % [man.ship, man.swimming, man.dead, man.climbing, man.get("mode"), s.to_local(man.global_position)])
 	p.check(n.get_tree().get_nodes_in_group("floating_cargo").size() > 0, "flotsam floats")
 	s.free(); man.free()
 

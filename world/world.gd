@@ -5,7 +5,7 @@ const PLACES := {
 	"navy_base": Vector3(529, 0, -447), "lookout_rock": Vector3(-88, 0, -94), "free_port": Vector3(-735, 0, 347),
 	"coves": Vector3(0, 0, 523), "wreck_island": Vector3(-676, 0, -388), "main_port": Vector3(788, 0, 141),
 	"silver_ship": Vector3(485, 0, 144), "fog_bank": Vector3(676, 0, 553),
-	"prison_anchor": Vector3(420, 0, -500), "frigate_anchor": Vector3(500, 0, -330),
+	"prison_anchor": Vector3(420, 0, -500), "frigate_anchor": Vector3(440, 0, -300),
 	"player_start": Vector3(250, 0, -640), "free_port_harbour": Vector3(-610, 0, 300),
 	# added by WORLD
 	"free_port_berth": Vector3(-664.6, 0, 330),   # alongside the quay: lie here heading north or south

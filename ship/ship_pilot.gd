@@ -193,6 +193,11 @@ func _choose(aim: Vector3, by_eye: bool) -> void:
 		if turn > 0.7:                                         # the swing itself needs room
 			danger = maxf(danger, 0.8 * hazard(ship._yaw + wrapf(y - ship._yaw, -PI, PI) * 0.5))
 		cost += danger * danger * 160.0
+		if ship.speed < 2.5 and ship.layout.length > 20.0:      # she slides to leeward until she draws: which side has room?
+			for k in [30.0, 60.0]:
+				var slid: Vector3 = ship.global_position + Sea.wind_dir * k * 0.7 + dir(y) * (k + 25.0)
+				if Sea.terrain_height(slid.x, slid.z) > -(ship.draft() + 0.8):
+					cost += 90.0
 		if by_eye:
 			cost -= ship.polar(angle) * cos(wrapf(y - goal, -PI, PI)) * 40.0
 		else:

@@ -158,7 +158,14 @@ func swim_home(delta: float) -> void:
 	var s := leader.ship if leader and leader.ship else (n.home if n.home else n.ship)
 	if leader and leader.swimming and leader.can_act():
 		_swim_toward(leader.global_position, 1.6)
-	elif s:
+		return
+	if s and (s.gone or s.sinking):            # nobody climbs back aboard a wreck: make for any other hull in reach
+		s = null
+		for o in Ship.all:
+			if is_instance_valid(o) and not o.gone and not o.sinking and o.global_position.distance_to(n.global_position) < 150.0 \
+					and (s == null or o.global_position.distance_to(n.global_position) < s.global_position.distance_to(n.global_position)):
+				s = o
+	if s:
 		board_from_water(s, delta)
 
 func _swim_toward(at: Vector3, near: float) -> void:

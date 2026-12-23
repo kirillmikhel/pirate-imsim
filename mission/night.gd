@@ -193,7 +193,9 @@ func tell_frigate(what: String, about: Vector3) -> bool:
 		"alarm": a.force(Awareness.SEARCHING, about)
 		"wrong": a.add(1.3, about, Vector3.ZERO, 2.0)
 		"silent": a.add(0.8, about, Vector3.ZERO, 1.4)
-		"well": a.calm()
+		"well":                                    # words do not outweigh what her own lookout sees, nor a bell just heard
+			if a.level < Awareness.HOSTILE and (a.level < Awareness.SEARCHING or a.since_clue > 20.0):
+				frigate_captain.call("stand_down")
 	return true
 
 func _build_watchers() -> void:

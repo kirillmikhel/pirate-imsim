@@ -14,6 +14,7 @@ signal state_changed(state: String)
 
 const SIGNAL_ID := "signal_tonight"
 const HAIL_AT := 140.0
+const QUARTERS := 60.0                             ## seconds from the first alarm at anchor to the first gun
 
 @export var stationary := false                    ## guards a berth: watches, hails, raises the alarm, never sails
 @export var knows_reefs := true                    ## has the local chart
@@ -47,6 +48,8 @@ var _leg := 0
 var _spot := Vector3.INF
 var _salvage: FloatingCargo = null
 var _work := 0.0
+var _hoist := 0.0
+var _quarters_at := -1.0                           ## when the guns are cleared; at anchor they are housed and lashed
 var _spent := 0
 var _shots := 0
 var _cargo_seen := {}
@@ -175,9 +178,11 @@ func _suspicion(s: Dictionary) -> float:
 		return 3.0
 	if t.get("flag", "") == ship.flag:
 		return 1.9 if alarm else 1.0
+	# A lit ship lying quietly at anchor is only a neighbour. Dark, or making sail, she is worth the glass; both, worth a visit.
+	var odd := (1.0 if moving else 0.0) + (0.0 if s.lit else 1.0)
 	if alarm:
-		return 3.0 if not s.lit or o == quarry else 2.0
-	return maxf(2.0 if not s.lit else 1.0, float(hits))
+		odd = 3.0 if moving and (not s.lit or o == quarry) else odd + 1.0
+	return maxf(odd, float(hits))
 
 static func _matches(w: Dictionary, t: Dictionary) -> int:
 	var n := 0
@@ -237,6 +242,10 @@ func stand_down() -> void:
 
 func _on_level(level: int, before: int) -> void:
 	level_changed.emit(level, before)
+	if level >= Awareness.SEARCHING and _quarters_at < 0.0:
+		_quarters_at = Sea.time + (QUARTERS if ship.anchor_down else 0.0)
+	elif level == Awareness.CALM:
+		_quarters_at = -1.0
 	if level == Awareness.CALM:
 		alarm = false
 	elif level == Awareness.SEARCHING and level > before and state == "watch" and watching == null:
@@ -455,6 +464,13 @@ func _tempted() -> bool:
 
 func _pick_up(delta: float) -> void:
 	_work += delta
+	if _hoist > 0.0:                                   # sails backed, tackles over the side
+		_hoist -= delta
+		pilot.heave_to()
+		ship.speed *= 1.0 - 0.35 * delta
+		if _hoist <= 0.0:
+			_go("search")
+		return
 	if not is_instance_valid(_salvage) or _work > 75.0:
 		_go("search")
 		return
@@ -462,12 +478,10 @@ func _pick_up(delta: float) -> void:
 	if d > ship.layout.length * 0.6:
 		pilot.steer_to(_salvage.global_position, delta, clampf(d / 90.0, 0.25, 1.0))
 		return
-	pilot.heave_to()
-	ship.speed *= 1.0 - 0.35 * delta                    # sails backed
 	_spent += 1
 	_salvage.queue_free()
 	_salvage = null
-	_work = 63.0                                       # a dozen more seconds to hoist it in
+	_hoist = 7.0
 
 ## Down the last heading first, then wider and wider. Lights and flotsam are clues.
 func _search(delta: float) -> void:
@@ -536,6 +550,8 @@ func _gunnery(delta: float) -> void:
 		if guns_ready[side] <= 0.0:
 			guns_ready.erase(side)
 			_fire(side)
+	if Sea.time < _quarters_at:
+		return
 	if awareness.level < Awareness.HOSTILE or state in ["board", "salvage"] or not seeing(quarry):
 		return
 	var s := _sight_of(quarry)
