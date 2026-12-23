@@ -36,7 +36,17 @@ Core classes: `Ship`, `ShipLayout`, `Layouts`, `NavGrid`, `Person`, `Awareness`,
 Each module owns its folder. Main scene is `main.tscn` -> `mission/night.gd`.
 
 ### WORLD `world/`
-`World` (class, scripted node). Consts `PLACES`, `REEF_NORTH`, `REEF_SOUTH` (already in the stub; keep them). Sets `Sea.terrain`. Drives `Sim.ambient_light` and `Sim.fog` from time, moon, cloud and the camera/captain's place. Shifts the wind (`Sea.wind_dir`, always signalled about 60 s before through `Sea.wind_shift_warned`, plus visible cloud and water texture). `World.contrast(viewer: Vector3, target: Vector3) -> float` 0 = target melts into a dark headland, 1 = stands out against sky/moon glitter. `World.fog_at(pos) -> float`. Land collision on layer 1. Free port harbour has lights, a quay you can come alongside, a few huts.
+`World.new()` added to the scene is enough; it is then `World.it`. It brings its own moon light, environment, sky, sea and collision (layer 1): **do not add another DirectionalLight or WorldEnvironment.** It works headless too.
+- Consts: `PLACES` (sea points; added `free_port_berth`, `cove_west`, `cove_east`, `channel`), `ASHORE` (points on land with ground height: `quay`, `quay_ladder`, `tavern_door`, `navy_jetty`, `navy_parade`), `REEF_NORTH`, `REEF_SOUTH`. The free port quay runs along z 292..362 with its face at x = -668, top 1.4 m; lie at `free_port_berth` heading north or south to be alongside.
+- Sets `Sea.terrain`; drives `Sim.ambient_light` (about 0.34 at dusk, 0.16 moonlit, 0.10 with the moon behind cloud, less in the shadow of cliffs) and `Sim.fog`.
+- `contrast(viewer, target) -> 0..1`, `fog_at(pos) -> 0..1`, `fog_range(pos) -> metres a ship can be made out`, `in_land_shadow(pos) -> bool`, `land_height(x, z)`. contrast costs about 15 us: stagger it.
+- `weather.shift(dir, speed, in_seconds)` starts an announced wind change (signal, cloud bank on the horizon it comes from, patches on the water). `weather.auto = false` stops the random ones. `weather.warning` = seconds left.
+- `sky.moon_dir` points at the moon, `sky.moon_visible` 0.38..1.
+- `World.halo(strength) -> MeshInstance3D`: glow for a flame, add it under any lamp; visible from any distance. Hide it when the lamp goes out.
+- `set_hull_masks(ships)` runs by itself every frame from `Ship.all` (nearest six): water is cut inside `layout.half_beam` until the rail (`wall_top`) is under water. Foam and wakes come from `speed` and `yaw_rate`. Lit outdoor nodes in group "lamp" mirror in the sea by themselves (nearest ten).
+- Colour: the Compatibility renderer shades in display colour. In shaders do NOT convert vertex or uniform colours to linear.
+- Terrain, towns, trees and noise are baked into `world/baked/world_data.res`. To change them edit `world/bake/` and run `tools/bake_world.sh`.
+- Probes: `world_data.gd` (depths, rules), `world_waves.gd --shots` (CPU and GPU waves agree within 6 cm), `world_look.gd --shots` (`SHOTS=start,quay` picks views), `world_wake.gd --shots`.
 
 ### SHIPS-SIM `ship/` (except `ship/model/`)
 Owns `Ship` from now on (core stub works already). Player and crew set `rudder, sail_set, sail_trim, anchor_down`; the ship turns that into motion. Adds:
