@@ -3,3 +3,4 @@
 /build/
 /shots/
 .godot_import.lock
+__pycache__/

@@ -97,8 +97,19 @@ Optional methods the captain calls on a Person when present: `offer(item, who) -
 - `Prisoner extends Npc`: `freed, calm, following, told_secret`.
 - `Capture`: listens to `Captain.beaten` (falls back to `Person.downed`) and `Captain.surrendered`. Endings through `Game.ended(kind, facts)`; kinds `clean, known, hunted, alone, prisoner_dead, fort`. `Game.facts` keys: `prisoner_name, prisoner ("free"|"dead"|"fort"|"left"), seen_by (Array of {who, traits}), reports (Array), killed, stunned, spared, crew_state (id -> text), promises (id -> {promise, kept}), vessel, sloop, time, captures, alarm, secret (String), chased, hour_text, notes (Array of String)`.
 
-### UI, SOUND, EFFECTS `ui/`, `audio/`, `fx/`
-`Hud` (autocreated by Night), title screen, pause, controls page, chart (map) screen, order wheel, subtitles with direction, ending ledger. `Sfx` synthesised or generated audio, ambient beds, adaptive music. `Fx` listens to `Game.fx`. Display is a small backup to what the world shows.
+### UI, SOUND, EFFECTS `ui/`, `audio/`, `fx/`, `core/sfx.gd`
+**Sound.** `Sim.make_noise(pos, kind, source)` is already audible: `Sfx` listens to `Sim.noise` and plays the matching sound (footsteps by surface and wetness, a mumbled voice in the speaker's own pitch and mood, whistle, bell, shot, cannon near or far). **Do not call `Sfx.play` for the same event.** Use `Sfx` only for sounds nobody in the world reacts to.
+- `Sfx.play(name, pos, volume := 1.0, pitch := 1.0)`, `Sfx.play_ui(name, volume := 1.0)`, `Sfx.loop(name, node, volume := 1.0, reach := 25.0)` a lasting sound that sticks to a Node3D (call again to change the volume, 0 = stop), `Sfx.has(name) -> bool`.
+- **One-shots**: feet `step run sneak wet sand land thud climb`; wood `creak door door_close door_locked hatch unlock break chop hammer`; metal `bell clang keys coin winch`; hands `pickup throw rope hook_throw hook_catch drink pour pump`; fight `swing clash hit stab choke draw reload dry_fire fizz pistol musket cannon cannon_far ball_pass blast blast_far`; water `splash splash_small splash_big swim oar`; sails `sail_crack sail_drop`; people `whistle whistle_navy voice_calm voice_curious voice_angry voice_scared shout grunt whisper die snore laugh`; `gull`; interface `ui_tick ui_select ui_page ui_page_close ui_quill ui_stamp goal heartbeat notice_calm notice_curious notice_searching notice_hostile`.
+- **Loops**: `sea_calm sea_rough lapping bow_wash wind_low rigging below_deck crowd fire flood sail_flap`. The beds, fire on any burning `Reactive`, flooding, luffing sails, gulls and the harbour crowd run by themselves.
+- Music follows the worst suspicion near the captain by itself. All sound is synthesised by `audio/synth/*.py`.
+
+**Effects.** `Game.fx.emit(kind, pos, power)` with `explosion splash sparks smoke blood splinters muzzle cannon dust bubbles drops`. Flames on burning `Reactive` nodes, lamp halos and bow spray appear by themselves. `Fx` is made by the HUD.
+
+**Hud** (`Hud.new()`, one CanvasLayer, made by Night after the captain). Title and pause are skipped under a probe (`Hud.title()` shows it).
+- Texts from others: `Game.say(...)` subtitles, `Game.hint.emit("Press [E] to climb")` keys in square brackets become key caps, each hint shows once; `Game.set_goal(...)`; `Game.ended.emit(kind, facts)` opens the ledger.
+- Reads if present: everything in CAPTAIN's state list, `Ship.manoeuvre_state()`, an `Awareness` in a property `awareness` on a non-Person child of a Ship (that is how it finds the frigate's `ShipCaptain`), `Orders.give`, `Orders.standing`.
+- `Game.ui_open` is true while a menu, the chart or the order wheel is up: ignore player input then.
 
 ## Testing
 - `tools/import.sh` after adding a `class_name` or an asset. `tools/play.sh tests/x.gd` runs headless faster than real time. `tools/play.sh tests/x.gd --shots` renders; `p.shot("name")` writes `shots/name.jpg`, which you must LOOK AT with the Read tool. `p.camera(from, to)` gives a free camera.
