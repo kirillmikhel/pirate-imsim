@@ -1,6 +1,6 @@
 class_name FarPlants extends RefCounted
 ## Trees and rocks as they look from a few hundred metres: the same outline from a tenth of the triangles.
-const RANGE := 330.0
+const RANGE := [330.0, 250.0, 330.0, 330.0, 330.0]      ## metres to the middle of a grove, per kind
 
 ## Kinds as in the bake: 0 palm, 1 pine, 2 bush, 3 boulder, 4 reef tooth.
 static func mesh(kind: int) -> ArrayMesh:

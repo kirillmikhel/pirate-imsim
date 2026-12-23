@@ -173,8 +173,22 @@ func _process(delta: float) -> void:
 		for r in ship.layout.rooms:
 			if ship.layout.rooms[r].indoors:
 				set_room_water(r, ship.call("room_water_y", r))
+	if Engine.get_process_frames() % 10 == 0:
+		_hide_deep_rooms()
 	if _cut_owner == self:
 		_animate_cut(delta)
+
+## From the weather deck nobody sees past the first deck below: spare the rooms at the bottom of the ship.
+func _hide_deep_rooms() -> void:
+	var cam := get_viewport().get_camera_3d()
+	var low := -INF
+	if cam:
+		low = ship.to_local(cam.global_position).y
+		if Game.captain and Game.captain.ship == ship:
+			low = minf(low, ship.to_local(Game.captain.global_position).y)
+	for r in ship.layout.rooms:
+		if parts.has(r) and ship.layout.rooms[r].indoors:
+			parts[r].visible = low - ship.layout.rooms[r].floor < 5.0
 
 func set_room_water(room: String, local_y: float) -> void:
 	var r: Dictionary = ship.layout.rooms[room]

@@ -145,6 +145,14 @@ Optional methods the captain calls on a Person when present: `offer(item, who) -
 - Reads if present: everything in CAPTAIN's state list, `Ship.manoeuvre_state()`, an `Awareness` in a property `awareness` on a non-Person child of a Ship (that is how it finds the frigate's `ShipCaptain`), `Orders.give`, `Orders.standing`.
 - `Game.ui_open` is true while a menu, the chart or the order wheel is up: ignore player input then.
 
+## Web build and performance
+- `tools/export.sh [Web] [Windows] [Linux]` builds into `build/` and zips it. On itch.io upload `UnderDarkSail-web.zip` as HTML, no SharedArrayBuffer needed. The page is `web/shell.html`; the exported game starts in `boot.tscn` (loads piece by piece, then `main.tscn`). Probes start `main.tscn` directly.
+- A release build says nothing about script errors: `--export-debug Web` prints them in the browser console. **F3** in the game shows what a frame costs, also in the console.
+- `ui/quality.gd` lowers the render scale, then drops moon shadows, when frames stay under 42 per second. It owns `scaling_3d_scale`: do not set it elsewhere.
+- In a browser sneak is C only (Ctrl+W closes the tab) and losing the mouse (Esc) opens the pause page.
+- Budget: about 300 k triangles and 250 draw calls. `tests/look_night.gd --shots` prints both for eight views (`CENSUS=1` or `CENSUS=calls` lists the big spenders), `tests/perf_ticks.gd` the script time.
+- `Lods.add(mesh)` in every bake (`tools/bake_lods.gd` for files baked without it). `Detail.until(node, metres)` hides small things from afar and knows about the spyglass; `Props` use it already. Far trees are `FarPlants`. In a closed hold (`World.NO_WINDOWS`) land and other ships are not drawn.
+
 ## Testing
 - `tools/import.sh` after adding a `class_name` or an asset. `tools/play.sh tests/x.gd` runs headless faster than real time. `tools/play.sh tests/x.gd --shots` renders; `p.shot("name")` writes `shots/name.jpg`, which you must LOOK AT with the Read tool. `p.camera(from, to)` gives a free camera.
 - A probe is `extends RefCounted` with `func run(p)`. See `tests/core_deck.gd`. Leave at least one probe per module named `tests/<module>_*.gd`.

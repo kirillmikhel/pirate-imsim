@@ -202,6 +202,7 @@ func _plants() -> void:
 		if p.kind == 1:
 			m.multimesh.mesh = pine
 		var far := FarPlants.mesh(p.kind)
+		var reach: float = FarPlants.RANGE[p.kind]
 		if far:                            # a grove is up to 370 m across: at this range its nearest tree is some 150 m off
 			var f := MultiMeshInstance3D.new()
 			f.multimesh = MultiMesh.new()
@@ -212,9 +213,16 @@ func _plants() -> void:
 			f.position = p.center
 			f.material_override = _plant_mats[p.kind]
 			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			f.visibility_range_begin = FarPlants.RANGE
-			m.visibility_range_end = FarPlants.RANGE
+			f.visibility_range_begin = reach
+			m.visibility_range_end = reach
 			_shore.add_child(f)
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if p.kind < 2:                 # close trees throw the shadow of the simple tree: nobody can tell
+				var dark := f.duplicate() as MultiMeshInstance3D
+				dark.visibility_range_begin = 0.0
+				dark.visibility_range_end = reach
+				dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				_shore.add_child(dark)
 		m.material_override = _plant_mats[p.kind]
 		if p.kind == 2:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -25,6 +25,15 @@ func run(probe) -> void:
 	c.place(q.to_global(Vector3(1.4, 1.05, 3.0)), -q.global_basis.z)
 	await p.wait(1.2)
 	await _look("gunroom")
+	c.place(q.to_global(Vector3(3.0, 3.8, 3.0)), -q.global_basis.z)
+	await p.wait(1.2)
+	await _look("prison_deck")
+	p.camera(s.to_global(Vector3(1, 5, -8)), q.to_global(Vector3(0, 5, 0)), 7.0)
+	await p.wait(0.5)
+	await _look("spyglass")
+	p.camera(World.ASHORE.quay + Vector3(6, 3, 12), World.ASHORE.tavern_door + Vector3(0, 2, 0))
+	await p.wait(0.5)
+	await _look("quay")
 
 func _look(n: String) -> void:
 	await p.shot("look_" + OS.get_environment("TAG") + n)
