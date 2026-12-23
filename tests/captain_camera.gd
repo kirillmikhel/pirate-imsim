@@ -1,6 +1,6 @@
 extends RefCounted
 ## The camera must sit still relative to the deck while the ship sails in waves, drawn faster than physics runs.
-## Run it at an uneven frame rate too:  see tools/play.sh and docs. Measures drawn frames, not physics ticks.
+## Run:  FPS=144 tools/play.sh tests/captain_camera.gd   Measures drawn frames, not physics ticks.
 func sample(p, c: Captain, seconds: float, own_ship := true) -> Dictionary:
 	var last := Vector3.INF
 	var last_v := Vector3.INF
@@ -22,10 +22,11 @@ func sample(p, c: Captain, seconds: float, own_ship := true) -> Dictionary:
 				worst = maxf(worst, (v - last_v).length())
 				total += (v - last_v).length()
 			last_v = v
-			var q := (Basis(Quaternion(last_b)).inverse() * t.basis).get_rotation_quaternion().get_angle()
+			var q := (Basis(Quaternion(last_b)).inverse() * t.basis).get_rotation_quaternion()
+			var turned := 2.0 * Vector3(q.x, q.y, q.z).length()      # get_angle() rounds small turns to steps of 0.04 degrees
 			if last_w >= 0.0:
-				worst_turn = maxf(worst_turn, absf(q - last_w))
-			last_w = q
+				worst_turn = maxf(worst_turn, absf(turned - last_w))
+			last_w = turned
 		last = me
 		last_b = t.basis.get_rotation_quaternion()
 	return {"worst": worst * 1000.0, "mean": total / frames * 1000.0, "turn": rad_to_deg(worst_turn)}
@@ -41,7 +42,7 @@ func run(p) -> void:
 	var r: Dictionary = await sample(p, c, 6.0)
 	p.check(r.worst < 1.5 and r.turn < 0.02, "standing on a sailing ship: shake %.2f mm worst, %.3f mm mean, turn jerk %.4f deg" % [r.worst, r.mean, r.turn])
 	await Drive.turn_to(p, s.global_basis * Vector3(0, 0, -1))
-	c.place(s.to_global(Vector3(1.7, 1.45, 6.0)))
+	c.place(s.to_global(Vector3(1.2, 1.45, 6.0)))
 	await p.wait(0.4)
 	p.hold("forward"); await p.wait(0.8)
 	r = await sample(p, c, 2.0)

@@ -7,7 +7,7 @@ P=$1; shift; SC=main.tscn; MODE=headless
 for a in "$@"; do case $a in --shots) MODE=shots;; *) SC=$a;; esac; done
 LOG=$(mktemp)
 if [ $MODE = headless ]; then
-  timeout ${T:-170} ~/bin/godot --path . --headless --fixed-fps 60 res://$SC -- --probe=res://$P >$LOG 2>&1; RC=$?
+  timeout ${T:-170} ~/bin/godot --path . --headless --fixed-fps ${FPS:-60} res://$SC -- --probe=res://$P >$LOG 2>&1; RC=$?
 else
   timeout ${T:-290} xvfb-run -a -s "-screen 0 1280x720x24" ~/bin/godot --path . --audio-driver Dummy --rendering-driver opengl3 --fixed-fps ${FPS:-20} --resolution ${RES:-960x540} res://$SC -- --probe=res://$P >$LOG 2>&1; RC=$?
 fi
