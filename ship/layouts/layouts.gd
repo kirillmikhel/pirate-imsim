@@ -55,7 +55,7 @@ static func prison() -> ShipLayout:
 	l.floors = [
 		{"y": d1, "z0": -18.0, "z1": 6.0, "holes": [Rect2(-0.8, -12.2, 1.6, 2.6), Rect2(-0.8, -1.3, 1.6, 2.6)]},
 		{"y": q, "z0": 6.0, "z1": 18.0, "holes": [Rect2(1.4, 8.0, 1.3, 3.6)]},
-		{"y": d2, "z0": -16.0, "z1": 18.0, "holes": [Rect2(1.5, -10.2, 1.4, 2.6), Rect2(-3.3, -1.3, 1.4, 2.6), Rect2(-3.2, 12.4, 1.2, 2.6)]},
+		{"y": d2, "z0": -16.0, "z1": 18.0, "holes": [Rect2(1.5, -10.2, 1.4, 2.6), Rect2(-3.3, -1.3, 1.4, 2.6), Rect2(-3.4, 11.6, 1.2, 2.6)]},
 		{"y": d3, "z0": -14.0, "z1": 15.0, "holes": []}]
 	l.walls = [
 		{"z": -6.0, "y0": d2, "y1": d1, "doors": [[-1.8, 1.1, 2.1, "crew_gun_door"]]},
@@ -79,7 +79,7 @@ static func prison() -> ShipLayout:
 		{"name": "cabin_stairs", "top": Vector3(2.05, q, 8.0), "bottom": Vector3(2.05, d2, 11.6), "width": 1.1},
 		{"name": "cable_stairs", "top": Vector3(2.2, d2, -10.2), "bottom": Vector3(2.2, d3, -7.6), "width": 1.2},
 		{"name": "cell_stairs", "top": Vector3(-2.6, d2, -1.3), "bottom": Vector3(-2.6, d3, 1.3), "width": 1.2},
-		{"name": "powder_stairs", "top": Vector3(-2.6, d2, 12.4), "bottom": Vector3(-2.6, d3, 15.0 - 0.3), "width": 1.0},
+		{"name": "powder_stairs", "top": Vector3(-2.8, d2, 11.6), "bottom": Vector3(-2.8, d3, 13.9), "width": 1.0},
 		{"name": "quarter_steps_p", "top": Vector3(-3.2, q, 6.0), "bottom": Vector3(-3.2, d1, 4.4), "width": 1.2},
 		{"name": "quarter_steps_s", "top": Vector3(3.2, q, 6.0), "bottom": Vector3(3.2, d1, 4.4), "width": 1.2}]
 	l.portals = [["foredeck", "main_deck", Vector3(0, d1, -6), ""], ["main_deck", "quarterdeck", Vector3(-3.2, d1, 5.2), ""],
@@ -87,7 +87,7 @@ static func prison() -> ShipLayout:
 		["quarterdeck", "captains_cabin", Vector3(2.05, q, 9.8), "cabin_hatch"],
 		["crew_quarters", "gun_room", Vector3(-1.8, d2, -6), "crew_gun_door"], ["gun_room", "captains_cabin", Vector3(0, d2, 6), "cabin_door"],
 		["crew_quarters", "cable_store", Vector3(2.2, d2, -9), "cable_hatch"], ["gun_room", "cell", Vector3(-2.6, d2, 0), "cell_hatch"],
-		["captains_cabin", "powder_store", Vector3(-2.6, d2, 13.7), "powder_hatch"],
+		["captains_cabin", "powder_store", Vector3(-2.8, d2, 12.9), "powder_hatch"],
 		["cable_store", "cell", Vector3(1.6, d3, -6), "cable_cell_door"], ["cell", "powder_store", Vector3(1.6, d3, 6), "powder_door"]]
 	# four ways in from the water: side ladder, anchor cable hole, open gunport, stern windows
 	l.hull_openings = [[2, 0.0, 1.5, 3.0, 1.5, "cable_hole"], [-1, 2.6, 1.6, 2.9, 1.5, "gunport"], [0, 0.0, 2.0, 3.6, 2.6, "stern_windows"]]

@@ -105,10 +105,16 @@ func prompt_for(who: Person) -> String:
 	if Kit.has(who, key_item):
 		return "Unlock the " + it
 	hold = _force_time(who)
+	if who.sneaking and kind != Kind.CAGE:         # crouched, with a blade and patience: slow, but it stays between you and the lock
+		hold = _force_time(who) * QUIET_TIMES
+		interact_noise = "sneak"
+		return "Work the lock quietly (very slow)"
 	interact_noise = "clang" if iron else "thud"
 	if iron:
 		return "Work the iron lock loose (very slow, rings loudly)" if kind == Kind.DOOR else "Force the lock (slow, noisy)"
 	return "Force the locked %s (slow, noisy)" % it
+
+const QUIET_TIMES := 2.0
 
 func _force_time(who: Person) -> float:
 	var t := 26.0 if iron and kind == Kind.DOOR else (14.0 if iron else 9.0)
@@ -121,6 +127,12 @@ func used_by(who: Person) -> void:
 			unlocked.emit(who)
 			Sim.make_noise(middle(), "sneak", who, 2.0)
 		else:
+			if who.sneaking and kind != Kind.CAGE:
+				Sim.make_noise(middle(), "sneak", who, 2.0)
+				locked = false
+				unlocked.emit(who)
+				set_open(true, who)
+				return
 			Sim.make_noise(middle(), "break", who)
 			break_open()
 			unlocked.emit(who)

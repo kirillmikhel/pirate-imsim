@@ -74,7 +74,7 @@ func use(n: Node3D, must := "", timeout := 4.0) -> bool:
 			var text := c.focus_text
 			p.hold("interact")
 			await p.wait(0.1)
-			await p.until(func() -> bool: return c.hold_progress <= 0.0, 12.0)
+			await p.until(func() -> bool: return c.hold_progress <= 0.0, 60.0)
 			p.release("interact")
 			await p.wait(0.3)
 			note("[%s]" % text)
@@ -211,9 +211,9 @@ func _reach_prisoner() -> bool:
 			if not await use(t.keys): return await stuck("no prompt for the keys")
 			if not await use(t.signal_book): note("signal book not taken")
 			if not t.powder_hatch.open:
-				if not await walk(s, Vector3(-1.4, 0.95, 13.0)): return await stuck("to the powder hatch")
+				if not await walk(s, Vector3(-1.5, 0.95, 12.6)): return await stuck("to the powder hatch")
 				if not await use(t.powder_hatch, 'Open'): return await stuck("powder hatch")
-			if not await walk(s, Vector3(1.6, -1.8, 7.0)): return await stuck("down to the powder store")
+			if not await walk(s, Vector3(1.6, -1.8, 6.9)): return await stuck("down to the powder store")
 			if not await use(t.powder_door): return await stuck("powder door")
 		"cable":
 			if not t.cable_hatch.open:
@@ -224,24 +224,14 @@ func _reach_prisoner() -> bool:
 			if not await use(t.cable_cell_door): return await stuck("cable store door")
 		_:
 			if route == "ladder" and not await walk(s, Vector3(1.0, 0.95, 2.2)): return await stuck("down the main hatch")
+			if not await _take(night.prison_kit.folk["Marine Tull"]): note("could not take the marine")
 			if not t.cell_hatch.open:
 				if not await walk(s, Vector3(-1.4, 0.95, 0.2)): return await stuck("to the cell hatch")
 				if not t.cell_hatch.open and not await use(t.cell_hatch, 'Open'): return await stuck("cell hatch")
 	note("next to the cell")
 	await p.shot("heist_cell")
 	var guard: Npc = night.prison_kit.folk["Marine Colley"]
-	for i in 90:                                       # stay in the dark until his back is turned, then close in
-		if guard.unconscious > 0.0 or guard.dead or c.beaten_down: break
-		if c.focus == guard and c.focus_text == "Take down":
-			await p.shot("heist_takedown")
-			await use(guard, "Take down", 1.0)
-			continue
-		var to := c.global_position - guard.global_position
-		if guard.facing().dot(to.normalized()) > 0.1 and to.length() > 2.0:
-			await p.wait(0.5)
-			continue
-		await walk(s, s.to_local(guard.global_position + guard.global_basis.z * 0.8), 0.6, 1.2)
-	if guard.unconscious <= 0.0 and not guard.dead: return await stuck("the guard could not be taken (%s)" % guard.mode)
+	if not await _take(guard): return await stuck("the guard could not be taken (%s)" % guard.mode)
 	note("guard down")
 	if c.items.get("iron_keys", 0) == 0:
 		if not await use(guard, "Search"): return await stuck("cannot search the guard")
@@ -255,10 +245,25 @@ func _reach_prisoner() -> bool:
 	if not await use(v, "Follow"): return await stuck("he will not follow")
 	return true
 
+func _take(guard: Npc) -> bool:
+	for i in 90:                                       # stay in the dark until his back is turned, then close in
+		if guard.unconscious > 0.0 or guard.dead or c.beaten_down: break
+		if c.focus == guard and c.focus_text == "Take down":
+			await p.shot("heist_takedown")
+			await use(guard, "Take down", 1.0)
+			continue
+		var to := c.global_position - guard.global_position
+		if guard.facing().dot(to.normalized()) > 0.1 and to.length() > 2.0:
+			await p.wait(0.5)
+			continue
+		await walk(s, s.to_local(guard.global_position + guard.global_basis.z * 0.8), 0.6, 1.2)
+	return guard.unconscious > 0.0 or guard.dead
+
 func _get_out() -> bool:
 	var v: Prisoner = night.prisoner
 	var r: ClimbRoute = night.things["way_" + ("gunport" if route == "ladder" else route)]
 	var way_in := r.points[-1]
+	if route == "stern" and not await walk(s, Vector3(1.6, -1.8, 8.0)): return await stuck("back through the powder store")
 	if not await walk(s, way_in): return await stuck("back to the way out")
 	await p.until(func() -> bool: return v.global_position.distance_to(c.global_position) < 3.0, 15.0)
 	note("prisoner is in %s, %.1f m behind" % [s.room_at(v.global_position + Vector3.UP * 0.1), v.global_position.distance_to(c.global_position)])
