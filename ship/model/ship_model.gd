@@ -77,7 +77,7 @@ func _build() -> void:
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			n.material_override = StandardMaterial3D.new()
 		if l.rooms.has(c) and l.rooms[c].indoors:     # from farther off a gunport is a dark dot, whatever is behind it
-			n.visibility_range_end = l.length * 0.5 + 70.0
+			Detail.until(n, l.length * 0.5 + 70.0)
 		add_child(n)
 		parts[c] = n
 	if meshes.has("sails"):

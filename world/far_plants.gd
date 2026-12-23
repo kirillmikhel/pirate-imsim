@@ -30,17 +30,32 @@ static func _palm(k: BakeKit) -> void:
 
 static func _pine(k: BakeKit) -> void:
 	k.tube(Vector3.ZERO, Vector3(0, 2.4, 0), 0.26, 0.2, Color(0.22, 0.16, 0.12, 0), 3, false)
-	for r in 4:
-		var t := r / 3.0
-		var y := 1.45 + 5.9 * t
-		var wide := lerpf(2.25, 0.75, pow(t, 0.85))
+	_skirts(k, 4, 5, 3.0)
+
+## The pine seen close: every bough once. Its underside is the back of the same leaf, darkened by the shader.
+static func near_pine() -> ArrayMesh:
+	var k := BakeKit.new()
+	k.tube(Vector3.ZERO, Vector3(0, 8.8, 0), 0.26, 0.05, Color(0.22, 0.16, 0.12, 0), 5, false)
+	_skirts(k, 7, 9, 0.0)
+	return k.mesh()
+
+static func _skirts(k: BakeKit, rings: int, boughs: int, high: float) -> void:
+	for r in rings:
+		var t := r / (rings - 1.0)
+		var y := 1.7 + 6.4 * t
+		var wide := lerpf(2.3, 0.5, pow(t, 0.85))
+		var hh := high if high > 0.0 else lerpf(1.9, 1.5, t)
 		var g := Color(0.08, 0.17, 0.11, 0).lerp(Color(0.13, 0.24, 0.13, 0), t)
+		var top := Vector3(0, y + hh, 0)
 		k.pivot = Vector3(0, y, 0)
-		for i in 5:
-			var p: Array[Vector3] = []
-			for j in 2:
-				var a := TAU * (i + j + r * 0.41) / 5.0
-				var rr := wide * (0.8 + 0.4 * fposmod(sin((i + j) % 5 * 12.9 + r * 4.1) * 43.7, 1.0))
-				p.append(Vector3(cos(a) * rr, y + 0.4 * sin((i + j) % 5 * 2.4), sin(a) * rr))
-			k.tri(Vector3(0, y + 3.0, 0), p[0], p[1], g.darkened(0.15 * (i % 2)))
+		for i in boughs:
+			var a0 := TAU * (i + r * 0.41) / boughs
+			var a1 := TAU * (i + 1 + r * 0.41) / boughs
+			var am := (a0 + a1) * 0.5
+			var rr := wide * (0.85 + 0.3 * fposmod(sin(i * 12.9 + r * 4.1) * 43.7, 1.0))
+			var tip := Vector3(cos(am) * rr, y - 0.35, sin(am) * rr)
+			var p0 := Vector3(cos(a0) * rr * 0.62, y + 0.12, sin(a0) * rr * 0.62)
+			var p1 := Vector3(cos(a1) * rr * 0.62, y + 0.12, sin(a1) * rr * 0.62)
+			k.tri(top, p0, tip, g)
+			k.tri(top, tip, p1, g.darkened(0.15))
 		k.pivot = Vector3.INF

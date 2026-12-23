@@ -118,6 +118,7 @@ static func _part(n: Node3D, part: String, at: Vector3, build: Callable) -> void
 	m.mesh = _cache[key]
 	m.material_override = material()
 	m.position = at
+	Detail.until(m, clampf(_cache[key].get_aabb().get_longest_axis_size() * 80.0, 45.0, 150.0))
 	n.add_child(m)
 
 ## Cheap contact shade: darker near the floor and on undersides.

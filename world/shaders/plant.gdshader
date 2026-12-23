@@ -12,6 +12,9 @@ void vertex() {
 }
 void fragment() {
 	ALBEDO = COLOR.rgb;
-	if (!FRONT_FACING) NORMAL = -NORMAL;
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+		ALBEDO *= mix(1.0, 0.65, step(0.001, sway));
+	}
 	BACKLIGHT = ALBEDO * 0.5 * step(0.001, sway);
 }

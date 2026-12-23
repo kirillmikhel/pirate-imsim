@@ -2,7 +2,7 @@ class_name Ocean extends MeshInstance3D
 ## The visible sea. A polar grid that follows the camera, fine nearby and coarse at the horizon.
 const SHIPS := 6
 const LAMPS := 10
-const SEGMENTS := 144
+const SEGMENTS := 128
 var mat := ShaderMaterial.new()
 var _ship_a := PackedVector4Array()
 var _ship_b := PackedVector4Array()
@@ -33,7 +33,7 @@ func _grid() -> ArrayMesh:
 	var r := 0.0
 	var ring := 0
 	while r < 3400.0:
-		r += maxf(0.6, r * 0.036)
+		r += maxf(0.6, r * 0.041)
 		for s in SEGMENTS:
 			var a := TAU * (s + 0.5 * (ring & 1)) / SEGMENTS
 			v.append(Vector3(cos(a) * r, 0, sin(a) * r))

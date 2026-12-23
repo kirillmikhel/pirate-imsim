@@ -19,6 +19,7 @@ const ASHORE := {
 ## Reef polyline (x,z). Water over it is 2.5 m. The gap between the two parts is the channel.
 const REEF_NORTH := [Vector2(395, -395), Vector2(350, -330), Vector2(330, -240), Vector2(335, -147), Vector2(294, 76)]
 const REEF_SOUTH := [Vector2(294, 200), Vector2(310, 320), Vector2(353, 417)]
+const NO_WINDOWS := {"prison": ["cell", "powder_store"], "sloop": ["hold"]}
 const BANK_RADIUS := 190.0
 
 static var it: World
@@ -38,6 +39,8 @@ var _plant_mats: Array[ShaderMaterial] = []
 var _fog_mat := ShaderMaterial.new()
 var _glow_mat: ShaderMaterial
 var _slow := 0
+var _shore := Node3D.new()                 ## everything on land: not drawn from a room without windows
+var _sealed := false
 static var _halo_mat: ShaderMaterial
 
 func _enter_tree() -> void:
@@ -59,6 +62,7 @@ func _ready() -> void:
 	sky.setup(data.noise, noise)
 	add_child(ocean)
 	ocean.setup(data, noise, ripple)
+	add_child(_shore)
 	_islands(noise)
 	_towns(noise)
 	_plants()
@@ -92,7 +96,7 @@ func _islands(noise: Texture2D) -> void:
 		mat.set_shader_parameter("noise_tex", noise)
 		mat.set_shader_parameter("rock", isle.rock)
 		m.material_override = mat
-		add_child(m)
+		_shore.add_child(m)
 		if isle.name == "reef":
 			continue                       # its rocks are solid, the crest only matters through Sea.depth
 		var n: int = isle.size
@@ -136,7 +140,7 @@ func _towns(noise: Texture2D) -> void:
 		m.name = t.name
 		m.mesh = t.mesh
 		m.material_override = mat
-		add_child(m)
+		_shore.add_child(m)
 		var cs := CollisionShape3D.new()
 		cs.shape = t.shape
 		var b := _body(t.name + "_walls")
@@ -144,12 +148,23 @@ func _towns(noise: Texture2D) -> void:
 		add_child(b)
 	for l in data.lamps:
 		var lamp := TownLamp.make(l.pos, l.reach)
-		add_child(lamp)
+		_shore.add_child(lamp)
 		_lamps.append(lamp)
-	for g in data.glows:
-		var q := halo(1.5)
-		q.position = g
-		add_child(q)
+	var glows := MultiMeshInstance3D.new()       # one call for all the far lights
+	var one := halo(1.5)
+	glows.material_override = one.material_override
+	glows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glows.multimesh = MultiMesh.new()
+	glows.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	glows.multimesh.mesh = one.mesh
+	glows.multimesh.instance_count = data.glows.size()
+	var box := AABB(data.glows[0], Vector3.ZERO)
+	for i in data.glows.size():
+		glows.multimesh.set_instance_transform(i, Transform3D(Basis(), data.glows[i]))
+		box = box.expand(data.glows[i])
+	glows.custom_aabb = box.grow(12.0)
+	_shore.add_child(glows)
+	one.free()
 
 ## The soft light around a flame, visible from any distance. Add it under any lamp.
 static func halo(strength := 1.0) -> MeshInstance3D:
@@ -179,10 +194,13 @@ func _plants() -> void:
 		mat.shader = load("res://world/shaders/plant.gdshader")
 		mat.set_shader_parameter("sway", sway)
 		_plant_mats.append(mat)
+	var pine := FarPlants.near_pine()
 	for p in data.plants:
 		var m := MultiMeshInstance3D.new()
 		m.multimesh = p.multimesh
 		m.position = p.center
+		if p.kind == 1:
+			m.multimesh.mesh = pine
 		var far := FarPlants.mesh(p.kind)
 		if far:                            # a grove is up to 370 m across: at this range its nearest tree is some 150 m off
 			var f := MultiMeshInstance3D.new()
@@ -196,12 +214,12 @@ func _plants() -> void:
 			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			f.visibility_range_begin = FarPlants.RANGE
 			m.visibility_range_end = FarPlants.RANGE
-			add_child(f)
+			_shore.add_child(f)
 		m.material_override = _plant_mats[p.kind]
 		if p.kind == 2:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			m.visibility_range_end = 700.0
-		add_child(m)
+		_shore.add_child(m)
 
 func _fog_cards(noise: Texture2D) -> void:
 	_fog_mat.shader = load("res://world/shaders/fogbank.gdshader")
@@ -224,7 +242,7 @@ func _fog_cards(noise: Texture2D) -> void:
 	m.position = PLACES.fog_bank
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.custom_aabb = AABB(Vector3(-320, -10, -320), Vector3(640, 90, 640))
-	add_child(m)
+	_shore.add_child(m)
 
 # --- each frame --------------------------------------------------------------------------------------
 func _process(delta: float) -> void:
@@ -242,6 +260,8 @@ func _process(delta: float) -> void:
 		var at := c.global_position if c and c.is_inside_tree() and c.global_position.distance_squared_to(cp) < 81.0 else cp
 		var ship := Ship.containing(at)
 		sky.below = ship != null and ship.is_indoors(at)
+		_seal(ship, at, cp)
+	Detail.look(cam)
 	sky.front = weather.front
 	sky.front_dir = weather.front_from
 	sky.update(cam, cp.y < Sea.height(cp.x, cp.z) - 0.05 and Ship.containing(cp) == null, delta)
@@ -268,6 +288,22 @@ func _process(delta: float) -> void:
 	_slow += 1
 	if _slow % 12 == 0:
 		_near_lamps(cp)
+
+## In a hold without windows, with the lens inside too, nothing outside the hull is worth drawing.
+func _seal(ship: Ship, at: Vector3, eye: Vector3) -> void:
+	var shut := false
+	if ship and not ship.sinking and Ship.containing(eye) == ship:
+		var a := ship.room_at(at)
+		var b := ship.room_at(eye)
+		shut = not NO_WINDOWS.get(ship.layout_id, []).filter(func(r): return r == a or r == b).is_empty() \
+			and [a, b].all(func(r): return ship.layout.rooms.has(r) and ship.layout.rooms[r].floor < -0.5)
+	if shut == _sealed:
+		return
+	_sealed = shut
+	_shore.visible = not shut
+	for s in Ship.all:
+		if s != ship and s.has_node("Model"):
+			s.get_node("Model").visible = not shut
 
 ## Real lights only for the four nearest lamps ashore.
 func _near_lamps(cp: Vector3) -> void:

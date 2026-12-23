@@ -1,6 +1,6 @@
 extends RefCounted
 ## The three views everyone sees first, with what they cost to draw. Run with --shots, look at shots/look_*.jpg.
-## Set TAG=before to keep two sets side by side, CENSUS=1 to list what the triangles are spent on.
+## Set TAG=before to keep two sets side by side, CENSUS=1 to list what the triangles are spent on, CENSUS=calls for the draw calls.
 var p
 func run(probe) -> void:
 	p = probe
@@ -19,7 +19,7 @@ func run(probe) -> void:
 	p.camera_off()
 	c.go_aboard(q)
 	await p.wait(0.15)
-	c.place(q.mark("cell") + Vector3.UP * 0.1, q.global_basis.x)
+	c.place(q.to_global(Vector3(-0.4, -1.7, 3.6)), q.global_basis.x)
 	await p.wait(1.2)
 	await _look("cell")
 	c.place(q.to_global(Vector3(1.4, 1.05, 3.0)), -q.global_basis.z)
@@ -67,7 +67,8 @@ func _census() -> void:
 		var g: Array = sums.get_or_add(key, [0, 0, 0])
 		g[0] += tris; g[1] += surf; g[2] += 1 if m.cast_shadow else 0
 	var keys := sums.keys()
-	keys.sort_custom(func(a, b): return sums[a][0] > sums[b][0])
+	var by := 1 if OS.get_environment("CENSUS") == "calls" else 0
+	keys.sort_custom(func(a, b): return sums[a][by] > sums[b][by])
 	for k in keys.slice(0, 45):
 		print("   %7d tris %4d surf %4d shadow  %s" % [sums[k][0], sums[k][1], sums[k][2], k])
 
@@ -78,4 +79,4 @@ func _path(m: Node) -> String:
 		var nm := String(n.name)
 		parts.push_front("#" + (n.get_script().get_global_name() if n.get_script() else n.get_class()) if nm.begins_with("@") else nm)
 		n = n.get_parent()
-	return "/".join(parts.slice(0, 4))
+	return "/".join(parts.slice(0, 4 if OS.get_environment("CENSUS") != "calls" else 3))
