@@ -201,7 +201,7 @@ func _get_in() -> bool:
 	if c.ship is Rowboat:                          # to the end of the boat nearest the ladder
 		var b: Ship = c.ship
 		await sneak(true)                                    # so as not to step over the side
-		await Drive.walk_to(p, func() -> Vector3: return b.to_global(Vector3(0, 0, clampf(b.to_local(s.to_global(r.points[0])).z, -1.7, 1.7))), 0.3, 4.0)
+		await Drive.walk_to(p, func() -> Vector3: return b.to_global(Vector3(0, 0, clampf(b.to_local(s.to_global(r.points[0])).z, -1.1, 1.1))), 0.35, 3.0)
 	if c.swimming:
 		var foot := r.points[0]
 		await swim(func() -> Vector3: return s.to_global(foot), 1.3, 40.0)
