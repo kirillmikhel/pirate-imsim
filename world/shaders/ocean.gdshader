@@ -75,13 +75,13 @@ void fragment() {
 		if (back > -1.0) {
 			float c = q.x - 0.5 * ship_c[i].w * back * back;
 			float w = b.y * 0.75 + max(back, 0.0) * 0.055;
-			foam += smoothstep(w, w * 0.25, abs(c)) * exp(-max(back, 0.0) / (26.0 * size)) * sp * 1.05;
+			foam += smoothstep(w, w * 0.25, abs(c)) * exp(-max(back, 0.0) / (22.0 * size)) * sp * 0.82;
 		}
 		float a = q.y + b.x;
 		if (a > 0.0) {
 			float c = q.x - 0.5 * ship_c[i].w * a * a;
 			float arm = abs(abs(c) - (0.4 * b.y + a * 0.30));
-			foam += smoothstep(0.5 + a * 0.035, 0.0, arm) * exp(-a / (24.0 * size)) * sp * 0.75;
+			foam += smoothstep(0.55 + a * 0.05, 0.0, arm) * exp(-a / (20.0 * size)) * sp * 0.72;
 		}
 	}
 	float dist = length(CAMERA_POSITION_WORLD - wp);
