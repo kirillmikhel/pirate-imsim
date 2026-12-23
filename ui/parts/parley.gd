@@ -6,7 +6,7 @@ var _options: Array = []
 var _a := 0.0
 var _time := 0.0
 var _limit := 9.0
-var _pick := 0
+var _borrowed := {}
 var _quiet := 0.0
 
 func _ready() -> void:
@@ -20,7 +20,6 @@ func ask(npc: Node3D, options: Array, seconds := 9.0) -> void:
 	_options = options
 	_limit = seconds
 	_time = 0.0
-	_pick = 0
 	Sfx.play_ui("notice_curious", 0.6)
 
 func is_open() -> bool:
@@ -39,26 +38,36 @@ func choose(i: int) -> void:
 		npc.call("answer", _options[i].id)
 
 func _input(e: InputEvent) -> void:
-	if not is_open() or Game.ui_open or get_tree().paused:
+	if not is_open() or Game.ui_open or get_tree().paused or not e is InputEventKey or not e.pressed or e.echo:
 		return
-	for i in mini(_options.size(), 6):
-		if e.is_action_pressed("tool_%d" % (i + 1)):
-			get_viewport().set_input_as_handled()
-			choose(i)
-			return
-	if e.is_action_pressed("tool_next") or e.is_action_pressed("tool_prev"):
-		_pick = posmod(_pick + (1 if e.is_action_pressed("tool_next") else -1), _options.size())
+	var i: int = (e.physical_keycode if e.physical_keycode else e.keycode) - KEY_1
+	if i >= 0 and i < _options.size():
 		get_viewport().set_input_as_handled()
-		Sfx.play_ui("ui_tick", 0.5)
-	elif e.is_action_pressed("interact"):
-		get_viewport().set_input_as_handled()
-		choose(_pick)
+		choose(i)
+
+## While a question hangs in the air the number keys answer it, and do not also change what is in your hands.
+func _borrow_keys(on: bool) -> void:
+	if on == not _borrowed.is_empty():
+		return
+	if on:
+		for n in range(1, 7):
+			var act := "tool_%d" % n
+			_borrowed[act] = InputMap.action_get_events(act)
+			InputMap.action_erase_events(act)
+	else:
+		for act in _borrowed:
+			for e in _borrowed[act]:
+				InputMap.action_add_event(act, e)
+		_borrowed.clear()
+
+func _exit_tree() -> void:
+	_borrow_keys(false)
 
 func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	_quiet = 0.2 if is_open() else _quiet - delta
-	Game.answering = _quiet > 0.0          # a moment longer, so the answering key does nothing else
+	_borrow_keys(_quiet > 0.0)             # a moment longer, so the answering key does nothing else
 	_a = move_toward(_a, 1.0 if is_open() else 0.0, delta * 5.0)
 	if is_open():
 		_time += delta
@@ -83,8 +92,7 @@ func _draw() -> void:
 	var col := UiStyle.STRAW.lerp(UiStyle.RUBRIC, smoothstep(0.5, 0.05, left))
 	draw_line(Vector2(size.x * 0.5 - (w + 28) * 0.5 * left, y - 16), Vector2(size.x * 0.5 + (w + 28) * 0.5 * left, y - 16), Color(col, _a), 2.5, true)
 	for i in _options.size():
-		var on := i == _pick
-		var c := UiStyle.STRAW if on else UiStyle.PAPER
-		UiStyle.key(self, Vector2(x, y + 7), str(i + 1), 14, Color(c, _a))
+		var c := UiStyle.PAPER
+		UiStyle.key(self, Vector2(x, y + 7), str(i + 1), 14, Color(UiStyle.STRAW, _a))
 		draw_string(f, Vector2(x + 34, y + 14), _options[i].text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(c, _a))
 		y += 32.0
