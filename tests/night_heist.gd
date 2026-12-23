@@ -24,7 +24,7 @@ func run(probe) -> void:
 	route = OS.get_environment("ROUTE") if OS.has_environment("ROUTE") else "gunport"
 	var hour := OS.get_environment("HOUR")
 	Sim.hour = float(hour) if hour != "" else 23.0
-	c.beaten.connect(func(by): note("BEATEN by %s" % by))
+	c.beaten.connect(func(by): note("BEATEN by %s" % by.name))
 	for n: Npc in night.prison_kit.folk.values():
 		n.awareness.changed.connect(func(l: int, was: int):
 			worst = maxi(worst, l)
@@ -229,6 +229,10 @@ func _reach_prisoner() -> bool:
 				if not await walk(s, Vector3(-1.4, 0.95, 0.2)): return await stuck("to the cell hatch")
 				if not t.cell_hatch.open and not await use(t.cell_hatch, 'Open'): return await stuck("cell hatch")
 	note("next to the cell")
+	var behind_me: Door = {"stern": t.powder_door, "cable": t.cable_cell_door}.get(route)
+	if behind_me:                                      # an open door is a thing guards notice
+		await walk(s, Vector3(1.6, -1.8, 5.2 if route == "stern" else -5.0), 0.5, 6.0)
+		if behind_me.open: await use(behind_me, "Close")
 	await p.shot("heist_cell")
 	var guard: Npc = night.prison_kit.folk["Marine Colley"]
 	if not await _take(guard): return await stuck("the guard could not be taken (%s)" % guard.mode)
@@ -248,6 +252,9 @@ func _reach_prisoner() -> bool:
 func _take(guard: Npc) -> bool:
 	for i in 90:                                       # stay in the dark until his back is turned, then close in
 		if guard.unconscious > 0.0 or guard.dead or c.beaten_down: break
+		if c.global_position.distance_to(guard.global_position) < 1.7:
+			await Drive.aim_at(p, func() -> Vector3: return guard.global_position + Vector3.UP * 1.1)
+			await p.wait(0.1)
 		if c.focus == guard and c.focus_text == "Take down":
 			await p.shot("heist_takedown")
 			await use(guard, "Take down", 1.0)
