@@ -2,3 +2,4 @@
 *.import.bak
 /build/
 /shots/
+.godot_import.lock
