@@ -41,6 +41,7 @@ Each module owns its folder. Main scene is `main.tscn` -> `mission/night.gd`.
 - Sets `Sea.terrain`; drives `Sim.ambient_light` (about 0.34 at dusk, 0.16 moonlit, 0.10 with the moon behind cloud, less in the shadow of cliffs) and `Sim.fog`.
 - `contrast(viewer, target) -> 0..1`, `fog_at(pos) -> 0..1`, `fog_range(pos) -> metres a ship can be made out`, `in_land_shadow(pos) -> bool`, `land_height(x, z)`. contrast costs about 15 us: stagger it.
 - `weather.shift(dir, speed, in_seconds)` starts an announced wind change (signal, cloud bank on the horizon it comes from, patches on the water). `weather.auto = false` stops the random ones. `weather.warning` = seconds left.
+- Below deck (captain or free camera indoors) the ambient light rises a little and the unshadowed dusk light goes out, so lamps must carry the rooms.
 - `sky.moon_dir` points at the moon, `sky.moon_visible` 0.38..1.
 - `World.halo(strength) -> MeshInstance3D`: glow for a flame, add it under any lamp; visible from any distance. Hide it when the lamp goes out.
 - `set_hull_masks(ships)` runs by itself every frame from `Ship.all` (nearest six): water is cut inside `layout.half_beam` until the rail (`wall_top`) is under water. Foam and wakes come from `speed` and `yaw_rate`. Lit outdoor nodes in group "lamp" mirror in the sea by themselves (nearest ten).

@@ -24,7 +24,7 @@ uniform vec3 col_foam;
 uniform vec3 col_fog;
 uniform float fog_density = 0.0006;
 uniform float haze = 0.0;
-uniform float hull_inset = 0.12;
+const float HULL_INSET = 0.0;     // the cut runs inside the planking, which is 0.2 m thick
 varying vec3 wp;
 
 float ground(vec2 p) { return textureLod(height_tex, (p - map.xy) * map.zw, 0.0).r; }
@@ -67,7 +67,7 @@ void fragment() {
 		vec2 q = vec2(d.x * ship_a[i].z - d.y * ship_a[i].w, d.x * ship_a[i].w + d.y * ship_a[i].z);
 		float hb = hull(b, ship_c[i].x, q.y);
 		float side = abs(q.x) - hb;
-		if (side < -hull_inset && abs(q.y) < b.x - hull_inset && wp.y < ship_c[i].y) discard;
+		if (side < -HULL_INSET && abs(q.y) < b.x - 0.05 && wp.y < ship_c[i].y) discard;
 		float sp = clamp(ship_c[i].z / 6.0, 0.0, 1.2);
 		float size = clamp(b.y / 2.8, 0.35, 1.5);
 		if (abs(q.y) < b.x + 0.4) foam += smoothstep(0.75 * size, 0.0, side) * (0.22 + 0.9 * sp);

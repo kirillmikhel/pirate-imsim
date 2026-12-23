@@ -107,7 +107,7 @@ func _lamps(cam: Vector3, glows: PackedVector3Array, delta: float) -> void:
 		for g in glows:
 			c.append([g.distance_to(cam) * 0.7 + 40.0, g])
 		c.sort_custom(func(a, b): return a[0] < b[0])
-		_lit = c.slice(0, LAMPS).map(func(q): return q[1])
+		_lit = c.slice(0, 4 if Game.settings.low_quality else LAMPS).map(func(q): return q[1])
 	var u := PackedVector4Array()
 	u.resize(LAMPS)
 	var n := 0

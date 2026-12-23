@@ -223,6 +223,11 @@ func _process(delta: float) -> void:
 	if cam.is_physics_interpolated_and_enabled():
 		cp = cam.get_global_transform_interpolated().origin
 	sky.fog_here = fog_at(cp)
+	if _slow % 6 == 0:
+		var c := Game.captain
+		var at := c.global_position if c and c.is_inside_tree() and c.global_position.distance_squared_to(cp) < 81.0 else cp
+		var ship := Ship.containing(at)
+		sky.below = ship != null and ship.is_indoors(at)
 	sky.front = weather.front
 	sky.front_dir = weather.front_from
 	sky.update(cam, cp.y < Sea.height(cp.x, cp.z) - 0.05 and Ship.containing(cp) == null, delta)

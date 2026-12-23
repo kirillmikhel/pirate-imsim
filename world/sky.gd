@@ -27,6 +27,8 @@ var sky_light := 0.2                       ## what Sim.ambient_light would be in
 var cover := 0.46
 var front_dir := Vector3(-1, 0, 0)
 var front := 0.0
+var below := false                         ## the captain (or a free camera) is inside a ship
+var indoors := 0.0
 var fog_here := 0.0                        ## 0..1 at the camera
 var col_fog := Vector3.ONE
 var _cloud_a := Vector2(0.13, 0.4)
@@ -122,12 +124,14 @@ func update(cam: Camera3D, underwater: bool, delta: float) -> void:
 	moon.light_energy = moonlight * 1.25 * lerpf(0.45, 1.0, moon_visible)
 	moon.shadow_enabled = not Game.settings.low_quality
 	var g := (a[3] as Color).lerp(b[3], f)
-	sun.visible = g.v > 0.3
+	# The dusk glow casts no shadow, so it must not reach below deck; a little extra fill keeps rooms readable.
+	indoors = move_toward(indoors, 1.0 if below else 0.0, delta * 1.5)
+	sun.visible = g.v > 0.3 and indoors < 0.99
 	sun.light_color = g
-	sun.light_energy = 0.55 * g.v
+	sun.light_energy = 0.55 * g.v * (1.0 - indoors)
 	sun.look_at_from_position(Vector3.ZERO, -(sun_side + Vector3.UP * 0.16))
 	env.ambient_light_color = (a[4] as Color).lerp(b[4], f)
-	env.ambient_light_energy = lerpf(a[5], b[5], f) * lerpf(0.86, 1.0, moon_visible)
+	env.ambient_light_energy = lerpf(a[5], b[5], f) * lerpf(0.86, 1.0, moon_visible) * lerpf(1.0, 2.6, indoors)
 	# --- fog
 	col_fog = hor * lerpf(1.0, 1.25, fog_here)
 	var fc := Color(col_fog.x, col_fog.y, col_fog.z)
