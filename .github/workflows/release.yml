@@ -1,0 +1,69 @@
+name: Build and upload to itch.io
+
+# Runs on every push to main, or by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+env:
+  GODOT: "4.7.2"
+  ITCH: agrdev/pirate-immersive-sim
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/bin/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT }}-web-win-linux
+
+      - name: Install Godot and its export templates
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT-stable
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v$GODOT-stable_linux.x86_64.zip"
+          curl -fsSL -o /tmp/templates.zip "$base/Godot_v$GODOT-stable_export_templates.tpz"
+          mkdir -p ~/bin ~/.local/share/godot/export_templates/$GODOT.stable
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv "/tmp/godot/Godot_v$GODOT-stable_linux.x86_64" ~/bin/godot
+          unzip -qj /tmp/templates.zip 'templates/web_nothreads*' templates/version.txt \
+            'templates/windows_release_x86_64*' templates/linux_release.x86_64 \
+            -d ~/.local/share/godot/export_templates/$GODOT.stable
+
+      - name: Import assets
+        run: ~/bin/godot --path . --headless --import
+
+      - name: Check that people can walk the moving ships
+        run: tools/play.sh tests/core_deck.gd
+
+      - name: Export
+        run: tools/export.sh Web Windows Linux
+
+      - name: Upload to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then echo "::error::The BUTLER_API_KEY secret is missing"; exit 1; fi
+          curl -fsSL -o /tmp/butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q /tmp/butler.zip -d /tmp/butler && chmod +x /tmp/butler/butler
+          version=$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}
+          for pair in web:html5 windows:windows linux:linux; do
+            /tmp/butler/butler push "build/UnderDarkSail-${pair%%:*}.zip" "$ITCH:${pair##*:}" --userversion "$version"
+          done
