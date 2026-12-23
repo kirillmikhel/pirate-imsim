@@ -54,13 +54,13 @@ def suspicion():
     k = Track()
     for b in range(BARS):
         up = b % 8 in (4, 5); root = 'Eb2' if up else 'D2'
-        for e in (0, 3): k.add(drum(58, .16, .04), b * BAR + e * E8, .55 if e == 0 else .28)
-        k.add(viol(hz(root), BAR * .55, attack=.05, vib=4, depth=.003, bright=.25, release=.4), b * BAR, .34, -.2)
-        k.add(viol(hz(root), BAR * .35, attack=.05, vib=4, depth=.003, bright=.2, release=.3), b * BAR + 3 * E8, .2, -.2)
+        for e in (0, 3): k.add(drum(58, .16, .04), b * BAR + e * E8, .4 if e == 0 else .2)
+        k.add(viol(hz(root), BAR * .55, attack=.05, vib=4, depth=.003, bright=.6, release=.4), b * BAR, .34, -.2)
+        k.add(viol(hz(root), BAR * .35, attack=.05, vib=4, depth=.003, bright=.55, release=.3), b * BAR + 3 * E8, .2, -.2)
         if b % 2 == 0:
             for j, n in enumerate(['A3', 'Bb3'] if b % 4 == 0 else ['F3', 'E3']):
-                x = viol(hz(n), BAR * 1.0, attack=.5, vib=6.5, depth=.009, bright=.3, release=.6); x = x * (.7 + .3 * np.sin(2 * np.pi * 9 * t(len(x) / SR)[:len(x)]))
-                k.add(x, (b + j) * BAR, .13, .4)
+                x = viol(hz(n), BAR * 1.0, attack=.5, vib=6.5, depth=.009, bright=.5, release=.6); x = x * (.7 + .3 * np.sin(2 * np.pi * 9 * t(len(x) / SR)[:len(x)]))
+                k.add(x, (b + j) * BAR, .2, .4)
         if b % 4 == 2:
             for j, n in enumerate(['D4', 'Eb4', 'D4']): k.add(course(hz(n), 1.8, .3), b * BAR + (1 + j) * E8 + hum(), .26, .1)
         if b % 8 == 7: k.add(course(hz('A2'), 3, .4), b * BAR + 3 * E8, .5, -.1)

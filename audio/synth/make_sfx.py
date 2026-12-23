@@ -3,6 +3,7 @@ import os, subprocess, sys, wave
 from lib import *
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 def save(name, x, peak=.85, folder='sfx', q=3, sr=SR, muffle=True):
+    x = sosfilt(butter(1, 30, 'high', fs=SR, output='sos'), x, axis=0)
     x = norm(x, peak); ch = 1 if x.ndim == 1 else 2
     def write(path, y, rate):
         tmp = path + '.wav'
@@ -23,7 +24,7 @@ def knock(f, d=.18, hard=.5):
 def step(f, heel, scuff, d=.26):
     s = bp(noise(.09), 900, 4200) * exp(.09, .025, .01)
     th = np.sin(2 * np.pi * np.cumsum(f * .55 * (1 + .6 * np.exp(-t(.12) / .015))) / SR) * exp(.12, .03)
-    return fade(mix(d, (knock(f, .2, heel), 0, .8), (th, 0, .7), (knock(f * 1.18, .15, heel * .7), .055, .35), (s, .03, scuff)))
+    return fade(mix(d, (knock(f, .2, heel), 0, .8), (knock(f * 3.4, .08, .9), .002, .28 + .25 * heel), (th, 0, .45), (knock(f * 1.18, .15, heel * .7), .055, .35), (s, .03, scuff)))
 def feet():
     for i in range(5):
         f = [172, 188, 160, 199, 179][i]
@@ -103,12 +104,12 @@ def boom(d, f0, f1, tau, crack, body=300):
 def rumble(d, f, tau): return lp(noise(d), f, 3) * exp(d, tau, .05) * smooth_noise(d, 5, .4, 1)
 def powder():
     save('pistol', tail(mix(.7, (boom(.6, 190, 70, .05, 1.3, 1400), 0, 1), (bp(noise(.05), 2000, 9000) * exp(.05, .01), 0, .6)), 1.4, .28, 3500), .92)
-    save('musket', tail(mix(.8, (bp(noise(.06), 2500, 8000) * exp(.06, .012), 0, .3), (boom(.7, 170, 55, .08, 1.3, 1000), .045, 1)), 2.0, .33, 3000), .95)
-    save('cannon', tail(mix(1.8, (boom(1.7, 120, 34, .28, 1.1, 420), 0, 1), (norm(rumble(1.7, 160, .5), 1), .05, .5)), 2.6, .5, 900), .98, q=4)
-    save('cannon_far', tail(fade(mix(2.2, (norm(rumble(2.1, 120, .5), 1), 0, .7), (lp(boom(1.5, 75, 32, .35, .2, 200), 190), 0, 1)), .04, .3), 2.6, .6, 260), .8, sr=22000 if False else SR, muffle=False)
+    save('musket', tail(mix(.8, (bp(noise(.06), 2500, 8000) * exp(.06, .012), 0, .3), (boom(.7, 170, 55, .08, 1.3, 1000), .045, 1)), 2.0, .33, 3000), .88)
+    save('cannon', tail(mix(1.8, (boom(1.7, 170, 46, .26, 1.6, 900), 0, 1), (norm(rumble(1.7, 160, .5), 1), .05, .5)), 2.6, .5, 1600), .9, q=4)
+    save('cannon_far', tail(fade(mix(2.2, (norm(rumble(2.1, 260, .5), 1), 0, .7), (norm(hp(lp(boom(1.5, 150, 58, .3, .5, 420), 520), 45), 1), 0, 1.3)), .02, .3), 2.6, .6, 600), .85, muffle=False)
     deb = [(knock(rng.uniform(180, 900), .2, .8), .15 + rng.exponential(.45), rng.uniform(.05, .28)) for _ in range(30)]
-    save('blast', tail(mix(2.8, (boom(2.2, 95, 26, .45, 1.2, 380), 0, 1.1), (norm(rumble(2.7, 190, .8), 1), .02, .7), *deb), 2.6, .5, 1000), .99, q=4)
-    save('blast_far', tail(fade(mix(3, (norm(rumble(2.9, 110, .9), 1), 0, 1), (lp(boom(2, 60, 26, .5, .1, 160), 160), 0, 1)), .06, .4), 2.8, .6, 220), .85, muffle=False)
+    save('blast', tail(mix(2.8, (boom(2.2, 150, 40, .42, 1.7, 850), 0, 1.1), (norm(rumble(2.7, 190, .8), 1), .02, .7), *deb), 2.6, .5, 1700), .9, q=4)
+    save('blast_far', tail(fade(mix(3, (norm(rumble(2.9, 240, .9), 1), 0, 1), (norm(hp(lp(boom(2, 120, 48, .5, .4, 380), 460), 40), 1), 0, 1.3)), .03, .4), 2.8, .6, 520), .85, muffle=False)
     save('ball_pass', bp(noise(.9), 300, 1400) * np.exp(-((t(.9) - .4) / .16) ** 2) * .8, .7)
     f = noise(1.4) * smooth_noise(1.4, 60, .3, 1); save('fizz', fade(hp(f, 2500) * np.exp(-((t(1.4) - .3) / .6) ** 2), .05, .2), .45)
 # ---------- water ----------
@@ -154,7 +155,7 @@ def pipes():
     a = t(.7); f = np.interp(a, [0, .2, .35, .7], [1700, 1720, 2350, 2300]); save('whistle_navy', tail(np.concatenate([pipe(f), pipe(f * 1.0)[:int(.45 * SR)]]) * np.concatenate([np.minimum(1, a / .02) * np.minimum(1, (.7 - a) / .08), np.interp(t(.45), [0, .02, .3, .45], [0, 1, 1, 0])]), .9, .15, 4500), .7)
 # ---------- voices ----------
 VOW = {'a': (730, 1090, 2440), 'o': (570, 840, 2410), 'u': (330, 870, 2240), 'e': (530, 1840, 2480), 'i': (300, 2200, 2900), '@': (500, 1450, 2450), 'r': (420, 1250, 1650)}
-def speak(syl, f0, contour, rate=5.0, effort=.5, breath=.05, shake=0., vows='a@oeru@', nasal=.3):
+def speak(syl, f0, contour, rate=5.0, effort=.5, breath=.05, shake=0., vows='a@oeru@', nasal=.12):
     """Mumbling through closed lips: source, three moving formants, soft consonant dips. No words."""
     d = syl / rate + .25; n = int(d * SR); a = np.arange(n) / SR
     pts = np.array([[*VOW[rng.choice(list(vows))]] for _ in range(syl + 2)], float); x = np.clip(a * rate, 0, syl + .99); i = x.astype(int); fr = np.clip((x - i) * 2.2 - .6, 0, 1); fr = fr * fr * (3 - 2 * fr)
@@ -166,27 +167,27 @@ def speak(syl, f0, contour, rate=5.0, effort=.5, breath=.05, shake=0., vows='a@o
     out = np.zeros(n); B = 512; zs = [np.zeros(2) for _ in range(4)]
     for s in range(0, n, B):               # block-wise formant filters
         seg = src[s:s + B]; fs = list(F[s]) + [3400]
-        for k, (fc, bw, gn) in enumerate(zip(fs, [80, 110, 170, 250], [1, .55 + .3 * effort, .3 + .4 * effort, .12 + .3 * effort])):
-            r = np.exp(-np.pi * bw / SR); y, zs[k] = lfilter([(1 - r) * 2], [1, -2 * r * np.cos(2 * np.pi * fc / SR), r * r], seg, zi=zs[k]); out[s:s + B] += gn * y * (1 if k % 2 == 0 else -1)
+        for k, (fc, bw, gn) in enumerate(zip(fs, [80, 110, 170, 250], [1, 1.1 + .5 * effort, .9 + .7 * effort, .5 + .6 * effort])):
+            r = np.exp(-np.pi * bw / SR); g0 = (1 - r) * np.sqrt(1 - 2 * r * np.cos(4 * np.pi * fc / SR) + r * r); y, zs[k] = lfilter([g0], [1, -2 * r * np.cos(2 * np.pi * fc / SR), r * r], seg, zi=zs[k]); out[s:s + B] += gn * y * (1 if k % 2 == 0 else -1)
     out += nasal * lp(src, 300)
-    dip = .5 - .5 * np.cos(2 * np.pi * (x - .0)); env = (.22 + .78 * dip ** .55) * stress
+    dip = .5 - .5 * np.cos(2 * np.pi * (x - .0)); env = (.1 + .9 * dip ** .6) * stress
     env *= np.minimum(1, a / .04) * np.minimum(1, np.maximum(0, d - a) / .16)
     cons = np.zeros(n)
     for k in range(1, syl):
         if rng.random() < .45:
             c = bp(noise(.05), *[(2500, 7000), (1500, 4000), (400, 1200)][rng.integers(3)]) * exp(.05, .015, .006); p = int(k / rate * SR) - 1100; cons[p:p + len(c)] += c
-    y = out * env; return fade(norm(y, 1) + .06 * cons, .01, .06)
+    y = out * env; return fade(norm(y, 1) + .022 * cons, .01, .06)
 def voices():
     for i in range(4):
         v = lambda *a, **k: speak(*a, **k)
-        save(f'voice_calm_{i+1}', v([4, 6, 5, 7][i], 112, [1.05, 1.08, .98, 1.0, .84], 4.6, .25, .05), .6)
+        save(f'voice_calm_{i+1}', v([4, 6, 5, 7][i], 112, [1.08, 1.12, .98, 1.02, .82], 4.4, .4, .05), .6)
         save(f'voice_curious_{i+1}', v([2, 3, 4, 3][i], 122, [1.0, .95, 1.05, 1.42], 4.6, .4, .05, vows='ue@ao'), .7)
         save(f'voice_angry_{i+1}', v([3, 4, 3, 5][i], 158, [1.1, 1.3, 1.2, .9], 5.2, .95, .07, vows='aoe@a'), .85)
         save(f'voice_scared_{i+1}', v([4, 3, 5, 4][i], 205, [1.0, 1.25, 1.12, 1.3], 6.4, .45, .16, .035, vows='eia@'), .7)
     for i in range(3):
         s = speak([2, 1, 2][i], 215, [.95, 1.25, 1.2, .95], 2.4, 1, .06, vows='aoa'); save(f'shout_{i+1}', tail(soft(s, 1.6), 1.0, .2, 2500), .9)
         g = speak(1, [150, 135, 170][i], [1.35, 1.0, .7], 3.4, .8, .2, vows='@a'); save(f'grunt_{i+1}', g, .75)
-        save(f'whisper_{i+1}', hp(speak(4 + i, 120, [1, 1, .9], 5, .1, 2.2, nasal=0) * 1.0, 350), .4)
+        save(f'whisper_{i+1}', hp(speak(4 + i, 120, [1, 1, .9], 5, .1, 2.2, nasal=0) * 1.0, 900), .4)
     save('die', fade(speak(2, 160, [1.4, 1.1, .6], 1.8, .7, .3, .03, vows='a@'), .01, .3), .75)
     save('snore', mix(2.6, (fade(bp(noise(1.1), 180, 900) * (.35 + .65 * (np.sin(2 * np.pi * 26 * t(1.1)) > .1)) * np.sin(np.pi * t(1.1) / 1.1), .05, .1), 0, 1), (bp(noise(.9), 400, 1500) * np.sin(np.pi * t(.9) / .9), 1.4, .25)), .5)
     save('laugh', mix(1.4, *[(speak(1, 150 - 6 * i, [1.2, .9], 6, .5, .15, vows='a'), .05 + .2 * i, 1 - .13 * i) for i in range(5)]), .65)
@@ -226,7 +227,7 @@ def loops():
     save('wind_low', loopify(st(lambda: wind(170, 420, 1.6) + .4 * wind(90, 200, 1.5)), 2), .65, 'loops', 1)
     save('rigging', loopify(st(lambda: .8 * wind(620, 1050, 14) + .5 * wind(1300, 1900, 18)), 2), .5, 'loops', 1)
     def below():
-        d = 17.5; x = .7 * norm(lp(noise(d), 110, 2), 1) * smooth_noise(d, .4, .4, 1) + .25 * norm(lp(noise(d), 420), 1) * smooth_noise(d, .5) ** 2
+        d = 17.5; x = .7 * norm(bp(noise(d), 60, 260, 2), 1) * smooth_noise(d, .4, .4, 1) + .3 * norm(lp(noise(d), 420), 1) * smooth_noise(d, .5) ** 2
         for _ in range(7): c = creak(rng.uniform(.8, 2), rng.uniform(110, 230), rng.uniform(.6, 1.6)); x += mix(d, (lp(c, 1400), rng.uniform(0, 15), rng.uniform(.08, .28)))
         return x
     save('below_deck', loopify(st(below), 2), .6, 'loops', 1)
