@@ -253,6 +253,10 @@ func _reef(c: CanvasItem, col: Color) -> void:
 				c.draw_line(p - Vector2(0, r), p + Vector2(0, r), col, 1.3, true)
 	var a := to_sheet(World.REEF_NORTH[3])
 	UiStyle.say(c, UiStyle.fell_i(), a + Vector2(-12, 14), "the Reef, 2½ m", 16, col, 1.0, 0)
+	var mine := Game.captain.ship if Game.captain and Game.captain.ship and not Game.captain.ship is Rowboat else Game.player_ship
+	if is_instance_valid(mine):
+		var over := mine.draft() < 2.4
+		UiStyle.say(c, UiStyle.fell_i(), a + Vector2(-12, 31), "we draw %.1f m: %s" % [mine.draft(), "she would float across" if over else "too deep, unless lighter"], 14, Color(UiStyle.INK, col.a) if over else col, 1.0, 0)
 	var gap: Vector2 = (World.REEF_NORTH[-1] + World.REEF_SOUTH[0]) * 0.5
 	UiStyle.say(c, UiStyle.fell_i(), to_sheet(gap) + Vector2(-12, 5), "the Channel", 16, Color(UiStyle.INK, col.a), 1.0, 0)
 

@@ -224,6 +224,8 @@ func hear(ev: Dictionary) -> void:
 	if kind == "bell":
 		_bell(ev, src, friend, h)
 		return
+	if n.faction == "crew" and src is Ship:         # guns and bells across the water are not a prowler on our deck
+		return
 	if friend and kind != "pistol" or kind == "fire" or src is Ship and src == n.home:     # our own people and our own guns
 		return
 	if src is Person and saw(src, 0.7):

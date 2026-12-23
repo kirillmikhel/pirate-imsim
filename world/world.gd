@@ -271,6 +271,7 @@ func _process(delta: float) -> void:
 		_seal(ship, at, cp)
 	Detail.look(cam)
 	sky.front = weather.front
+	sky.veil = weather.veil
 	sky.front_dir = weather.front_from
 	sky.update(cam, cp.y < Sea.height(cp.x, cp.z) - 0.05 and Ship.containing(cp) == null, delta)
 	sky.share(ocean.mat)

@@ -5,6 +5,11 @@ class_name ShipPilot extends RefCounted
 const CELL := 24.0
 var ship: Ship
 var knows_reefs := true              ## has the chart: plans a way round
+var dare := false:                   ## told to cross shoals she only just clears
+	set(v):
+		if v != dare:
+			_memo.clear()
+		dare = v
 var blood_up := false                ## chasing hard on sight: no planning, trust the eyes
 var see_reef := 150.0                ## metres at which breakers are visible now
 var ignore: Ship = null              ## a ship we want to touch
@@ -29,8 +34,8 @@ static func yaw_of(v: Vector3) -> float:
 	return atan2(-v.x, -v.z)
 
 ## Coarse sea chart for a given keel. Built once per draft and terrain, reefs included only for those who know them.
-static func grid(draft: float, reefs: bool) -> AStarGrid2D:
-	var key := "%d/%s/%s" % [roundi(draft), reefs, Sea.terrain.get_object_id()]
+static func grid(draft: float, reefs: bool, spare := 1.0) -> AStarGrid2D:
+	var key := "%d/%s/%s/%s" % [roundi(draft), reefs, spare, Sea.terrain.get_object_id()]
 	if _grids.has(key):
 		return _grids[key]
 	var g := AStarGrid2D.new()
@@ -42,7 +47,7 @@ static func grid(draft: float, reefs: bool) -> AStarGrid2D:
 	for x in range(-half.x, half.x + 1):
 		for z in range(-half.y, half.y + 1):
 			var h := Sea.terrain_height(x * CELL, z * CELL)
-			if h > (-(draft + 1.0) if reefs else -0.3):
+			if h > (-(draft + spare) if reefs else -0.3):
 				g.set_point_solid(Vector2i(x, z))
 	if reefs and draft > 2.4:
 		for line in [World.REEF_NORTH, World.REEF_SOUTH]:
@@ -97,7 +102,7 @@ func sail_time(v: Vector2) -> float:
 func _time_from(c: Vector2i) -> float:
 	if _memo.has(c):
 		return _memo[c]
-	var g := grid(ship.draft(), knows_reefs)
+	var g := grid(ship.draft(), knows_reefs, 0.35 if dare else 1.0)
 	var path := g.get_point_path(c, _goal_cell, true)
 	var t := 0.0 if path.size() else 9999.0
 	var i := 0
@@ -107,6 +112,10 @@ func _time_from(c: Vector2i) -> float:
 		i = j
 	_memo[c] = t
 	return t
+
+## Water she wants under her keel: plenty, or on orders just enough.
+func _spare() -> float:
+	return 0.35 if dare else 0.8
 
 func _open_cell(g: AStarGrid2D, p: Vector3) -> Vector2i:
 	var c := Vector2i(roundi(p.x / CELL), roundi(p.z / CELL)).clamp(g.region.position, g.region.end - Vector2i.ONE)
@@ -122,7 +131,7 @@ func _open_cell(g: AStarGrid2D, p: Vector3) -> Vector2i:
 func hazard(yaw: float) -> float:
 	var f := dir(yaw + _leeway(yaw))
 	var side := f.cross(Vector3.UP) * (ship.layout.half_beam_max + 5.0)
-	var need := ship.draft() + 0.8
+	var need := ship.draft() + _spare()
 	var bow := ship.layout.length * 0.5
 	var worst := 0.0
 	var reach := clampf(0.25 / float(ship.spec.turn), 1.0, 1.7)   # slow turners must look farther
@@ -163,7 +172,7 @@ func _choose(aim: Vector3, by_eye: bool) -> void:
 	var up := yaw_of(-Sea.wind_dir)
 	var low := ship.no_go() + 4.0
 	_beat = beat_angle()
-	var g := grid(ship.draft(), knows_reefs)
+	var g := grid(ship.draft(), knows_reefs, 0.35 if dare else 1.0)
 	if not by_eye:
 		var c := _open_cell(g, aim)
 		if Vector2(c - _goal_cell).length() > (0.5 if left_cells(c) < 8.0 else 2.5) or absf(wrapf(up - _memo_wind, -PI, PI)) > 0.15:

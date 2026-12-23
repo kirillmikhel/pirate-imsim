@@ -45,6 +45,11 @@ func range_to(o: Ship) -> float:
 	var r: float = 430.0 * (0.3 + 0.7 * o.sail_set) * lerpf(0.35, 1.25, c) * light_factor() * float(o.spec.size)
 	if o.is_lit():
 		r = maxf(r, 900.0 if o.layout.length > 10.0 else 520.0)
+	var lit_up := Flare.light_on(o.global_position)
+	if lit_up > 0.2:
+		r = maxf(r, 750.0 * lit_up)
+	if SearchLight.light_on(o.global_position):
+		r = maxf(r, 420.0)
 	if o.flash > 0.0:
 		r = maxf(r, 1100.0)
 	return r * clear * quality()

@@ -10,13 +10,14 @@ static func trim_factor(angle: float, trim: float) -> float:
 	var off := maxf(0.0, absf(trim - best_trim(angle)) - 0.07)
 	return 1.0 - 0.5 * minf(1.0, pow(off / 0.6, 1.2))
 
-static func wind_factor() -> float:
-	return clampf(sqrt(Sea.wind_speed / 8.0), 0.6, 1.2)
+static func wind_factor(wind := Sea.wind_speed) -> float:
+	return clampf(sqrt(wind / 8.0), 0.5, 1.3)
 
 static func step(s: Ship, delta: float) -> void:
 	var sp := s.spec
 	_hands(s, delta)
 	var angle := s.wind_angle()
+	var wind := Sea.wind_here(s.global_position)
 	var wl := s.wind_local()
 	var held := s.anchor_down
 	var irons := angle < s.no_go()
@@ -24,10 +25,17 @@ static func step(s: Ship, delta: float) -> void:
 	var canvas := pow(clampf(s.sail_set * (1.0 - s.sail_damage), 0.0, 1.0), 0.65) * (1.0 if s.mast_ok else 0.3)
 	var want: float = 0.0
 	if not held:
-		want = s.polar(angle) * canvas * trim_factor(angle, s.sail_trim) * sp.top * wind_factor() * s.load_factor()
+		want = s.polar(angle) * canvas * trim_factor(angle, s.sail_trim) * sp.top * wind_factor(wind) * s.load_factor()
 		# Bare hull and rig are pushed by the wind: helps a little on a run, drives her astern in irons.
-		want -= cos(deg_to_rad(angle)) * Sea.wind_speed * sp.windage * (1.6 if irons and canvas > 0.1 else 0.6)
+		want -= cos(deg_to_rad(angle)) * wind * sp.windage * (1.6 if irons and canvas > 0.1 else 0.6)
 	s.drive_want = want
+	# Too much canvas in a squall. A big ship stands more.
+	var hard := not held and s.sail_set > 0.85 and angle > s.no_go() and wind > (12.5 if s.layout.length < 25.0 else 15.0)
+	s.strain = clampf(s.strain + (delta / 16.0 if hard else -delta / 10.0), 0.0, 1.0)
+	if s.strain >= 1.0:
+		s.strain = 0.0
+		s.sail_damage = minf(1.0, s.sail_damage + 0.1)
+		s.struck.emit("sails")
 	# Momentum: gathers way quicker than she loses it. A hard turn scrubs speed.
 	var tau: float = sp.tau_up if absf(want) > absf(s.speed) else sp.tau_down
 	if held:
@@ -61,9 +69,9 @@ static func step(s: Ship, delta: float) -> void:
 	var slip := Vector3.ZERO
 	if not held:
 		slip = right * side * sp.leeway * sp.top * (1.0 + 0.5 * clampf(1.0 - s.speed / 4.0, 0.0, 1.0)) \
-			+ right * wl.x * Sea.wind_speed * sp.windage * (1.0 - 0.7 * canvas)
+			+ right * wl.x * wind * sp.windage * (1.0 - 0.7 * canvas)
 	s.drift = s.drift.lerp(slip, 1.0 - exp(-delta / 2.5))
-	var target_heel: float = sp.heel * side * wind_factor() * (1.0 - 0.35 * absf(cos(deg_to_rad(angle)))) + s.list_angle()
+	var target_heel: float = sp.heel * side * wind_factor(wind) * (1.0 - 0.35 * absf(cos(deg_to_rad(angle)))) + s.list_angle()
 	s.heel = lerpf(s.heel, target_heel, 1.0 - exp(-delta * 0.9))
 
 ## Orders become state only as fast as hands allow.

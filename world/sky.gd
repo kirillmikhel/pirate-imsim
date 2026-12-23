@@ -22,6 +22,7 @@ var sun := DirectionalLight3D.new()        ## the low glow of dusk and dawn, no 
 var dome := MeshInstance3D.new()
 var mat := ShaderMaterial.new()
 var moon_dir := Vector3(1, 0.3, 0).normalized()
+var veil := 0.0                            ## a thick cloud sent by the weather
 var moon_visible := 1.0                    ## 1 clear, 0.35 behind thick cloud
 var sky_light := 0.2                       ## what Sim.ambient_light would be in the open
 var cover := 0.46
@@ -108,9 +109,9 @@ func update(cam: Camera3D, underwater: bool, delta: float) -> void:
 	_cloud_a -= wind * delta * 0.00016
 	_cloud_b -= wind * delta * 0.00042
 	moon_dir = moon_at(nh)
-	moon_visible = lerpf(moon_visible, 1.0 - 0.62 * smoothstep(0.25, 0.9, _cloud(moon_dir)), 1.0 - exp(-delta * 0.8))
+	moon_visible = lerpf(moon_visible, minf(1.0 - 0.62 * smoothstep(0.25, 0.9, _cloud(moon_dir)), 1.0 - 0.9 * veil), 1.0 - exp(-delta * 0.8))
 	var moonlight: float = lerpf(a[6], b[6], f)
-	sky_light = lerpf(a[8], b[8], f) * lerpf(0.62, 1.0, moon_visible)
+	sky_light = lerpf(a[8], b[8], f) * lerpf(0.5, 1.0, moon_visible)
 	var dusk := nh < 7.0
 	var sun_side := Vector3(-0.93, 0, 0.36).normalized() if dusk else Vector3(0.95, 0, -0.30).normalized()
 	var glow := vec((a[3] as Color).lerp(b[3], f)) * 0.62
@@ -149,12 +150,12 @@ func update(cam: Camera3D, underwater: bool, delta: float) -> void:
 	# --- dome
 	mat.set_shader_parameter("stars", lerpf(a[7], b[7], f))
 	mat.set_shader_parameter("star_turn", nh * 0.13)
-	mat.set_shader_parameter("cover", cover + front * 0.06)
+	mat.set_shader_parameter("cover", cover + front * 0.06 + veil * 0.12)
 	mat.set_shader_parameter("cloud_a", _cloud_a)
 	mat.set_shader_parameter("cloud_b", _cloud_b)
 	mat.set_shader_parameter("col_cloud_dark", hor * 0.42 + _shared.col_zenith * 0.5)
 	mat.set_shader_parameter("col_cloud_lit", hor * 1.15 + cmoon * 0.34)
-	mat.set_shader_parameter("moon_bright", 1.0)
+	mat.set_shader_parameter("moon_bright", 1.0 - 0.8 * veil)
 	mat.set_shader_parameter("t", fmod(Sea.time, 3600.0))
 	dome.global_position = cam.global_position
 	dome.scale = Vector3.ONE * cam.far * 0.92

@@ -23,7 +23,7 @@ func _physics_process(delta: float) -> void:
 		_line += 1
 		var who: Person = night.crew.get(o[1])
 		# talk stops when there is nobody left to talk to, or something louder is going on
-		if Kit.able(who) and who.ship == night.captain.ship and Kit.level(who) < 2:
+		if Kit.able(who) and who.ship == night.captain.ship and Kit.level(who) < 2 and (night.frigate_captain == null or Kit.level(night.frigate_captain) < 2):
 			Game.say(who, who.person_name, o[2], "sneak")
 	_tick += delta
 	if _tick < 0.5:

@@ -42,6 +42,8 @@ func run(probe) -> void:
 	f.gun_fired.connect(func(g): shots += 1; print("  %4d s  FIRES %s  gap %d" % [now(), g, gap()]))
 	s.struck.connect(func(w): hits += 1; print("  %4d s  HIT %s  sails %.2f holes %d" % [now(), w, s.sail_damage, s.holes.size()]))
 	c.guns_warning.connect(func(_a, _b): tense += 1)
+	c.rocket.connect(func(o): tense += 1; print("  %4d s  ROCKET %d m from us, gap %d" % [now(), o.distance_to(s.global_position), gap()]))
+	World.it.weather.moon_cloud_warned.connect(func(_s): print("  %4d s  cloud toward the moon" % now()))
 	c.challenge.connect(func(o, tx): print("  %4d s  hail: %s" % [now(), tx]) if o == s else null)
 	Game.subtitle.connect(_heard)
 	var what := OS.get_environment("CASE") if OS.has_environment("CASE") else "run"
@@ -167,6 +169,24 @@ func _reef() -> void:
 	p.check(over and least[0] < 5.0 and not first.has("aground"), "she went over the reef itself, not round it")
 	var ok: bool = await _sail([Vector3(425, 0, -60), Vector3(420, 0, 100), Vector3(250, 0, 138), PORT], 400.0, Callable(), _escaped)
 	p.check(ok and not s.gone, "over the reef and away")
+
+## Same reef, but by the book: throw the cargo over, mark the far side, let the pilot take her.
+func _pilotreef() -> void:
+	await _leave()
+	await _sail([Vector3(320, 0, -520)], 60.0)
+	_bell()
+	await _dump(Vector3(300, 0, -380))
+	await _sail([Vector3(290, 0, -330)], 60.0)
+	Game.captain.leave_station()
+	Orders.give("steer", "all", null, Vector3(440, 0, -200))
+	mark("pilot told")
+	var least := 99.0
+	var end := Sea.time + 120.0
+	while Sea.time < end and s.global_position.x < 415.0:
+		await p.get_tree().physics_frame
+		least = minf(least, Sea.depth(s.global_position.x, s.global_position.z))
+	print("  %4d s  %s least depth %.1f aground %s" % [now(), s.global_position.round(), least, s.aground])
+	p.check(s.global_position.x >= 410.0 and least < 4.0 and not s.aground, "the pilot took her over the reef")
 
 func _wind() -> void:
 	await _leave()

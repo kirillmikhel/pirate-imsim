@@ -53,6 +53,17 @@ func _listen_for_signal(ev: Dictionary) -> void:
 	if ev.source is Person and ev.source.faction == "crew" and ev.source.ship != ship and Sim.hearing(ev, eye(), ship) > 0.0:
 		obey("signal", ev.source, null, true)
 
+const IDLE_TALK := ["idle", "unsettled", "odd_voice", "odd_whistle", "odd_gun", "odd_splash", "notice_heard", "notice_dark", "look_nothing", "search", "search_on", "search_friend", "search_join", "search_end", "fear_omen", "fear_dark", "relieved"]
+
+## Nobody chats about pitch and shares with a frigate behind them.
+func speak(key: String, kind := "voice", meaning := "") -> void:
+	if key in IDLE_TALK and bill and bill.hunted() and foe == null:
+		return
+	super(key, kind, meaning)
+
+func say(text: String, kind := "voice", meaning := "") -> void:
+	super(text, "sneak" if bill and bill.hush and meaning == "" else kind, meaning)
+
 # --- orders --------------------------------------------------------------------------
 func obey(order: String, from: Person, target: Variant, answers := false) -> void:
 	if trust < 0.15 and not order in ["stay", "at_ease"]:
@@ -96,6 +107,8 @@ func _carry_out(order: String, from: Person, target: Variant, answers: bool) -> 
 			if target is Vector3:
 				b.course = {"to": target}
 				b.sail_want = 1.0
+				if home.draft() < 2.4 and Counsel.reef_between(home.global_position, target):
+					line = "steer_reef"
 				if home.anchor_down:
 					b.anchor_want = 0
 		"follow": travel.leader = from
@@ -235,6 +248,7 @@ func _helm(_delta: float) -> void:
 		return
 	if home.anchor_down:
 		return
+	b.pilot.dare = crew_id == "pilot" and home.draft() < 2.4 and b.course.has("to")     # light, and told where to go: she takes the reef
 	b.pilot.knows_reefs = crew_id == "pilot" or knows.get("channel_chart", false)      # only one of the four has the chart by heart
 	var sail := b.sail_want if b.sail_want >= 0.0 else home.sail_order
 	var c := b.course

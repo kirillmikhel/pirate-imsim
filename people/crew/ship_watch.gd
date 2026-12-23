@@ -43,6 +43,7 @@ func think() -> void:
 		eyes = ShipLookout.new(c.ship)
 	if not c.ship or c.ship != c.home:
 		return
+	Counsel.think(c)
 	match c.crew_id:
 		"pilot": _pilot(c.ship)
 		"carpenter": _carpenter(c.ship)
@@ -63,7 +64,7 @@ func _pilot(s: Ship) -> void:
 	var ahead := s.global_position + s.forward() * clampf(s.speed * 9.0, 15.0, 70.0)
 	var depth := Sea.depth(ahead.x, ahead.z)
 	if s.speed > 1.0 and depth < s.draft() + 0.6:
-		_call("shoal" if depth < s.draft() + 0.1 else "shoal_ok", 14.0, "shout")
+		_call("shoal" if depth < s.draft() + (0.0 if c.bill.pilot.dare else 0.1) else "shoal_ok", 14.0, "shout")
 	elif s.speed > 1.0 and depth < 4.0 and s.draft() > 2.5:
 		_call("too_deep", 45.0)
 
@@ -78,7 +79,7 @@ func _on_breach(at: Vector3) -> void:
 		return
 	c.promise_broken(0.06)
 	var room := c.ship.room_at(at)
-	_tell("hole", CrewLines.LINES.hole.pick_random() % ("In the " + room.replace("_", " ") if room else "At the waterline"), 5.0)
+	_tell("hole", CrewLines.LINES.hole.pick_random() % ("In the " + room.replace("_", " ") if room and c.ship.is_indoors(at) else "At the waterline"), 5.0)
 
 func _carpenter(s: Ship) -> void:
 	var f := s.flood_total()
@@ -90,6 +91,8 @@ func _carpenter(s: Ship) -> void:
 	if state == "light" and _was.get("load", state) != "light":
 		_call("light_load", 60.0)
 	_was.load = state
+	if s.strain > 0.35:
+		_call("strain", 25.0, "shout")
 	if not s.worst_hole().is_empty() and s.planks <= 0:
 		_call("no_planks", 60.0)
 
@@ -115,10 +118,19 @@ func _lookout(s: Ship) -> void:
 	for x in eyes.look():
 		var o: Ship = x.ship
 		seen_now[o] = true
+		if o.faction == "navy" and o.speed > 1.0 and not o is Rowboat and not o.anchor_down:
+			c.bill.threat = {"ship": o, "pos": o.global_position, "t": Sea.time}
 		if o.get("towed_by") == s or o.get("moored_to") == s or o.layout_id == "rowboat" and x.d > 90.0:
 			continue
 		var moving := o.speed > 0.8
 		var k: Dictionary = _known.get(o, {})
+		if k.has("gone"):
+			if k.get("called", false):
+				k.called = false
+				var where := Bearings.of(s, o.global_position)
+				_tell("found", CrewLines.LINES.found_again.pick_random() % (where[0].to_upper() + where.substr(1)), 12.0)
+				studying = true
+			k.erase("gone")
 		var bow := rad_to_deg(o.forward().angle_to(s.global_position - o.global_position))
 		if k.is_empty():
 			_known[o] = {"t": Sea.time, "moving": moving, "d": x.d, "facing": bow < 25.0, "full": x.traits.has("flag")}
@@ -130,7 +142,7 @@ func _lookout(s: Ship) -> void:
 				_tell("move", CrewLines.LINES.she_moves.pick_random(), 15.0)
 			elif moving and bow < 25.0 and not k.facing and x.d < 450.0:
 				_tell("turn", CrewLines.LINES.she_turns.pick_random(), 25.0)
-			elif moving and x.d > k.d + 60.0:
+			elif moving and x.d > k.d + 60.0 and x.d > 150.0 and not c.bill.under_fire():
 				_tell("falls", CrewLines.LINES.she_falls.pick_random(), 40.0)
 				k.d = x.d
 			elif x.traits.has("flag") and not k.full or moving and Sea.time - k.t > 45.0 and x.d < 500.0:
@@ -142,9 +154,17 @@ func _lookout(s: Ship) -> void:
 		k.d = minf(k.d, x.d)
 	for o in _known.keys():
 		if not is_instance_valid(o) or not seen_now.has(o):
-			if is_instance_valid(o) and _known[o].moving:
-				_tell("lost", CrewLines.LINES.lost_her.pick_random(), 20.0)
-			_known.erase(o)
+			if not is_instance_valid(o):
+				_known.erase(o)
+				continue
+			# A sail comes and goes at the edge of sight. She is lost only when she stays away.
+			var k: Dictionary = _known[o]
+			k.gone = k.get("gone", Sea.time)
+			if k.moving and Sea.time - k.gone > 12.0 and not k.get("called", false):
+				k.called = true
+				_tell("lost", CrewLines.LINES.lost_for_good.pick_random(), 45.0)
+			elif Sea.time - k.gone > 150.0:
+				_known.erase(o)
 
 func _captain_comes_and_goes(s: Ship) -> void:
 	var cap := Game.captain

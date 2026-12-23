@@ -16,11 +16,28 @@ var fire_at: Variant = null                ## Vector3, Ship, or null = whatever 
 var decoy := false                         ## shots are for the noise
 var at_ease := false
 var pilot: ShipPilot
+var threat := {}                           ## the warship on our heels as last seen: {ship, pos, t}
+var hush := false                          ## she is near and has not found us: whisper
+var told := {}                             ## remark -> when
+var next_word := 0.0
+var _shot_at := -99.0
 var _next := 0.0
 
 func _init(s: Ship) -> void:
 	ship = s
 	pilot = ShipPilot.new(s)
+	Sim.noise.connect(_on_noise)
+
+func _on_noise(ev: Dictionary) -> void:
+	if ev.kind == "cannon" and ev.source is Ship and ev.source != ship and is_instance_valid(ship) and ev.pos.distance_to(ship.global_position) < 500.0:
+		_shot_at = Sea.time
+
+## Guns have spoken within the last half minute.
+func under_fire() -> bool:
+	return Sea.time - _shot_at < 30.0
+
+func hunted() -> bool:
+	return under_fire() or not threat.is_empty() and Sea.time - float(threat.t) < 40.0
 
 func hands() -> Array:
 	return Senses.people().filter(func(p: Person) -> bool:

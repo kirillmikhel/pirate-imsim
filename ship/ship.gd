@@ -463,6 +463,8 @@ func unload() -> Dictionary:
 	return c
 
 ## "light", "laden" or "overloaded", by how deep she sits.
+var strain := 0.0                                  ## 0..1 full sail in too much wind: at 1 something parts
+
 func load_state() -> String:
 	var sink := (draft() + layout.keel_y) / float(spec.sink_laden)
 	return "light" if sink < 0.5 else ("laden" if sink < 1.15 else "overloaded")

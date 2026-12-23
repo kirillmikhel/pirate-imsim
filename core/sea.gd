@@ -20,6 +20,8 @@ var wind_dir := Vector3(1, 0, 0)          ## unit vector the wind blows TOWARD (
 var wind_speed := 8.0                     ## m/s, 4 light .. 14 strong
 ## Set by the world module: func(x, z) -> float, terrain height in metres (negative = under water).
 var terrain: Callable = Callable()
+## Set by the weather: func(pos) -> float, how much of the wind reaches this place (1 = all, more in a gust, less in the lee of land).
+var local_wind: Callable = Callable()
 
 func _ready() -> void:
 	process_physics_priority = -100
@@ -46,6 +48,9 @@ func normal(x: float, z: float) -> Vector3:
 
 func terrain_height(x: float, z: float) -> float:
 	return terrain.call(x, z) if terrain.is_valid() else -40.0
+
+func wind_here(pos: Vector3) -> float:
+	return wind_speed * (float(local_wind.call(pos)) if local_wind.is_valid() else 1.0)
 
 ## Water depth in metres at still water (0 on land).
 func depth(x: float, z: float) -> float:

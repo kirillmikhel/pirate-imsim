@@ -10,6 +10,7 @@ signal boarding(target: Ship, party: Array)
 signal lost(target: Ship)
 signal aground_by_mistake
 signal gave_up(report: Dictionary)
+signal rocket(over: Vector3)                       ## a signal rocket is burning over the place she suspects
 signal state_changed(state: String)
 
 const SIGNAL_ID := "signal_tonight"
@@ -45,6 +46,11 @@ var _look_t := 0.0
 var _posts_t := 0.0
 var _ask := {}                                     ## {ship, t, tries}
 var _flags := {}                                   ## Ship -> {flag, at}
+var rockets := 3
+var _rocket_t := 0.0
+var _lamp: SearchLight
+var _lost_at := 0.0
+var _lost_pace := 0.0
 var _leg := 0
 var _spot := Vector3.INF
 var _salvage: FloatingCargo = null
@@ -100,6 +106,7 @@ func _physics_process(delta: float) -> void:
 		sightings = eyes.look()
 		_judge(0.3)
 	awareness.tick(delta, [0.05, 0.05, 1.0 / patience, 0.07][awareness.level])
+	_lights(delta)
 	_hailing(delta)
 	_command(delta)
 	_gunnery(delta)
@@ -358,6 +365,34 @@ func _clear(o: Ship, seconds: float) -> void:
 	if quarry == o:
 		quarry = null
 
+# --- finding her again ---------------------------------------------------------------
+## Out of sight she lights the big lantern and swings it; now and then a rocket over the place she would search next.
+func _lights(delta: float) -> void:
+	var looking := state in ["search", "investigate"] and not ship.anchor_down and not seeing(quarry) and awareness.level >= Awareness.SEARCHING \
+		and Sea.time - _lost_at > 14.0 and Sim.ambient_light < 0.4 and ship.free_hands() > 0
+	if looking and _lamp == null:
+		_lamp = SearchLight.rig(ship)
+		_lamp.sweep = randf() * TAU
+	elif not looking and _lamp != null and (state in ["chase", "home", "watch", "board"] or awareness.level < Awareness.SEARCHING):
+		_lamp.queue_free()
+		_lamp = null
+	if state != "search" or rockets <= 0 or quarry == null or seeing(quarry) or ship.anchor_down or awareness.last_seen_heading == Vector3.ZERO:
+		return
+	_rocket_t -= delta
+	if _rocket_t <= 0.0:
+		_rocket_t = 55.0
+		rockets -= 1
+		var over := _reckoned()
+		var to := (over - ship.global_position) * Vector3(1, 0, 1)
+		over = ship.global_position + to.limit_length(330.0)       # as far as a rocket carries
+		Flare.launch(ship, over)
+		_speak("Rocket! Light up the water!")
+		rocket.emit(over)
+
+## Where she would be by now if she held her course.
+func _reckoned() -> Vector3:
+	return _in_sea(awareness.last_seen_pos + awareness.last_seen_heading * minf(_lost_pace * (Sea.time - _lost_at), 420.0))
+
 # --- commanding ----------------------------------------------------------------------
 func _go(s: String) -> void:
 	if s != state:
@@ -409,6 +444,8 @@ func _command(delta: float) -> void:
 		return
 	if state == "chase":
 		_go("search")
+		_lost_at = Sea.time
+		_rocket_t = 9.0
 		_leg = 0
 		_spot = Vector3.INF
 	_search(delta)
@@ -418,6 +455,7 @@ func _chase(delta: float) -> void:
 	if s.is_empty():
 		return
 	var d: float = s.d
+	_lost_pace = s.vel.length()
 	if d > 130.0 and _tempted():
 		return
 	var gap := 1e9
@@ -515,6 +553,8 @@ func _next_spot() -> Vector3:
 	var from := awareness.last_seen_pos
 	if h == Vector3.ZERO:                              # heard, not seen: circle the place
 		return _in_sea(from + Vector3.FORWARD.rotated(Vector3.UP, _leg * 1.9) * (30.0 + 70.0 * _leg))
+	if _leg == 0:                                      # dead reckoning first: a quarry who holds her course is found
+		return _in_sea(_reckoned() + h * 60.0)
 	var swing: float = [0.0, 0.0, 0.6, -0.6, 1.2, -1.2, 2.2, -2.2][mini(_leg, 7)]
 	return _in_sea(from + h.rotated(Vector3.UP, swing) * (90.0 + 110.0 * _leg))
 
@@ -531,6 +571,7 @@ func _give_up() -> void:
 	quarry = null
 	alarm = false
 	_spent = 0
+	rockets = maxi(rockets, 2)
 	_go("home")
 
 func _sail_home(delta: float) -> void:
@@ -574,7 +615,7 @@ func _fire(side: String) -> void:
 	var s := _sight_of(quarry)
 	if s.is_empty():
 		return
-	var guess: float = s.d * (0.015 if s.lit else 0.03)        # judging range at night is hard
+	var guess: float = s.d * (0.03 if s.lit else 0.05)        # judging range at night is hard
 	for g in ship.guns:
 		if ShipGuns.side(g) != side:
 			continue
