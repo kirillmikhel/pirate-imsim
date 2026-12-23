@@ -18,6 +18,7 @@ static func instance() -> Hud:
 	return t.get_first_node_in_group("hud") as Hud
 
 var quality: Quality
+var _no_mouse := 0.0
 var _held_mouse := false             ## the game had the mouse last frame
 
 func _init() -> void:
@@ -28,6 +29,7 @@ func _ready() -> void:
 	add_to_group("hud")
 	quality = Quality.new()
 	add_child(quality)
+	add_child.call_deferred(load("res://ui/stats.gd").new())
 	vignette = ColorRect.new()
 	vignette.material = ShaderMaterial.new()
 	vignette.material.shader = load("res://ui/vignette.gdshader")
@@ -88,6 +90,9 @@ func _watch_mouse() -> void:
 	if _held_mouse and not held and not Game.ui_open and OS.has_feature("web"):
 		parts.menu.open_pause()
 	_held_mouse = held
+	_no_mouse = 0.0 if held or Game.ui_open else _no_mouse + get_process_delta_time()
+	if _no_mouse > 1.0 and OS.has_feature("web"):
+		Game.hint.emit("Click the picture to look around with the mouse.")
 
 func _unhandled_input(e: InputEvent) -> void:
 	if parts.menu.is_open() or parts.ledger.is_open():

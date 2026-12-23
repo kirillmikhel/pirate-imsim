@@ -51,11 +51,18 @@ func start(c: Captain) -> void:
 	make_current()
 
 # --- mouse ---------------------------------------------------------------------
+var _mouse_since := 0
+
 func has_mouse() -> bool:
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Probe.active
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_mouse_since = Time.get_ticks_msec()
+		return Probe.active
+	return true
 
 func _input(event: InputEvent) -> void:
-	if not event is InputEventMouseMotion or Game.ui_open or not has_mouse():
+	if not event is InputEventMouseMotion or not has_mouse() or Game.ui_open:
+		return
+	if not Probe.active and Time.get_ticks_msec() - _mouse_since < 120:   # browsers may report the jump to the middle as a move
 		return
 	var s: float = SENS * Game.settings.mouse * (fov / 66.0)
 	yaw = wrapf(yaw - event.screen_relative.x * s, -PI, PI)

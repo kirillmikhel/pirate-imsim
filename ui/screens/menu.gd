@@ -10,6 +10,7 @@ var _title_cam: Camera3D
 var _cam_before: Camera3D
 var _angle := 0.0
 var _thawed: Array = []         ## nodes that keep moving behind the title
+var _paused_at := 0
 const SAVE := "user://settings.cfg"
 
 const KEYS := [
@@ -34,6 +35,7 @@ func open_title() -> void:
 func open_pause() -> void:
 	get_tree().paused = true
 	_from = ""
+	_paused_at = Time.get_ticks_msec()
 	Sfx.play_ui("ui_page", 0.7)
 	_show("pause")
 
@@ -253,7 +255,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause") or (e.is_action_pressed("help") and _page == "controls"):
 		if _page in ["settings", "controls"]:
 			_back()
-		elif _page == "pause":
+		elif _page == "pause" and Time.get_ticks_msec() - _paused_at > 400:   # the Esc that freed the mouse may arrive late
 			close()
 	get_viewport().set_input_as_handled()
 
