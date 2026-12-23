@@ -4,6 +4,7 @@ const CELL := 0.4
 var astar := AStar3D.new()
 var _ids := {}                 ## Vector3i(ix, floor_index, iz) -> id
 var _layout: ShipLayout
+var _stairs: Array = []        ## [bottom id, top id, half width]
 var _door_cells := {}          ## portal name -> [ids]
 
 func _init(l: ShipLayout, extra_solids: Array = []) -> void:
@@ -35,6 +36,7 @@ func _init(l: ShipLayout, extra_solids: Array = []) -> void:
 		astar.add_point(a, s.bottom - out * 0.1)
 		astar.add_point(b, s.top + out * 0.15)
 		astar.connect_points(a, b)
+		_stairs.append([a, b, s.width * 0.5 + 0.1])
 		_link(a, s.bottom - out * 0.5)
 		_link(b, s.top + out * 0.6)
 
@@ -76,11 +78,28 @@ func _free(p: Vector3, f: Dictionary, solids: Array) -> bool:
 
 ## Path in ship-local space. Empty if unreachable.
 func path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	for st in _stairs:                 # half way up a stair the only ways on are its two ends
+		var low := astar.get_point_position(st[0])
+		var high := astar.get_point_position(st[1])
+		var on := Geometry3D.get_closest_point_to_segment(from, low, high)
+		if absf(on.y - from.y) < 0.5 and Vector2(on.x - from.x, on.z - from.z).length() < st[2] and from.y > low.y + 0.35 and from.y < high.y - 0.35:
+			var goal := nearest(to)
+			var down := astar.get_point_path(st[0], goal, true)
+			var up := astar.get_point_path(st[1], goal, true)
+			return down if _length(from, down) < _length(from, up) else up
 	var a := nearest(from)
 	var b := nearest(to)
 	if a < 0 or b < 0:
 		return PackedVector3Array()
 	return astar.get_point_path(a, b, true)
+
+static func _length(from: Vector3, way: PackedVector3Array) -> float:
+	if way.is_empty():
+		return INF
+	var sum := from.distance_to(way[0])
+	for i in way.size() - 1:
+		sum += way[i].distance_to(way[i + 1])
+	return sum
 
 ## Nearest walkable point on the same deck.
 func nearest(p: Vector3) -> int:

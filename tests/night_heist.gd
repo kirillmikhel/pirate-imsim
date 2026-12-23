@@ -315,11 +315,12 @@ func _home() -> void:
 	if boat.towed_by:                                         # into the boat from the water, and out again
 		c.place(boat.to_global(Vector3(2.4, -1.0, 0.3)))
 		await p.wait(0.6)
-		for i in 6:
-			p.hold('forward'); await p.wait(0.6); p.release('forward')
-			await Drive.turn_to(p, boat.global_position - c.global_position)
-			await p.press("jump"); await p.wait(0.5)
-			if c.ship == boat: break
+		for n in boat.get_children():
+			if n.has_method("interact_prompt") and n.interact_prompt(c) == "Climb into the boat": await use(n)
+		p.hold("forward")
+		await p.until(func() -> bool: return c.ship == boat and not c.climbing, 6.0)
+		p.release("forward")
+		await p.wait(1.0)
 		p.check(c.ship == boat, "a swimmer can haul himself into the boat (focus '%s')" % c.focus_text)
 		if c.ship: c.go_aboard(null)
 	c.place(sloop.to_global(Vector3(-9.0, -1.3, 3.0)))        # open water, shortened

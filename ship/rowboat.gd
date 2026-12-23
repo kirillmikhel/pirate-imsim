@@ -31,6 +31,7 @@ func _ready() -> void:
 	var lamp := Lamp.make(self, layout.marks.lamp_bow, 6.0, false)
 	lamp.lamp_name = "boat lantern"
 	add_child(Painter.new())
+	add_child(Side.new())
 
 func ignores(o: Ship) -> bool:
 	return o == towed_by or o == moored_to
@@ -147,6 +148,23 @@ func _follow(at: Vector3, vel: Vector3, turn: float, delta: float, grip: float) 
 	yaw_rate = lerpf(yaw_rate, turn * 1.2, 1.0 - exp(-delta * 3.0))
 	_yaw = wrapf(_yaw + yaw_rate * delta, -PI, PI)
 
+
+## The side of the boat, for whoever is in the water: haul yourself in over the nearer rail.
+class Side extends Node3D:
+	var boat: Rowboat
+	func _ready() -> void:
+		boat = get_parent()
+		position = Vector3(0, 0.3, 0.4)
+		add_to_group("interactable")
+	func interact_range() -> float:
+		return 2.2
+	func interact_at(who: Person) -> Vector3:
+		return boat.to_global(Vector3(signf(boat.to_local(who.global_position).x) * 0.7, 0.4, 0.4))
+	func interact_prompt(who: Person) -> String:
+		return "Climb into the boat" if who.swimming and not boat.gone else ""
+	func interact(who: Person) -> void:
+		var side := signf(boat.to_local(who.global_position).x)
+		who.climb(boat, [Vector3(side * 1.25, -0.9, 0.4), Vector3(side * 1.0, 0.55, 0.4), Vector3(side * 0.3, 0.1, 0.4)])
 
 ## The rope at the boat's bow: tie up, or let go. Usable from the boat and from the ship she is tied to.
 class Painter extends Node3D:
