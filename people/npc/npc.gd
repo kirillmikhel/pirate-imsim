@@ -20,6 +20,8 @@ const ROLES := {
 const WALK := 1.35
 const BRISK := 2.1
 const RUN := 3.6
+const CRY_AGAIN := 14.0
+const KEEPS_AT_IT := 5.0                   ## seconds before a foe out of sight counts as lost, longer for a head in the water
 
 var role := "guard"
 var title := "Guard"
@@ -65,6 +67,7 @@ var searcher := Searcher.new(self)
 var _path := PackedVector3Array()
 var _think := 0.0
 var _speak_at := -9.0
+var _cried_at := -99.0                     ## last alarm shout of this person
 var _step_at := -9.0                       ## when the ladder last moved
 var _rest := 0
 var _order := {}
@@ -179,8 +182,11 @@ func _on_step(level: int, before: int) -> void:
 				alarm_known = true
 				weapon_out = weapon != "none"
 				awareness.floor_level = Awareness.CURIOUS
+				if Sea.time - _cried_at < CRY_AGAIN:
+					return                                 # everybody has heard that already
+				_cried_at = Sea.time
 				speak("hostile_false" if perception.judged.get("fits", false) else ("hostile" if before < 3 and not heard_bell else "hostile_again"), "shout", "alarm")
-	elif before == Awareness.HOSTILE and foe:
+	elif before == Awareness.HOSTILE and foe and Sea.time - _cried_at > CRY_AGAIN * 0.5:
 		speak("lost", "shout", "alarm")
 	if level == Awareness.CALM:
 		weapon_out = false
@@ -416,7 +422,7 @@ func _decide() -> String:
 	if awareness.level == Awareness.HOSTILE and foe == null and awareness.since_clue > 1.0:
 		awareness.meter = 2.2 - 0.1
 	if foe and awareness.level == Awareness.HOSTILE:
-		if not perception.saw(foe, 4.0):
+		if not perception.saw(foe, KEEPS_AT_IT * (2.0 if foe.swimming else 1.0)):
 			awareness.meter = 2.1                      # out of sight: back to searching
 			awareness.tick(0.0)
 			searcher.begin()
@@ -549,7 +555,8 @@ func _do_work(what: String, at: Vector3, e: Dictionary, delta: float) -> void:
 		if _near(at):
 			_pause += delta
 			_idle(delta)
-			if _pause > 4.5:
+			var stays: Array = e.get("pauses", [])
+			if _pause > (stays[_patrol % pts.size()] if stays.size() == pts.size() else 4.5):
 				_pause = 0.0
 				_patrol += 1
 		else:
@@ -625,7 +632,7 @@ func _idle(delta: float) -> void:
 			_base_look = Vector3(signf(position.x) if absf(position.x) > 1.0 else 0.0, 0, 0.35 * signf(position.z)).normalized()
 		elif _base_look == Vector3.ZERO:
 			_base_look = -basis.z
-		_look = _base_look.rotated(Vector3.UP, randf_range(-1.0, 1.0) * (1.0 if unsettled <= 0.0 else 1.8))
+		_look = _base_look.rotated(Vector3.UP, randf_range(-1.0, 1.0) * (0.45 if e.has("face") else 1.0) * (1.0 if unsettled <= 0.0 else 1.8))
 		if unsettled > 0.0 and awareness.level < 2 and randf() < 0.12:
 			speak("unsettled")
 		elif randf() < 0.025 and awareness.level == 0 and quiet_for(40.0):

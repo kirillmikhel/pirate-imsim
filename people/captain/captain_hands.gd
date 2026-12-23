@@ -68,12 +68,16 @@ func _best() -> Dictionary:
 		var beside := d < 1.0 and (flat.length() < 0.3 or c.facing().dot(flat.normalized()) > 0.35)
 		if angle > (1.2 if n is ClimbRoute else VIEW_ANGLE) and not beside:
 			continue
-		found.append([angle + d * 0.35 - (0.2 if body else 0.0), n, pt])
+		found.append([angle + d * (0.02 if angle < 0.15 and not body else 0.35) - (0.2 if body else 0.0), n, pt])
 	found.sort_custom(func(a, b): return a[0] < b[0])
 	for f in found:
 		var hit := c.ray(eye, f[2], 1 | 2)
 		if not hit.is_empty() and hit.position.distance_to(f[2]) > 0.45:
-			continue
+			if f[1] is Person or not c.on_floor:
+				continue
+			hit = c.ray(c.global_position + Vector3.UP * 1.5, f[2], 1 | 2)      # a crouching man still feels over the edge of a table
+			if not hit.is_empty() and hit.position.distance_to(f[2]) > 0.45:
+				continue
 		var a := _person_action(f[1]) if f[1] is Person else _thing_action(f[1])
 		if not a.is_empty():
 			return a

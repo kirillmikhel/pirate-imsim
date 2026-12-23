@@ -8,6 +8,10 @@ var missed_as := ""                ## what a watcher would say when it is gone (
 var gone := false
 var _view: Node3D
 
+func _init() -> void:
+	super()
+	reach = 2.1
+
 static func make(s: Ship, at: Vector3, item: String, text: String, prop_name := "", n := 1, fallback := Vector3(0.25, 0.08, 0.2)) -> Loose:
 	var l := Loose.new()
 	l.item_id = item
@@ -18,6 +22,10 @@ static func make(s: Ship, at: Vector3, item: String, text: String, prop_name := 
 	l.add_child(l._view)
 	l.on(s, at)
 	return l
+
+## Things lie on tables: an arm reaches across, and what counts is the space just above them.
+func interact_at(_who: Person) -> Vector3:
+	return global_position + Vector3.UP * 0.1
 
 func prompt_for(_who: Person) -> String:
 	return "" if gone else "Take " + label

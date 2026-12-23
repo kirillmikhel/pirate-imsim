@@ -99,8 +99,8 @@ static func prison() -> ShipLayout:
 		"gunport_water": Vector3(-5.2, 0, 2.6), "gunport_in": Vector3(-3.9, d2, 2.6),
 		"stern_water": Vector3(0, 0, 18.8), "stern_in": Vector3(0, d2, 16.0),
 		"stove": Vector3(3.2, d2, -2.6), "cook": Vector3(2.2, d2, -1.7), "rum_1": Vector3(3.9, d2, -4.4), "rum_2": Vector3(3.9, d2, -5.2),
-		"captain_bed": Vector3(3.0, d2, 14.6), "captain_desk": Vector3(-1.2, d2, 10.6), "keys": Vector3(-1.6, d2 + 0.85, 10.6),
-		"signal_book": Vector3(-0.8, d2 + 0.85, 10.6), "tool_locker": Vector3(3.6, d2, 7.0),
+		"captain_bed": Vector3(3.0, d2, 14.6), "captain_desk": Vector3(-1.2, d2, 10.6), "keys": Vector3(-1.75, d2 + 0.85, 10.82),
+		"signal_book": Vector3(-0.65, d2 + 0.85, 10.82), "tool_locker": Vector3(3.6, d2, 7.0),
 		"hammock_1": Vector3(-3.2, d2 + 1.1, -13.0), "hammock_2": Vector3(-1.9, d2 + 1.1, -13.6), "hammock_3": Vector3(1.9, d2 + 1.1, -13.6),
 		"hammock_4": Vector3(-3.6, d2 + 1.1, -10.6), "hammock_5": Vector3(-2.4, d2 + 1.1, -10.6), "hammock_6": Vector3(-3.6, d2 + 1.1, -7.8),
 		"hammock_7": Vector3(3.9, d2 + 1.1, -10.6), "hammock_8": Vector3(3.9, d2 + 1.1, -7.6),
@@ -118,6 +118,8 @@ static func prison() -> ShipLayout:
 		AABB(Vector3(2.4, d2, 13.8), Vector3(1.0, 0.7, 2.0)), AABB(Vector3(-0.35, q, 8.0), Vector3(0.7, 1.2, 0.35)),
 		# guns in the gun room, window seat, skylight, balustrade at the break of the quarterdeck
 		AABB(Vector3(-4.7, d2, -4.6), Vector3(1.75, 0.7, 0.8)), AABB(Vector3(2.95, d2, -1.2), Vector3(1.75, 0.7, 0.8)), AABB(Vector3(2.95, d2, 2.2), Vector3(1.75, 0.7, 0.8)),
+		# crates stacked against the sides of the gun room
+		AABB(Vector3(-4.6, d2, 3.9), Vector3(1.0, 1.15, 1.5)), AABB(Vector3(-4.6, d2, -3.3), Vector3(0.9, 1.15, 1.4)), AABB(Vector3(3.6, d2, 4.2), Vector3(1.0, 1.15, 1.4)),
 		AABB(Vector3(-3.3, d2, 17.2), Vector3(6.6, 0.55, 0.7)), AABB(Vector3(-1.75, q, 14.25), Vector3(1.1, 0.5, 0.9)), AABB(Vector3(-2.5, q, 5.95), Vector3(5.0, 0.95, 0.18))]
 	return l
 

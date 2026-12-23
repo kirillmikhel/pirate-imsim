@@ -204,7 +204,7 @@ func _walk(delta: float) -> void:
 	elif not on_floor and dir.length() > 0.5 and carrying == null and try_mantle(dir.normalized(), 0.95):
 		return
 	var target := dir * pace()
-	if sneaking and on_floor and target.length() > 0.1 and _edge_ahead(target.normalized()):
+	if (sneaking or ship is Rowboat) and on_floor and target.length() > 0.1 and _edge_ahead(target.normalized()):
 		target = Vector3.ZERO              # careful feet stop at an edge
 		_vel = Vector3.ZERO
 	var rate := 3.5 if not on_floor else (18.0 if target.length() < _vel.length() - 0.05 else 13.0)

@@ -1,6 +1,6 @@
 extends RefCounted
 ## The whole job in the real night, played with keys and mouse only. One run per way in:
-##   ROUTE=cable|ladder|gunport|stern  tools/play.sh tests/night_heist.gd      (HOUR=23 by default)
+##   ROUTE=cable|ladder|gunport|stern|disguise  tools/play.sh tests/night_heist.gd      (HOUR=23 by default)
 ## Only open water is shortened. Prints where a player would be stuck and who noticed what.
 var p
 var night: Night
@@ -37,6 +37,10 @@ func run(probe) -> void:
 	await p.wait(30.0)                                 # everybody to where the hour wants them
 	t0 = Sea.time
 	note("route " + route)
+	if route == "disguise":
+		await _disguise()
+		note("done: worst suspicion %d, lens in a wall %d frames" % [worst, inside])
+		return
 	if not await _leave_sloop() or not await _get_in():
 		return
 	if not await _reach_prisoner():
@@ -132,9 +136,107 @@ func climb(r: ClimbRoute, down := false) -> bool:
 func swim(to: Callable, close := 1.2, timeout := 40.0) -> bool:
 	return await Drive.walk_to(p, to, close, timeout)
 
+# --- walking in by the front ---------------------------------------------------------
+var _asked: Npc
+var _asked_at := 0.0
+
+## Think for a second, then press the number of the best honest-looking answer.
+func _talk() -> void:
+	if _asked == null or not _asked.parley.active():
+		_asked = null
+		for n: Npc in night.prison_kit.folk.values():
+			if n.parley.active() and n.parley.target == c: _asked = n; _asked_at = Sea.time
+		return
+	if Sea.time - _asked_at < 1.2: return
+	var ids: Array = _asked.parley.options.map(func(o): return o.id)
+	for want in ["signal_tonight", "bluff", "silent"]:
+		if ids.has(want):
+			note("%s asks; I answer %s" % [_asked.name, want])
+			var who := _asked
+			_asked = null
+			await p.press("tool_%d" % (ids.find(want) + 1))
+			if who.parley.active() and who.parley.target == c: note("the key did nothing")
+			return
+
+func _disguise() -> bool:
+	var t: Dictionary = night.things
+	var ho: Handover = t.handover
+	var v: Prisoner = night.prisoner
+	var boat: Rowboat = night.ships.rowboat
+	if not await walk(sloop, Vector3(-1.0, -1.1, 6.4)): return await stuck("to the sea chest")
+	if not await use(t.sloop_chest): return await stuck("no prompt for the chest")
+	p.hold("coat"); await p.wait(3.6); p.release("coat")
+	note("wearing %s, carrying %s" % [c.clothes, c.items.keys()])
+	if not await _leave_sloop(): return false
+	var talk := func() -> void:
+		if not is_instance_valid(p): return
+		_talk()
+	var timer := Timer.new(); timer.wait_time = 0.3; timer.timeout.connect(talk); night.add_child(timer); timer.start()
+	if not await climb(t.way_ladder): return false
+	await sneak(false)
+	note("on deck in a navy coat, in plain sight")
+	await p.shot("disguise_deck")
+	if not await walk(s, Vector3(0.0, 0.95, 4.6)): return await stuck("down to the cabin door")
+	if not t.cabin_door.open and not await use(t.cabin_door, "Open"): return await stuck("cabin door")
+	if not await walk(s, Vector3(-0.6, 0.95, 9.7)): return await stuck("to the desk")
+	if not await use(t.signal_book, "Read"): return await stuck("no prompt for the book")
+	if not c.knows.has("signal_tonight"): return await stuck("did not learn the word")
+	var o: Npc = ho.officer
+	for i in 6:
+		if not await walk(s, s.to_local(o.global_position) + Vector3(0, 0, -1.2), 1.4): return await stuck("to the officer")
+		if await use(ho, "Present", 2.0): break
+	await p.shot("disguise_officer")
+	if not ho.done: return await stuck("he does not take the order (%s)" % ho.doubt(c))
+	note("the officer agrees")
+	if not await p.until(func() -> bool: return t.cage_door.open, 90.0): return await stuck("nobody opens the cage")
+	note("the cage is opened for me")
+	if not await walk(s, Vector3(0.3, -1.8, 0.4)): return await stuck("down to the cage")
+	if not v.following and v.interact_prompt(c) == "Hush him": await use(v, "Hush")
+	if not v.following and not await use(v, "Follow"): return await stuck("he will not follow")
+	if not await walk(s, Vector3(3.4, 3.7, -1.0)): return await stuck("up to the ladder")
+	if not await p.until(func() -> bool: return v.global_position.distance_to(c.global_position) < 3.5, 40.0): return await stuck("he does not come up (%s, %s)" % [s.to_local(v.global_position), v.mode])
+	note("both at the ladder, alarm known to %d" % night.prison_kit.folk.values().filter(func(n): return n.alarm_known).size())
+	timer.stop()
+	p.check(night.prison_kit.folk.values().all(func(n): return n.can_act() or n.asleep), "disguise: nobody was touched")
+	return await _row_home()
+
+## Down the ladder into the boat, he after me, and over to the sloop with both hands on the oars.
+func _row_home() -> bool:
+	var v: Prisoner = night.prisoner
+	var boat: Rowboat = night.ships.rowboat
+	if not await climb(night.things.way_ladder, true): return false
+	if c.ship != boat:
+		for n in boat.get_children():
+			if n.has_method("interact_prompt") and n.interact_prompt(c) == "Climb into the boat": await use(n)
+		p.hold("forward")
+		await p.until(func() -> bool: return c.ship == boat and not c.climbing, 6.0)
+		p.release("forward")
+	if c.ship != boat: return await stuck("not in the boat")
+	if not await p.until(func() -> bool: return v.ship == boat and not v.climbing, 45.0): return await stuck("he does not get into the boat (%s %s)" % [s.to_local(v.global_position), v.mode])
+	note("both in the boat")
+	for n in boat.get_children():
+		if n.has_method("interact_prompt") and n.interact_prompt(c) == "Cast off": await use(n, "Cast off")
+	if not await use(boat.get_node("Station_helm")): return await stuck("cannot take the oars")
+	p.hold("back"); await p.wait(6.0); p.release("back")
+	note("rowing off, %.1f m from her side" % s.to_local(boat.global_position).x)
+	boat.global_position = sloop.to_global(Vector3(14.0, 0, 3.0)); boat.set_heading(sloop.global_basis * Vector3(-1, 0, 0))      # open water, shortened
+	boat.reset_physics_interpolation()
+	p.hold("forward")
+	await p.until(func() -> bool: return sloop.to_local(boat.global_position).x < 5.0, 30.0)
+	p.release("forward"); await p.wait(3.0)
+	await p.press("interact")
+	for i in 14:
+		await Drive.turn_to(p, sloop.global_position - c.global_position)
+		p.hold("forward"); await p.press("jump"); await p.wait(0.5); p.release("forward")
+		if c.ship == sloop: break
+	p.check(c.ship == sloop, "from the boat onto the sloop (%s)" % sloop.to_local(c.global_position))
+	var ok: bool = await p.until(func() -> bool: return v.ship == sloop and not v.climbing, 40.0)
+	p.check(ok, "%s: rowed home, both on the sloop after %.0f s" % [route, Sea.time - t0])
+	return ok
+
 # --- the job --------------------------------------------------------------------------
 func _leave_sloop() -> bool:
-	if route == "ladder":                          # by boat
+	if route in ["ladder", "disguise"]:                          # by boat
 		var boat: Rowboat = night.ships.rowboat
 		var rope: Node3D
 		for n in boat.get_children():
@@ -156,9 +258,11 @@ func _leave_sloop() -> bool:
 		if c.ship != boat:
 			note("missed the boat")
 			if not await swim(func() -> Vector3: return boat.global_position, 1.6): return await stuck("cannot reach the boat")
-			for i in 8:
-				await p.press("jump"); await p.wait(0.5)
-				if c.ship == boat: break
+			for n in boat.get_children():
+				if n.has_method("interact_prompt") and n.interact_prompt(c) == "Climb into the boat": await use(n)
+			p.hold("forward")
+			await p.until(func() -> bool: return c.ship == boat and not c.climbing, 6.0)
+			p.release("forward")
 		if c.ship != boat: return await stuck("cannot get into the boat")
 		note("in the boat")
 		await p.shot("heist_boat")
@@ -256,7 +360,7 @@ func _reach_prisoner() -> bool:
 	if not await walk(s, Vector3(1.9, -1.8, 0.4)): note("cannot step into the cage")
 	if v.interact_prompt(c) == "Hush him" and not await use(v, "Hush"): return await stuck("cannot hush him")
 	await p.shot("heist_prisoner")
-	if not await use(v, "Follow"): return await stuck("he will not follow")
+	if not v.following and not await use(v, "Follow"): return await stuck("he will not follow")
 	return true
 
 func _take(guard: Npc) -> bool:

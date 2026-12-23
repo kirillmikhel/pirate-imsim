@@ -37,6 +37,9 @@ func used_by(who: Person) -> void:
 	Kit.spend(who, "transfer_order")
 	Game.say(officer, officer.person_name, "In order, and the word is right. Take him, and good riddance. Bring up the prisoner!", "shout")
 	agreed.emit(who)
+	for p: Npc in prison.folk.values():       # the order is called through the ship: nobody stops these two now
+		p.acquaintances.append(Game.world.prisoner)
+		p.perception.accepted[who.get_instance_id()] = Sea.time + 600.0
 	_keeper = _with_keys()
 
 ## What gives the lie away, in the officer's words. "" when nothing does.
@@ -63,6 +66,10 @@ func _with_keys() -> Person:
 	return Kit.nearest(prison.ship, "navy", prison.ship.layout.marks.cage_door)
 
 func _physics_process(_d: float) -> void:
+	if done and Engine.get_physics_frames() % 30 == 0:
+		for p: Npc in prison.folk.values():
+			if p.alarm_known:                     # until something shows the lie
+				p.acquaintances.erase(Game.world.prisoner)
 	if not done or _keeper == null:
 		return
 	if not Kit.able(_keeper):

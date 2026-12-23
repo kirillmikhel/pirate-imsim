@@ -18,6 +18,7 @@ static func fit_out(s: Ship) -> PrisonShip:
 	p._doors()
 	p._stores()
 	p._ways_in()
+	p.add_child(LampWatch.new())
 	return p
 
 func _m(n: String) -> Vector3:
@@ -71,15 +72,27 @@ func _stores() -> void:
 	things.keys = Loose.make(ship, _m("keys"), "iron_keys", "the iron keys", "keys")
 	things.keys.missed_as = "the keys are gone from the desk"
 	things.signal_book = SignalBook.new().setup(ship, _m("signal_book"))
-	things.orders = Loose.make(ship, _m("keys") + Vector3(0.4, 0, -0.18), "transfer_order", "the prisoner's transfer orders", "transfer_order", 1, Vector3(0.2, 0.01, 0.28))
+	things.orders = Loose.make(ship, _m("keys") + Vector3(0.55, 0, -0.44), "transfer_order", "the prisoner's transfer orders", "transfer_order", 1, Vector3(0.2, 0.01, 0.28))
 	things.coat_1 = Loose.make(ship, Vector3(-4.0, _m("cable_in").y + 1.0, -6.4), "navy_coat", "a navy coat", "navy_coat", 1, Vector3(0.45, 0.8, 0.12))
 	things.coat_2 = Loose.make(ship, Vector3(3.2, _m("cable_in").y + 1.0, -6.4), "navy_coat", "a navy coat", "navy_coat", 1, Vector3(0.45, 0.8, 0.12))
+	# washing hung out over the side, within reach of a boat at the ladder
+	things.coat_ladder = Loose.make(ship, Vector3(5.0, 1.5, 0.3), "navy_coat", "a navy coat off the washing line", "navy_coat", 1, Vector3(0.45, 0.8, 0.12))
+	things.lamp_line = LampLine.new().on(ship, Vector3(-1.5, 0.7, 18.3))
+	for at in [Vector3(-4.1, 0.95, 4.27), Vector3(-4.1, 0.95, 5.02), Vector3(-4.15, 0.95, -2.95), Vector3(-4.15, 0.95, -2.25), Vector3(4.1, 0.95, 4.55), Vector3(4.1, 0.95, 5.25)]:
+		_crates(at)
 	things.tool_locker = Locker.make(ship, _m("tool_locker"), "the tool locker", {"navy_coat": 1, "planks": 2, "powder": 1})
 
 func _decor(mark: String, prop_name: String) -> void:
 	var v := Kit.prop(prop_name)
 	v.position = _m(mark)
 	ship.add_child(v)
+
+func _crates(at: Vector3) -> void:
+	for i in 2:
+		var v := Kit.prop("crate")
+		v.position = at + Vector3(0, 0.57 * i, 0)
+		v.rotation.y = 0.12 * i
+		ship.add_child(v)
 
 func _ways_in() -> void:
 	things.way_ladder = ClimbRoute.make(ship, [_m("ladder_side") + Vector3(0.4, -0.7, 0), _m("ladder_side") + Vector3(0.4, 4.0, 0), _m("ladder_top")], "Climb the side ladder")
@@ -90,7 +103,7 @@ func _ways_in() -> void:
 	var hiding := Kit.cls("HidingPlace")
 	if hiding:
 		for h in [["hide_boats", _m("boats"), "Hide under the boat cover"], ["hide_coil", _m("cable_coil") + Vector3(-1.6, 0, 0), "Hide behind the cable"],
-				["hide_powder", Vector3(3.4, -1.8, 13.6), "Hide behind the kegs"], ["hide_cabin", Vector3(-3.6, 0.95, 8.0), "Hide behind the captain's coats"]]:
+				["hide_crates", Vector3(-3.9, 0.95, 3.55), "Hide among the crates"], ["hide_powder", Vector3(3.4, -1.8, 13.6), "Hide behind the kegs"], ["hide_cabin", Vector3(-3.6, 0.95, 8.0), "Hide behind the captain's coats"]]:
 			things[h[0]] = hiding.call("make", ship, h[1], h[2])
 
 # --- the people ----------------------------------------------------------------
@@ -103,15 +116,16 @@ func man() -> void:
 	var end := 14.0
 	_hand("Captain Pike", "captain", "captain_desk", [on.call(0.0, 4.6, Vector3(-1.2, 0.95, 11.4), "work"),
 		on.call(4.6, ALL_HANDS + 0.2, "captain_bed", "sleep"), on.call(ALL_HANDS + 0.2, end, "officer", "stand")])
-	_hand("Lieutenant Harrow", "officer", "officer", [on.call(0.0, ALL_HANDS, "officer", "patrol", ["officer", "signal_lamps", Vector3(-2.6, 4.9, 14.0)]),
+	_hand("Lieutenant Harrow", "officer", "officer", [on.call(0.0, ALL_HANDS, "officer", "patrol", ["officer", "signal_lamps", Vector3(-2.6, 4.9, 14.0)]).merged({"to": SMALL_HOURS}, true),
+		on.call(SMALL_HOURS, ALL_HANDS, Vector3(-1.4, 4.9, 8.2), "sit").merged({"face": Vector3(0, 0, -1)}),        # tired: he watches the deck, not the water
 		on.call(ALL_HANDS, end, "helm", "man", [], "helm")])
 	_hand("Marine Colley", "guard", "cell_guard", [on.call(0.0, SMALL_HOURS, "cell_guard", "patrol", ["cell_guard", Vector3(-1.2, -1.8, 5.0), Vector3(-0.4, -1.8, 0.2)]),
 		on.call(SMALL_HOURS, ALL_HANDS, Vector3(0.3, -1.8, 1.6), "sit"), on.call(ALL_HANDS, end, "cell_guard", "stand")])
-	_hand("Cook Barrow", "cook", "cook", [on.call(0.0, 7.5, "cook", "cook"), on.call(7.5, ALL_HANDS, "hammock_8", "sleep"), on.call(ALL_HANDS, end, "winch", "work")])
-	_hand("Marine Tull", "marine", Vector3(1.6, 0.95, 3.6), [on.call(0.0, SMALL_HOURS, Vector3(1.6, 0.95, 3.6), "patrol", [Vector3(1.6, 0.95, 3.6), Vector3(-1.2, 0.95, -4.4), Vector3(3.0, 0.95, 0.4)]),
+	_hand("Cook Barrow", "cook", "cook", [on.call(0.0, 7.5, "cook", "patrol", ["cook", Vector3(1.4, 0.95, -12.4)]).merged({"pauses": [34.0, 12.0], "face": Vector3(0.74, 0, -0.67)}), on.call(7.5, ALL_HANDS, "hammock_8", "sleep"), on.call(ALL_HANDS, end, "winch", "work")])
+	_hand("Marine Tull", "marine", Vector3(1.6, 0.95, 3.6), [on.call(0.0, SMALL_HOURS, Vector3(1.6, 0.95, 3.6), "patrol", [Vector3(1.6, 0.95, 3.6), Vector3(0.6, 0.95, -11.6)]).merged({"pauses": [12.0, 14.0]}),
 		on.call(SMALL_HOURS, ALL_HANDS, Vector3(1.6, 0.95, -1.6), "sit"), on.call(ALL_HANDS, end, "guard_main_p", "stand")])
 	var rounds := {"guard_fore": ["guard_fore", Vector3(-2.2, 3.7, -9.0), Vector3(2.2, 3.7, -8.6)],
-		"guard_main_p": ["guard_main_p", Vector3(-3.4, 3.7, 3.0)], "guard_main_s": ["guard_main_s", Vector3(3.6, 3.7, -4.6)]}
+		"guard_main_p": ["guard_main_p", Vector3(-3.4, 3.7, 3.0)], "guard_main_s": ["guard_main_s", Vector3(2.4, 3.7, -9.4)]}
 	var haul := {"guard_fore": "winch", "guard_main_p": Vector3(0.6, 3.7, -13.2), "guard_main_s": Vector3(-0.8, 3.7, -13.2)}
 	var by_stove := {"guard_fore": Vector3(2.0, 0.95, -3.4), "guard_main_p": "", "guard_main_s": Vector3(2.2, 0.95, -1.0)}
 	var first := ["Sailor Finch", "Sailor Rudd", "Sailor Moss"]
@@ -120,6 +134,8 @@ func man() -> void:
 	for post: String in rounds:
 		# first watch: on deck until midnight, then below. For a few minutes both watches are on deck.
 		_hand(first[i], "guard", post, [on.call(0.0, 6.12, post, "patrol", rounds[post]), on.call(6.12, ALL_HANDS, "hammock_%d" % (i + 1), "sleep"), on.call(ALL_HANDS, end, haul[post], "work")])
+		if post == "guard_main_s":                 # walks forward past the ladder: about half a minute with his back to it
+			folk[first[i]].routine[0].pauses = [9.0, 14.0]
 		var r := [on.call(0.0, 5.85, "hammock_%d" % (i + 4), "sleep"), on.call(5.85, 6.12, Vector3(1.4 - i * 1.2, 3.7, 1.2), "stand")]
 		if by_stove[post] is String:
 			r.append(on.call(6.12, ALL_HANDS, post, "patrol", rounds[post]))
