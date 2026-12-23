@@ -12,12 +12,11 @@ static func cls(n: String) -> Script:
 
 ## A ready-made prop from the art module, or a plain box of the given size.
 static func prop(n: String, size := Vector3(0.5, 0.5, 0.5), color := Color(0.32, 0.22, 0.14)) -> Node3D:
-	var props := cls("Props")
-	if props:
-		var made: Node3D = props.call("make", n)
-		if made:
-			return made
-	return box(size, color)
+	if n in Props.NAMES:
+		return Props.make(n)
+	var root := Node3D.new()
+	root.add_child(box(size, color))
+	return root
 
 ## A box standing on its origin.
 static func box(size: Vector3, color: Color) -> MeshInstance3D:
@@ -26,9 +25,8 @@ static func box(size: Vector3, color: Color) -> MeshInstance3D:
 	b.size = size
 	m.mesh = b
 	m.material_override = paint(color)
-	var holder := m
-	holder.position.y = size.y * 0.5
-	return holder
+	m.position.y = size.y * 0.5
+	return m
 
 static var _paints := {}
 static func paint(color: Color) -> StandardMaterial3D:

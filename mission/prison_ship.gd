@@ -60,13 +60,13 @@ func _stores() -> void:
 	things.cage_planks = LoosePlanks.make(ship, Vector3(4.1, _m("cell_cage_min").y + 0.5, 1.6), 1.0)
 	things.cable_winch = AnchorCable.make(ship, _m("winch") + Vector3(0, 0.6, -0.9))
 	things.cable_bow = AnchorCable.make(ship, _m("cable_in") + Vector3(0, 0.8, -0.6))
-	_decor("winch", "winch", Vector3(1.6, 0.8, 0.7))
-	_decor("pump", "pump", Vector3(0.4, 1.0, 0.4))
-	_decor("cable_coil", "coil", Vector3(1.4, 0.5, 1.4))
-	_decor("captain_bed", "bed", Vector3(1.0, 0.7, 2.0))
-	_decor("captain_desk", "desk", Vector3(1.6, 0.8, 0.8))
+	_decor("winch", "winch")
+	_decor("pump", "pump")
+	_decor("cable_coil", "coil")
+	_decor("captain_bed", "bed")
+	_decor("captain_desk", "desk")
 	for i in range(1, 9):
-		_decor("hammock_%d" % i, "hammock", Vector3(0.7, 0.12, 1.9))
+		_decor("hammock_%d" % i, "hammock")
 	# what is worth stealing
 	things.keys = Loose.make(ship, _m("keys"), "iron_keys", "the iron keys", "keys")
 	things.keys.missed_as = "the keys are gone from the desk"
@@ -76,9 +76,9 @@ func _stores() -> void:
 	things.coat_2 = Loose.make(ship, Vector3(3.2, _m("cable_in").y + 1.0, -6.4), "navy_coat", "a navy coat", "navy_coat", 1, Vector3(0.45, 0.8, 0.12))
 	things.tool_locker = Locker.make(ship, _m("tool_locker"), "the tool locker", {"navy_coat": 1, "planks": 2, "powder": 1})
 
-func _decor(mark: String, prop_name: String, size: Vector3) -> void:
-	var v := Kit.prop(prop_name, size, Color(0.27, 0.2, 0.14))
-	v.position += _m(mark)
+func _decor(mark: String, prop_name: String) -> void:
+	var v := Kit.prop(prop_name)
+	v.position = _m(mark)
 	ship.add_child(v)
 
 func _ways_in() -> void:
@@ -86,11 +86,6 @@ func _ways_in() -> void:
 	things.way_cable = ClimbRoute.make(ship, [_m("cable_water") + Vector3(0, -0.6, 0), _m("cable_hole"), _m("cable_in")], "Climb the anchor cable")
 	things.way_gunport = ClimbRoute.make(ship, [_m("gunport_water") + Vector3(0, -0.6, 0), _m("gunport_in")], "Climb in at the gunport", true)
 	things.way_stern = ClimbRoute.make(ship, [_m("stern_water") + Vector3(0, -0.6, 0.2), _m("stern_water") + Vector3(0, 2.1, 0.2), _m("stern_in")], "Climb to the stern windows", true)
-	if ship.layout.marks.has("ladder_side"):
-		var v := Kit.prop("ladder", Vector3(0.5, 3.8, 0.1))
-		v.position += _m("ladder_side") + Vector3(0.12, 0.0, 0)
-		v.rotation.y = PI * 0.5
-		ship.add_child(v)
 
 	var hiding := Kit.cls("HidingPlace")
 	if hiding:

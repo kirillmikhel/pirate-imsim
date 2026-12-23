@@ -12,11 +12,21 @@ static func make(s: Ship, at: Vector3, side: float, seconds := 7.0) -> LoosePlan
 	p._side = side
 	p.hold = seconds
 	p.interact_noise = "thud"
-	p._view = Kit.prop("planks", Vector3(0.08, 1.0, 1.1), Color(0.28, 0.2, 0.13))
+	p._view = _boards(side)
 	p.add_child(p._view)
 	p.add_to_group("reactive")
 	p.on(s, at)
 	return p
+
+## Four sprung strakes, paler where the damp has got behind them.
+static func _boards(side: float) -> Node3D:
+	var root := Node3D.new()
+	for i in 4:
+		var b := Kit.box(Vector3(0.05, 0.2, 1.15 - 0.09 * (i % 2)), [Color(0.33, 0.27, 0.19), Color(0.27, 0.21, 0.14)][i % 2])
+		b.position = Vector3(side * 0.12 - side * 0.03 * (i % 3), -0.35 + i * 0.22, 0.04 * (i % 3))
+		b.rotation = Vector3(0.05 * (i % 3 - 1), 0.03 * (i % 2), 0)
+		root.add_child(b)
+	return root
 
 func prompt_for(who: Person) -> String:
 	hold = 3.0 if who.get("crew_id") == "carpenter" else 7.0

@@ -44,11 +44,7 @@ func _ship(id: String, layout_id: String, ship_name: String, side: String, at: V
 	s.global_position = at
 	s.set_heading(heading.normalized())
 	ships[id] = s
-	var model := Kit.cls("ShipModel")
-	if model:
-		var m: Node = model.call("create", s)
-		if m and m.get_parent() == null:
-			s.add_child(m)
+	ShipModel.create(s)
 	return s
 
 func _build_ships() -> void:

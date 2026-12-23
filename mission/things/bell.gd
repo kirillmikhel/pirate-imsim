@@ -4,6 +4,7 @@ signal rung(by: Node)
 var has_rope := true
 var _rope: Node3D
 var _view: Node3D
+var _cup: Node3D
 var _swing := 0.0
 var _again := 0.0
 
@@ -12,9 +13,8 @@ static func make(s: Ship, at: Vector3) -> Bell:
 	b.reach = 1.8
 	b._view = Kit.prop("bell", Vector3(0.35, 1.7, 0.35), Color(0.55, 0.42, 0.18))
 	b.add_child(b._view)
-	b._rope = Kit.box(Vector3(0.04, 0.55, 0.04), Color(0.7, 0.62, 0.45))
-	b._rope.position = Vector3(0.0, 1.0, -0.2)
-	b.add_child(b._rope)
+	b._rope = b._view.get_node("Rope")
+	b._cup = b._view.get_node("Bell")
 	b.add_to_group("reactive")
 	b.add_to_group("visible_thing")
 	b.on(s, at)
@@ -35,8 +35,7 @@ func used_by(who: Person) -> void:
 
 func cut(_who: Person) -> void:
 	has_rope = false
-	_rope.scale.y = 0.35
-	_rope.position.y += 0.18
+	_rope.scale.y = 0.25
 	Sim.make_noise(global_position, "sneak", _who)
 
 func ring(who: Node) -> bool:
@@ -62,4 +61,4 @@ func _physics_process(delta: float) -> void:
 	_again = maxf(0.0, _again - delta)
 	if _swing > 0.01:
 		_swing = maxf(0.0, _swing - delta * 0.35)
-		_view.rotation.z = sin(Sea.time * 9.0) * 0.12 * _swing
+		_cup.rotation.x = sin(Sea.time * 9.0) * 0.5 * _swing

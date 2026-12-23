@@ -59,17 +59,14 @@ func _ready() -> void:
 	_leaf = Node3D.new()
 	add_child(_leaf)
 	if kind == Kind.HATCH:
-		_leaf.position = Vector3(size.x * 0.5, 0, 0)
-		_leaf.add_child(_hatch_mesh())
+		_leaf.position = Vector3(-size.x * 0.5, 0.0, 0)
+		_leaf.add_child(Props.hatch_cover(Vector2(size.x, size.z)))
 	else:
 		_leaf.position = Vector3(-size.x * 0.5, 0, 0)
-		var n: String = "cage_door" if kind == Kind.CAGE else ("iron_door" if iron else "door")
-		var props := Kit.cls("Props")
-		var m: Node3D = props.call("make", n) if props else null
-		if m == null:
-			m = Kit.box(size, Color(0.2, 0.21, 0.23) if iron or kind == Kind.CAGE else Color(0.36, 0.25, 0.16))
-			m.position.x = size.x * 0.5
-		_leaf.add_child(m)
+		if kind == Kind.CAGE:
+			_leaf.add_child(Props.cage_door(size.x, size.y))
+		else:
+			_leaf.add_child(Props.iron_door(size.x, size.y) if iron else Props.door(size.x, size.y))
 	if kind != Kind.HATCH:
 		var astar := ship.nav.astar
 		for id in astar.get_point_ids():
@@ -84,19 +81,6 @@ func _weigh() -> void:
 	for id in _cells:
 		if ship.nav.astar.has_point(id):
 			ship.nav.astar.set_point_weight_scale(id, 60.0 if locked else 1.0)
-
-func _hatch_mesh() -> Node3D:
-	var root := Node3D.new()
-	for i in 4:
-		var w := size.x / 4.0
-		var m := Kit.box(Vector3(w - 0.02, 0.05, size.z), Color(0.34, 0.24, 0.15) if i % 2 else Color(0.3, 0.21, 0.13))
-		m.position = Vector3(-w * (i + 0.5), -0.02, 0)
-		root.add_child(m)
-	for z in [-0.35, 0.35]:
-		var m := Kit.box(Vector3(size.x, 0.04, 0.09), Color(0.2, 0.15, 0.1))
-		m.position = Vector3(-size.x * 0.5, 0.025, size.z * z)
-		root.add_child(m)
-	return root
 
 ## Middle of the opening in world space.
 func middle() -> Vector3:
@@ -176,7 +160,7 @@ func _apply(animate: bool) -> void:
 		ship.set_portal(portal, open)
 	var target := Vector3.ZERO
 	if open:
-		target = Vector3(0, 0, -1.75) if kind == Kind.HATCH else Vector3(0, 1.75, 0)
+		target = Vector3(0, 0, 1.85) if kind == Kind.HATCH else Vector3(0, 1.75, 0)
 		if broken:
 			target.z += 0.12
 	if animate:

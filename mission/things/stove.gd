@@ -1,12 +1,13 @@
 class_name Stove extends Thing
 ## The galley stove. Warm, so the watch drifts to it, and full of embers.
 var lit := true
-var reach_of_light := 5.0
 var _cool := 0.0
 
 static func make(s: Ship, at: Vector3) -> Stove:
 	var v := Stove.new()
-	v.add_child(Kit.prop("stove", Vector3(1.0, 1.0, 1.0), Color(0.14, 0.14, 0.15)))
+	var view := Kit.prop("stove")
+	Props.set_glow(view, true)
+	v.add_child(view)
 	v.add_to_group("reactive")
 	v.hold = 1.0
 	v.reach = 1.9

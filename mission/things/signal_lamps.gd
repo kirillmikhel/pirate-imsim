@@ -4,10 +4,12 @@ signal sent(what: String, by: Person, right: bool)
 var broken := false
 var last_well := -99.0               ## Sea.time of the last proper "all is well"
 var _glow: OmniLight3D
+var _view: Node3D
 
 static func make(s: Ship, at: Vector3) -> SignalLamps:
 	var l := SignalLamps.new()
-	l.add_child(Kit.prop("signal_lamp", Vector3(0.5, 1.2, 0.4), Color(0.25, 0.24, 0.22)))
+	l._view = Kit.prop("signal_lamp")
+	l.add_child(l._view)
 	l._glow = OmniLight3D.new()
 	l._glow.position.y = 1.4
 	l._glow.light_color = Color(1.0, 0.85, 0.5)
@@ -47,10 +49,13 @@ func receive_stim(what: String, amount: float, _from: Vector3, _source: Node) ->
 
 func _blink(n: int) -> void:
 	_glow.visible = true
+	Props.set_glow(_view, true)
 	var t := create_tween()
 	for i in n:
 		t.tween_property(_glow, "light_energy", 3.0, 0.12)
 		t.tween_interval(0.25)
 		t.tween_property(_glow, "light_energy", 0.0, 0.12)
 		t.tween_interval(0.2)
-	t.tween_callback(func(): _glow.visible = false)
+	t.tween_callback(func():
+		_glow.visible = false
+		Props.set_glow(_view, false))
