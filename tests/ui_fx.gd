@@ -7,7 +7,16 @@ func run(p) -> void:
 	var s := Game.player_ship
 	for l in n.get_children():
 		if l is DirectionalLight3D: l.light_energy = 0.25
-	Game.ui_open = true
+	if n.find_children("*", "WorldEnvironment", true, false).is_empty():
+		var e := WorldEnvironment.new()
+		e.environment = Environment.new()
+		e.environment.background_mode = Environment.BG_COLOR
+		e.environment.background_color = Color(0.03, 0.05, 0.08)
+		e.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.environment.ambient_light_color = Color(0.3, 0.38, 0.5)
+		e.environment.ambient_light_energy = 0.5
+		n.add_child(e)
+	Hud.instance().visible = false
 	await p.wait(0.5)
 	var o := s.global_position + Vector3(0, 4, 0)
 	p.camera(o + Vector3(0, 3, 26), o + Vector3(0, 1, 0), 55.0)
@@ -15,9 +24,11 @@ func run(p) -> void:
 	Game.fx.emit("explosion", o + Vector3(-9, 0, 0), 1.0)
 	Game.fx.emit("cannon", o + Vector3(1, 0, 0), 1.0)
 	Game.fx.emit("splash", o + Vector3(10, -4, 0), 1.6)
-	await p.wait(0.25)
+	Engine.time_scale = 0.2
+	await p.wait(0.1)
 	await p.shot("ui_fx_1")
-	await p.wait(1.0)
+	Engine.time_scale = 1.0
+	await p.wait(0.9)
 	await p.shot("ui_fx_2")
 	await p.wait(4.0)
 	var r := Reactive.new()
@@ -32,8 +43,10 @@ func run(p) -> void:
 	Game.fx.emit("blood", o + Vector3(0.5, 0, 16), 1.0)
 	Game.fx.emit("splinters", o + Vector3(2, 0, 16), 1.0)
 	Game.fx.emit("muzzle", o + Vector3(3.5, 0, 16), 1.0)
-	await p.wait(0.15)
+	Engine.time_scale = 0.2
+	await p.wait(0.05)
 	await p.shot("ui_fx_3")
+	Engine.time_scale = 1.0
 	p.check(n.find_children("*", "CPUParticles3D", true, false).size() > 3, "particles alive")
 	s.anchor_down = false
 	s.speed = 7.0
@@ -45,4 +58,4 @@ func run(p) -> void:
 	p.camera(s.global_position + f * 20 + s.global_basis.x * 9 + Vector3(0, 4, 0), s.global_position + f * 6, 50.0)
 	await p.shot("ui_fx_4")
 	p.camera_off()
-	Game.ui_open = false
+	Hud.instance().visible = true

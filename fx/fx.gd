@@ -86,10 +86,11 @@ func burst(pos: Vector3, o: Dictionary) -> CPUParticles3D:
 		p.particle_flag_rotate_y = true
 	else:
 		var q := QuadMesh.new()
-		q.size = Vector2.ONE
+		var tall: float = o.get("tall", 1.0)       # flames are tongues, not balls
+		q.size = Vector2(1.0, tall)
 		q.material = puff_material(o.get("add", false))
 		p.mesh = q
-		p.angle_max = 360.0
+		p.angle_max = 360.0 if tall == 1.0 else 10.0
 	var size: float = o.get("size", 0.3)
 	p.scale_amount_min = size * 0.6
 	p.scale_amount_max = size * 1.25
@@ -130,7 +131,7 @@ func _flash(pos: Vector3, energy: float, reach: float, seconds: float, color := 
 
 ## Smoke and foam are lit by the night, not by themselves.
 static func dim(c: Color, a := -1.0) -> Color:
-	var k := clampf(0.16 + Sim.ambient_light * 1.0, 0.0, 1.0)
+	var k := clampf(0.2 + Sim.ambient_light * 1.3, 0.0, 1.0)
 	return Color(c.r * k, c.g * k, c.b * k * 1.06, c.a if a < 0.0 else a)
 
 func _on_fx(kind: String, pos: Vector3, power: float) -> void:
@@ -143,11 +144,12 @@ func _on_fx(kind: String, pos: Vector3, power: float) -> void:
 	match kind:
 		"explosion":
 			_flash(pos + Vector3.UP * 1.5, 9.0 * k, 22.0 + 14.0 * k, 0.9)
-			burst(pos, {"amount": 22, "life": 0.55, "speed": 9.0 * k, "drag": 14.0, "spread": 180.0, "size": 2.2 * k, "grow": 0.5, "add": true,
-				"colors": [Color(1, 0.95, 0.75, 1), Color(1, 0.6, 0.2, 0.9), Color(0.7, 0.18, 0.04, 0.4), Color(0.2, 0.03, 0, 0)]})
+			burst(pos, {"amount": 2, "life": 0.2, "speed": 1.0, "spread": 180.0, "size": 7.0 * k, "grow": 1.3, "add": true, "colors": [Color(1, 0.95, 0.8, 1), Color(1, 0.6, 0.25, 0)]})
+			burst(pos, {"amount": 34, "life": 1.1, "speed": 17.0 * k, "drag": 15.0, "spread": 180.0, "size": 3.0 * k, "grow": 1.5, "add": true, "gravity": Vector3.UP * 4.0,
+				"colors": [Color(1, 0.78, 0.45, 0.5), Color(1, 0.46, 0.12, 0.42), Color(0.75, 0.2, 0.04, 0.28), Color(0.2, 0.03, 0, 0)]})
 			burst(pos, {"amount": 30, "life": 1.3, "speed": 17.0 * k, "spread": 120.0, "size": 0.12, "add": true, "gravity": Vector3(0, -9, 0),
 				"colors": [Color(1, 0.85, 0.5), Color(1, 0.45, 0.1), Color(0.6, 0.1, 0, 0)]})
-			_smoke(pos, 20, 4.5, 3.0 * k, 2.4 * k, wind, 0.55, Color(0.52, 0.49, 0.47))
+			_smoke(pos + Vector3.UP, 26, 5.5, 5.0 * k, 2.8 * k, wind, 0.55, Color(0.52, 0.49, 0.47))
 			burst(pos, {"chip": true, "amount": int(18 * k), "life": 2.2, "speed": 13.0 * k, "spread": 75.0, "gravity": Vector3(0, -11, 0), "size": 1.6, "colors": [Color.WHITE, Color.WHITE]})
 		"cannon", "muzzle":
 			var big := kind == "cannon"
@@ -228,7 +230,7 @@ func _make_flame(r: Reactive) -> Dictionary:
 	r.add_child(root)
 	var s := clampf(r.size, 0.4, 3.0)
 	var wind := Vector3.ZERO if _indoors(r.global_position) else Sea.wind_dir * Sea.wind_speed
-	var f := burst(Vector3.ZERO, {"once": false, "amount": 16, "life": 0.7, "speed": 1.5 * s, "dir": Vector3.UP, "spread": 14.0, "gravity": wind * 0.35 + Vector3.UP * 1.6, "size": 0.62 * s, "grow": 0.18, "box": 0.32 * s, "add": true, "local": true,
+	var f := burst(Vector3.ZERO, {"once": false, "amount": 30, "life": 0.75, "speed": 1.7 * s, "dir": Vector3.UP, "spread": 9.0, "gravity": wind * 0.22 + Vector3.UP * 2.2, "size": 0.6 * s, "grow": 0.12, "box": 0.36 * s, "tall": 2.1, "add": true, "local": true,
 		"colors": [Color(1, 0.55, 0.15, 0), Color(1, 0.62, 0.2, 0.75), Color(0.95, 0.3, 0.06, 0.5), Color(0.3, 0.04, 0, 0)]})
 	var e := burst(Vector3.ZERO, {"once": false, "amount": 7, "life": 1.4, "speed": 2.4, "dir": Vector3.UP, "spread": 25.0, "gravity": wind * 0.5 + Vector3.UP, "size": 0.035, "box": 0.4 * s, "add": true, "colors": [Color(1, 0.75, 0.35), Color(1, 0.35, 0.05), Color(0.5, 0.05, 0, 0)]})
 	var c := dim(Color(0.42, 0.38, 0.36))
@@ -287,7 +289,7 @@ func _dress_bows(eye: Vector3) -> void:
 			var pair := []
 			for side in [-1.0, 1.0]:
 				var w := Color(1, 1, 1)
-				var p := burst(Vector3.ZERO, {"once": false, "amount": 18, "life": 1.0, "speed": 3.4, "dir": Vector3(side, 0.9, 0.3).normalized(), "spread": 20.0, "gravity": Vector3(0, -7.5, 0), "size": 0.34, "grow": 2.6, "box": 0.35, "colors": [Color(w, 0.0), Color(w, 0.34), Color(w, 0.0)]})
+				var p := burst(Vector3.ZERO, {"once": false, "amount": 34, "life": 0.9, "speed": 4.4, "dir": Vector3(side, 0.9, 0.3).normalized(), "spread": 20.0, "gravity": Vector3(0, -7.5, 0), "size": 0.42, "grow": 2.8, "box": 0.45, "colors": [Color(w, 0.0), Color(w, 0.75), Color(w, 0.3), Color(w, 0.0)]})
 				s.add_child(p)
 				p.position = Vector3(side * maxf(0.5, s.layout.half_beam(-s.layout.length * 0.5 + 1.6)), 0.15, -s.layout.length * 0.5 + 1.4)
 				pair.append(p)
@@ -295,7 +297,7 @@ func _dress_bows(eye: Vector3) -> void:
 		for p: CPUParticles3D in _sprays[s]:
 			p.emitting = way > 0.05 and near
 			p.color = dim(Color(0.8, 0.9, 1.0), 0.35 + 0.65 * way)
-			p.initial_velocity_max = 1.6 + 2.6 * way
+			p.initial_velocity_max = 1.8 + 3.4 * way
 	for s in _sprays.keys():
 		if not is_instance_valid(s):
 			_sprays.erase(s)
