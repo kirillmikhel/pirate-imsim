@@ -1,6 +1,6 @@
 class_name Flare extends Node3D
 ## A signal rocket: climbs, bursts, and hangs burning over the water. Everything beneath it can be seen by everybody.
-const REACH := 230.0
+const REACH := 150.0
 const BURNS := 22.0
 static var burning: Array = []
 var _t := 0.0

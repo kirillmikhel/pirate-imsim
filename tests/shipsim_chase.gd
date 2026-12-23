@@ -111,7 +111,7 @@ func dark(p) -> void:
 	var up := ShipPilot.yaw_of(-Sea.wind_dir)
 	var gone := await _play(p, c, s, 420.0, func(t):
 		if c.awareness.level < Awareness.HOSTILE and lost_at[0] < 0.0 : lost_at[0] = t
-		if not c.seeing(s): s.sail_set = 0.55; pilot.steer_to(Vector3(-500, 0, 60), 1.0 / 60.0, 0.55)
+		if not c.seeing(s): s.sail_set = 0.55; pilot.steer_to(Vector3(-700, 0, -100), 1.0 / 60.0, 0.55)
 		else: pilot.hold(up - deg_to_rad(52), 1.0), func(): return c.state == "home")
 	p.check(gone, "lost her after %.0f s, she searched and went home, gap %.0f m" % [lost_at[0], c.ship.global_position.distance_to(s.global_position)])
 	print("     report would hold: ", c.read_traits)

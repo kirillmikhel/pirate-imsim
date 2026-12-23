@@ -68,6 +68,9 @@ Handling numbers per hull are in `ship/hulls.gd`. Everything below works for eve
 - **Local wind**: `Sea.wind_here(pos)` = wind speed at a place (gusts wander downwind, land to windward shelters). `weather.lee(pos)`, `weather.gusts`. Full sail in more than 12.5 m/s for 16 s tears a sail (`ship.strain`). `weather.cover_moon(in_seconds, lasting)` sends a cloud over the moon (signal `moon_cloud_warned`, `weather.veil` 0..1).
 - **Searching at night**: `Flare.launch(ship, over)`, `Flare.light_on(pos)`; `SearchLight.rig(ship)`, `SearchLight.light_on(pos)`: whatever they light is seen by every lookout. `ShipCaptain.rockets`, signal `rocket(over)`. She searches first where the quarry would be had she held her course.
 - **Reef on orders**: `ShipPilot.dare` lets a helmsman cross water with 0.35 m to spare. The crew's pilot sets it when she draws under 2.4 m and has a marked course.
+- **Boarding**: `GrappleLine` hangs on the caught ship's rail (hold E cuts it, no new hooks for 25 s). Boarders tie whoever yields, then search her room by room; signal `taken(ship)`: two stay as a prize crew, the frigate goes home. `ShipCaptain.rest()` puts her back on watch. Crew told to work a ship they stand on (`make_sail`, `steer`, ...) adopt her.
+- `Person.go_aboard` changes the parent a frame later: when the old ship is moved in the same tick, call `_change_parent` too.
+- Probes: `tests/night_board.gd` `CASE=fight|hide|cut|powder|sunk|steal`, `tests/night_open.gd --shots` `PART=open|ends`.
 - **`Counsel`** (`people/crew/counsel.gd`): remarks of the crew while hunted, picked from what is true now. `Watchbill.threat`, `hush` (crew whispers), `under_fire()`, `hunted()`.
 - Probes: `tools/play.sh tests/shipsim_{sail,hull,chase}.gd tests/shipsim_sea.tscn` (empty sea), `CASE=reef` picks one chase; `tests/shipsim_night.gd` runs in the real night. `tests/night_chase.gd` plays the whole chase there: `CASE=run|reef|wind|dark|decoy|cable|still`, `SEED=n`, give it `T=500`.
 

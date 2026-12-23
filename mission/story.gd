@@ -71,6 +71,14 @@ func _hints() -> void:
 	var d := c.global_position.distance_to(night.ships.prison.global_position)
 	if _t > 52.0 and c.ship == sloop and sloop.anchor_down:
 		_once("choose", "Take the wheel, take the boat, or give the crew an order. Z looks through the spyglass.")
+	if c.ship == sloop and c.at_station == "helm":
+		_once("helm", "[W] more sail, [S] less. [A] and [D] turn the wheel. Straight into the wind she stops.")
+		# sail called for with the anchor down: any crew would know what comes first
+		if sloop.anchor_down and not sloop.weighing and sloop.sail_order > 0.3 and not _said.has("weigh"):
+			_said.weigh = true
+			Orders.give("weigh_anchor")
+	elif c.ship == sloop and _t > 14.0 and _t < 50.0 and sloop.anchor_down:
+		_once("start", "The wheel is behind the mast: [E] takes it. Hold [Q] to give the crew an order. [M] is the chart.")
 	if c.ship == sloop and d < 120.0 and sloop.is_lit():
 		_once("lit", "Your lamps are lit. A lit ship is seen from far away. A dark one is a mystery once it is seen.")
 	if c.ship and c.ship != sloop and c.ship.layout_id == "rowboat" and d < 90.0:

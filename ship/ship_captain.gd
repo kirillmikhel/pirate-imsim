@@ -47,7 +47,7 @@ var _look_t := 0.0
 var _posts_t := 0.0
 var _ask := {}                                     ## {ship, t, tries}
 var _flags := {}                                   ## Ship -> {flag, at}
-var rockets := 3
+var rockets := 2
 var _rocket_t := 0.0
 var _lamp: SearchLight
 var _lost_at := 0.0
@@ -450,7 +450,7 @@ func _command(delta: float) -> void:
 	if state == "chase":
 		_go("search")
 		_lost_at = Sea.time
-		_rocket_t = 9.0
+		_rocket_t = 20.0
 		_leg = 0
 		_spot = Vector3.INF
 	_search(delta)

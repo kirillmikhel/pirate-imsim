@@ -141,7 +141,21 @@ func interact_prompt(who: Person) -> String:
 	var inside := nearest_t(deck.to_local(who.global_position)) > length - 1.6
 	if needs_hook and not inside and who.ship == null and not ("items" in who and who.items.get("hook", 0) > 0):
 		return ""
-	return ("Climb down" if points[-1].y > points[0].y + 0.5 else "Climb out") if inside else prompt
+	if not inside:
+		return prompt
+	# From the deck only somebody standing at the rail and looking over it wants to climb out.
+	var top := deck.to_global(points[-1])
+	var out := (deck.to_global(points[0]) - top) * Vector3(1, 0, 1)
+	var from := (top - who.global_position) * Vector3(1, 0, 1)
+	if from.length() > 1.3 or out.length() > 0.05 and who.facing().dot(out.normalized()) < 0.35:
+		return ""
+	if points[-1].y <= points[0].y + 0.5:
+		return "Climb out"
+	return "Climb down to the boat" if _boat_below() else "Climb down to the water"
+
+func _boat_below() -> bool:
+	var foot := deck.to_global(points[0])
+	return Ship.all.any(func(s: Ship) -> bool: return s is Rowboat and s != deck and not s.gone and s.global_position.distance_to(foot) < 5.0)
 
 func interact(who: Person) -> void:
 	if who.has_method("climb_route"):
