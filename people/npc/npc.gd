@@ -141,7 +141,7 @@ func speak(key: String, kind := "voice", meaning := "") -> void:
 	for p in Senses.people() if hush > 0.0 else []:
 		if p != self and p is Npc and Sea.time - p._speak_at < hush and p.faction == faction and p.global_position.distance_squared_to(global_position) < 200.0:
 			return
-	var line := Barks.pick(key, voice)
+	var line := Barks.pick(key, voice, faction == "crew")
 	if line == "" and meaning != "":
 		said = {"meaning": meaning, "time": Sea.time}      # the shout still carries, the words were heard already
 		Sim.make_noise(global_position, kind, self)
@@ -228,6 +228,18 @@ func dismiss() -> void:
 
 func follow(who: Person) -> void:
 	travel.leader = who
+
+## Go over to another ship and treat it as one's own ground: whoever does not belong there is an intruder.
+func board(s: Ship) -> void:
+	routine = []
+	_order = {}
+	alarm_known = true
+	home = s
+	travel.leader = null
+	travel.leap(s)
+	post = s.nav.nearest_pos(Vector3(0, s.layout.floors[0].y, 0))
+	clue = post
+	awareness.force(Awareness.SEARCHING, s.to_global(post))
 
 func climb(s: Ship, points: Array) -> void:
 	travel.climb(s, points)

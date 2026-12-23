@@ -274,6 +274,13 @@ func cross_to(s: Ship) -> void:
 			_land = true
 	step(Npc.BRISK)
 
+## Swing across, whatever the gap: whoever calls this has already laid the ships together.
+func leap(s: Ship) -> void:
+	var here := s.to_local(n.global_position)
+	var deck := s.nav.nearest_pos(Vector3(signf(here.x) * s.layout.half_beam_max * 0.5, s.layout.floors[0].y, clampf(here.z, -s.layout.length * 0.3, s.layout.length * 0.3)))
+	climb(s, [here + Vector3.UP * 1.6, Vector3(deck.x, deck.y + 1.4, deck.z), deck + Vector3.UP * 0.1])
+	_land = true
+
 func _gap(a: Ship, b: Ship) -> Dictionary:
 	var to_b := b.nav.nearest_pos(b.to_local(n.global_position))
 	var from := a.nav.nearest_pos(a.to_local(b.to_global(to_b)))

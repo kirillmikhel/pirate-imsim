@@ -6,8 +6,9 @@ const WORD := "Two white over one"      ## tonight's signal: said aloud at a cha
 const REPEAT := 60.0
 static var _used := {}                  ## line -> time
 
-static func pick(key: String, voice := "") -> String:
-	var pool: Array = LINES.get(voice + "." + key, LINES.get(key, []))
+static func pick(key: String, voice := "", crew := false) -> String:
+	var book: Dictionary = CrewLines.LINES if crew and CrewLines.has(key, voice) else LINES
+	var pool: Array = book.get(voice + "." + key, book.get(key, []))
 	var best := ""
 	var oldest := INF
 	var start := randi() % maxi(1, pool.size())
