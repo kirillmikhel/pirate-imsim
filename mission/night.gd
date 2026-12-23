@@ -156,6 +156,7 @@ func _build_people() -> void:
 	prisoner.bound = true
 	prison_kit.man()
 	things.cage_door.opened.connect(func(_by): _set_free())
+	things.handover = Handover.offer_to(prison_kit.folk["Lieutenant Harrow"], prison_kit)
 	things.cage_call = CageCall.make(prison_kit)
 	for i in 2:
 		var r := person("sailor", ships.shore_boat, Vector3(0, 0, 0.3 - i * 1.1), ["Bosun Quill", "Sailor Dunn"][i])

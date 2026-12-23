@@ -15,12 +15,11 @@ func _physics_process(_d: float) -> void:
 	visible = Kit.has(owner_person, "iron_keys")
 
 func prompt_for(who: Person) -> String:
-	if who == owner_person or not Kit.has(owner_person, "iron_keys"):
-		return ""
-	if not owner_person.can_act():
-		hold = 0.0
-		return "Take the keys"
+	if who == owner_person or owner_person.dead or owner_person.unconscious > 0.0 or not Kit.has(owner_person, "iron_keys"):
+		return ""                         # the fallen are searched, not robbed
 	hold = 1.6
+	if owner_person.asleep:
+		return "Lift the keys from the belt"
 	var to := who.global_position - owner_person.global_position
 	return "Lift the keys from the belt" if owner_person.facing().dot(to.normalized()) < 0.1 else ""
 

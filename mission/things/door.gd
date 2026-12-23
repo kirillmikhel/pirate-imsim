@@ -102,6 +102,9 @@ func _hatch_mesh() -> Node3D:
 func middle() -> Vector3:
 	return global_position + global_basis.y * (0.0 if kind == Kind.HATCH else size.y * 0.5)
 
+func interact_at(_who: Node3D) -> Vector3:
+	return global_position + global_basis.y * (0.1 if kind == Kind.HATCH else 1.1)
+
 func can_pass(who: Person) -> bool:
 	return not locked or Kit.has(who, key_item)
 

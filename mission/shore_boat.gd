@@ -12,10 +12,18 @@ var rowers: Array[Person] = []
 var _base: Vector3
 var _hailed := false
 
+var tarp: Node3D                      ## a HidingPlace among the barrels; whoever is under it goes up with the last load
+var _hoist := -1.0
+var _load := 0
+
 func setup(b: Ship, to: Ship, base: Vector3) -> void:
 	boat = b
 	target = to
 	_base = base
+	var hiding := Kit.cls("HidingPlace")
+	if hiding:
+		tarp = hiding.call("make", b, Vector3(0, 0.05, -1.0), "Hide under the tarpaulin among the barrels")
+		tarp.add_child(Kit.prop("tarpaulin", Vector3(1.0, 0.7, 1.2), Color(0.3, 0.29, 0.24)))
 	process_physics_priority = -60       # the oars set speed and heading before the hull moves
 
 func _physics_process(_delta: float) -> void:
@@ -42,13 +50,13 @@ func _physics_process(_delta: float) -> void:
 				stage = ALONGSIDE
 				if boat.has_method("moor"):
 					boat.call("moor", target)
-				_unload()
 		ALONGSIDE:
 			if not boat.has_method("moor"):
 				boat.speed = 0.0
 				boat.global_position = boat.global_position.lerp(target.to_global(Vector3(6.4, 0, -1.6)), 0.03)
 				boat.set_heading(target.forward())
-			if t > LEAVES_SHIP:
+			_unload(t)
+			if t > LEAVES_SHIP and _hoist < 0.0:
 				stage = HOME
 				if boat.has_method("cast_off_line"):
 					boat.call("cast_off_line")
@@ -89,6 +97,34 @@ func _hail() -> void:
 		Kit.learn(me, "signal_tonight")
 		Game.hint.emit("You heard tonight's signal: %s." % Night.SIGNAL)
 
-func _unload() -> void:
-	for i in 2:
-		Barrel.make(target, Vector3(3.6, 3.7, -5.0 + i * 0.8), "rum" if i == 0 else "stores")
+## Three loads go up by the yard, the last one with the tarpaulin still over it.
+func _unload(t: float) -> void:
+	if _hoist >= 0.0:
+		_swing_up()
+		return
+	var due := LEAVES_BASE + 1.1 + _load * 0.3
+	if _load < 3 and t > minf(due, LEAVES_SHIP - 0.1 * (3 - _load)):
+		if Kit.nearest(target, "navy", Vector3(3, 3.7, -3)) == null:
+			return                        # nobody on deck to haul
+		_load += 1
+		if _load < 3:
+			Barrel.make(target, Vector3(3.5, 3.7, -5.4 + _load * 0.8), "rum" if _load == 1 else "stores")
+			Sim.make_noise(target.to_global(Vector3(3.5, 3.7, -4.6)), "thud", rowers[0])
+		elif tarp:
+			_hoist = 0.0
+
+func _swing_up() -> void:
+	_hoist += 1.0 / Engine.physics_ticks_per_second
+	var a := boat.global_position + Vector3.UP * 0.1
+	var top := target.to_global(Vector3(5.6, 6.2, -4.0))
+	var b := target.to_global(Vector3(3.2, 3.75, -3.2))
+	var u := _hoist / 7.0
+	tarp.global_position = a.lerp(top, u / 0.7) if u < 0.7 else top.lerp(b, (u - 0.7) / 0.3)
+	var rider: Person = tarp.get("inside")
+	if u >= 1.0:
+		_hoist = -1.0
+		tarp.reparent(target)
+		if rider:
+			rider.go_aboard(target)
+	if rider:
+		rider.global_position = tarp.global_position

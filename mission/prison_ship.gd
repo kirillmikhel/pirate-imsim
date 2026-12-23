@@ -92,6 +92,12 @@ func _ways_in() -> void:
 		v.rotation.y = PI * 0.5
 		ship.add_child(v)
 
+	var hiding := Kit.cls("HidingPlace")
+	if hiding:
+		for h in [["hide_boats", _m("boats"), "Hide under the boat cover"], ["hide_coil", _m("cable_coil") + Vector3(-1.6, 0, 0), "Hide behind the cable"],
+				["hide_powder", Vector3(3.4, -1.8, 13.6), "Hide behind the kegs"], ["hide_cabin", Vector3(-3.6, 0.95, 8.0), "Hide behind the captain's coats"]]:
+			things[h[0]] = hiding.call("make", ship, h[1], h[2])
+
 # --- the people ----------------------------------------------------------------
 func man() -> void:
 	var on := func(from: float, to: float, at, what: String, points: Array = [], job := "") -> Dictionary:

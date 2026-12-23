@@ -22,6 +22,8 @@ func run(p) -> void:
 	t.cage_door.repair()
 	# way out 2: keys through the bars, when he sits by the cage in the small hours
 	var guard: Person = h.n.prison_kit.folk["Marine Colley"]
+	guard.unconscious = 0.0
+	guard.asleep = true
 	guard.place(h.prison.to_global(Vector3(0.45, -1.75, 1.6)))
 	await h.at(h.prison, Vector3(1.6, -1.8, 1.6))
 	p.check(await h.use(t.guard_keys, "keys") and Kit.has(c, "iron_keys"), "his keys can be reached through the bars")
