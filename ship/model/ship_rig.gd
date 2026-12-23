@@ -220,6 +220,7 @@ func setup(s: Ship, meshes: Dictionary, wood: Material, sail_mat: ShaderMaterial
 	ship = s
 	p = plan(s.layout_id)
 	_mat = sail_mat
+	_mat.set_shader_parameter("patched", 0.16 if s.layout_id == "sloop" else 0.02)
 	_corners.resize(48)
 	_corners.fill(Vector4.ZERO)
 	_states.resize(12)
@@ -288,7 +289,7 @@ func update(delta: float) -> void:
 		var forward := b * Vector3.FORWARD
 		var gain := clampf(forward.dot(Vector3(w.x, 0, w.z)) * 1.6, -0.5, 1.0) * press
 		_sail(n, at + b * Vector3(-q[2], y, z), at + b * Vector3(q[2], y, z), at + b * Vector3(foot, y - drop, z - 0.1), at + b * Vector3(-foot, y - drop, z - 0.1),
-			gain * q[2] * 0.3 * _set, flap * (1.0 - clampf(gain, 0.0, 1.0)), 0.2)
+			gain * q[2] * 0.4 * _set, flap * (1.0 - clampf(gain, 0.0, 1.0)), 0.2)
 		n += 1
 	for y in _yards.size():
 		_yards[y].rotation.y = brace

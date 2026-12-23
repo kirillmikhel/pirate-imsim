@@ -118,14 +118,9 @@ func _prison() -> void:
 	_rudder(2.0)
 	_rungs(l.marks.ladder_side, 4.75, true)
 	_draft_marks()
-	for side in [-1.0, 1.0]:
-		for z in [-11.0, -7.6, -4.2, -0.8, 2.6, 6.4, 9.8, 13.0]:
-			if absf(z + 1.0) < 1.0 and side > 0:        # the ladder is here
-				continue
-			if side < 0 and is_equal_approx(z, 2.6):
-				_way_in_port(side, z)
-			else:
-				_port_lid(side, z, 2.25, 1.0, 0.92)
+	for p in b.lids():
+		_port_lid(p[0], p[1], p[2], p[3], p[4])
+	_way_in_port(-1.0, 2.6)
 	_anchor_cable()
 	_hawse()
 	_bow_anchor(Vector3(-1, 4.4, -15.6), 1.15)
@@ -199,12 +194,8 @@ func _frigate() -> void:
 	_rudder(2.4)
 	_rungs(l.marks.ladder_side, 5.2, true)
 	_draft_marks()
-	for side in [-1.0, 1.0]:
-		for i in 10:
-			var z := -14.4 + i * 3.2
-			if side > 0 and absf(z - 2.0) < 1.0:
-				continue
-			_port_lid(side, z, 2.6, 1.0, 0.95)
+	for p in b.lids():
+		_port_lid(p[0], p[1], p[2], p[3], p[4])
 	for g in b.gun_ports():
 		var m: Vector3 = g[0]
 		var s := signf(m.x)

@@ -148,6 +148,21 @@ func openings(side: float) -> Array:         ## [z0, z1, y0, y1, name]
 			r.append([g[0].z - g[1] * 0.5, g[0].z + g[1] * 0.5, g[3], g[3] + g[2], "gun"])
 	return r
 
+## Closed gunport lids: [side, z, y, width, height].
+func lids() -> Array:
+	var r: Array = []
+	for side in [-1.0, 1.0]:
+		if l.id == "prison":
+			for z in [-11.0, -7.6, -4.2, -0.8, 2.6, 6.4, 9.8, 13.0]:
+				if not (side > 0 and absf(z + 1.0) < 1.0) and not (side < 0 and is_equal_approx(z, 2.6)):   # ladder, open port
+					r.append([side, z, 2.25, 1.0, 0.92])
+		elif l.id == "frigate":
+			for i in 10:
+				var z := -14.4 + i * 3.2
+				if not (side > 0 and absf(z - 2.0) < 1.0):
+					r.append([side, z, 2.6, 1.0, 0.95])
+	return r
+
 ## Ports cut through the bulwark for deck guns: [mark, width, height, bottom]. Too small to climb through.
 func gun_ports() -> Array:
 	var r: Array = []
@@ -179,7 +194,13 @@ func _hull() -> void:
 		var ze: Array = breaks.duplicate()
 		for o in ops:
 			ze.append_array([o[0], o[1]])
-		var zs := zsteps(-h, h, ze)
+		var fine := ze.duplicate()                            # tight grid round the lids, so their shade stays crisp
+		var fine_y: Array = []
+		for p in lids():
+			if p[0] == side:
+				fine.append_array([p[1] - p[3] * 0.5 - 0.1, p[1] - p[3] * 0.5 + 0.02, p[1] + p[3] * 0.5 - 0.02, p[1] + p[3] * 0.5 + 0.1])
+				fine_y = [p[2] - p[4] * 0.5 - 0.1, p[2] - p[4] * 0.5 + 0.02, p[2] + p[4] * 0.5 - 0.02, p[2] + p[4] * 0.5 + 0.1]
+		var zs := zsteps(-h, h, fine)
 		var seg: Array = [-h] + breaks + [h]                  # the rail steps up at each break
 		for si in seg.size() - 1:
 			var top := rail((seg[si] + seg[si + 1]) * 0.5)
@@ -187,7 +208,7 @@ func _hull() -> void:
 			for b in bands():
 				if b[0] >= top:
 					continue
-				var ye: Array = []
+				var ye: Array = fine_y.duplicate()
 				for o in ops:
 					ye.append_array([o[2], o[3]])
 				k.use(b[2], b[3])

@@ -6,6 +6,7 @@ const int MAX_SAILS = 12;
 uniform vec4 corners[48];              // a b (head or foot spar), c d (loose edge)
 uniform vec4 states[12];               // set 0..1, belly in metres (signed), luffing 0..1, thickness when furled (negative: lies on top)
 uniform float damage = 0.0;
+uniform float patched = 0.02;          // share of the cloth that has been mended
 uniform float thin = 0.0;              // 1 while the captain is aboard: sails near the lens turn to gauze
 uniform sampler2D grain : hint_default_white, filter_linear_mipmap, repeat_enable;
 varying vec3 world;
@@ -77,7 +78,7 @@ void fragment() {
 	float panel = floor(metres.x / 0.62 + 0.5);
 	c *= 0.93 + 0.14 * hash(vec2(panel, seed.x));
 	vec2 cell = floor(metres / vec2(1.55, 1.3));                                 // patches
-	float has = step(0.86, hash(cell + seed.x * 7.0)) * open;
+	float has = step(1.0 - patched, hash(cell + seed.x * 7.0)) * open;
 	vec2 pl = abs(fract(metres / vec2(1.55, 1.3)) - 0.5) * vec2(1.55, 1.3);
 	vec2 half_size = vec2(0.26, 0.2) + 0.16 * hash(cell + 3.0);
 	float inside = has * step(pl.x, half_size.x) * step(pl.y, half_size.y);
