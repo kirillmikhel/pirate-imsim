@@ -149,7 +149,6 @@ func set_open(b: bool, by: Person = null) -> void:
 		return
 	open = b
 	Sim.make_noise(middle(), "door", by, 0.45 if by and by.sneaking else 1.0)
-	Sfx.play("door", middle(), 0.6)
 	_apply(true)
 	if b:
 		opened.emit(by)

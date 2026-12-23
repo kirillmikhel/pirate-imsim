@@ -29,10 +29,8 @@ func _ready() -> void:
 	_build_frigate()
 	_build_watchers()
 	var hud := Kit.cls("Hud")
-	if hud and DisplayServer.get_name() != "headless":
+	if hud:
 		add_child(hud.new())
-	if hud == null and DisplayServer.get_name() != "headless":
-		get_tree().debug_collisions_hint = true
 
 # --- ships ------------------------------------------------------------------------
 func _ship(id: String, layout_id: String, ship_name: String, side: String, at: Vector3, heading: Vector3) -> Ship:

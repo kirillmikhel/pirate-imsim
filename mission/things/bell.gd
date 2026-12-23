@@ -47,7 +47,6 @@ func ring(who: Node) -> bool:
 	_again = 1.6
 	_swing = 1.0
 	Sim.make_noise(global_position + global_basis.y * 1.4, "bell", who)
-	Sfx.play("bell", global_position, 1.0)
 	rung.emit(who)
 	return true
 
@@ -55,7 +54,6 @@ func receive_stim(what: String, amount: float, _from: Vector3, source: Node) -> 
 	if what == Stim.FORCE and amount > 3.0:        # anything that strikes it makes it speak
 		_swing = 0.7
 		Sim.make_noise(global_position, "bell", source, 0.35)
-		Sfx.play("bell", global_position, 0.5)
 
 func oddity() -> Dictionary:
 	return {} if has_rope else {"what": "the bell rope is cut", "weight": 0.55}
