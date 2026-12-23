@@ -7,12 +7,38 @@ const SIZE := 22
 func _ready() -> void:
 	Game.subtitle.connect(_on_subtitle)
 
+## How much of a line reaches the captain, 0..1. Same rule as every ear in the game: distance, walls, doors.
+func _heard(node: Node3D) -> float:
+	var c := Hud.captain()
+	if node == null or c == null or node == c:
+		return 1.0
+	var ev := {"pos": node.global_position, "loud": Sim.LOUD.get(Game.say_kind, 12.0) * 1.7 + 3.0, "ship": Ship.containing(node.global_position)}
+	return Sim.hearing(ev, c.eye(), c.ship)
+
+## Through a deck or from far off only some of the words arrive. Move closer to hear the rest.
+static func _broken(words: String, share: float) -> String:
+	var out := PackedStringArray()
+	var gap := false
+	for w in words.split(" "):
+		if float(hash(w + words) % 100) / 100.0 < share:
+			out.append(w)
+			gap = false
+		elif not gap:
+			out.append("…")
+			gap = true
+	return " ".join(out)
+
 func _on_subtitle(speaker: String, words: String, node: Node3D) -> void:
+	var h := _heard(node)
+	if h <= 0.0:
+		return
+	if h < 0.3:
+		words = _broken(words, 0.25 + h * 2.0)
 	for l in _lines:
 		if l.speaker == speaker and speaker != "":
 			l.left = minf(l.left, 0.25)          # nobody speaks over themselves
 	_lines.append({"speaker": speaker, "text": words, "node": node, "left": clampf(1.6 + words.length() * 0.062, 2.4, 9.0), "a": 0.0, "rows": _wrap(words)})
-	while _lines.size() > 3:
+	while _lines.size() > (2 if hud.parts.helm.active() else 3):
 		_lines.pop_front()
 
 func clear() -> void:

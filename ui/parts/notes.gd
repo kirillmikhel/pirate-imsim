@@ -45,6 +45,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _goal_a > 0.01:
 		var x := 44.0
+		draw_texture_rect(Fx.soft(), Rect2(-220, -110, 1000, 320), false, Color(UiStyle.NIGHT, 0.6 * _goal_a))
 		UiStyle.say(self, UiStyle.fell_sc(), Vector2(x, 52), hour_words(), 16, Color(UiStyle.PAPER_DIM, _goal_a))
 		var y := 82.0
 		for r in _wrap(_goal, UiStyle.fell(), 26, 520.0):

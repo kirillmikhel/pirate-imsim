@@ -104,11 +104,11 @@ func _process(delta: float) -> void:
 		_angle += delta * 0.012
 		var s := Game.player_ship
 		var side := s.global_basis.x.rotated(Vector3.UP, 0.55 + sin(_angle) * 0.25)
-		var from := s.global_position + side * 27.0
+		var from := s.global_position + side * 31.0
 		from.y = 3.4 + Sea.height(from.x, from.z) * 0.4
 		var to := s.global_position + Vector3(0, 6.6, 0)
 		var right := (to - from).cross(Vector3.UP).normalized()
-		_title_cam.look_at_from_position(from, to - right * 7.5)       # she lies in the right half, the words in the left
+		_title_cam.look_at_from_position(from, to - right * 9.0)       # she lies in the right half, the words in the left
 	queue_redraw()
 
 # --- building pages ---------------------------------------------------------------

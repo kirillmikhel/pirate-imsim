@@ -71,6 +71,7 @@ func shot(name: String) -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
+	FileAccess.open(ProjectSettings.globalize_path(out_dir + "/.gdignore"), FileAccess.WRITE)   # not assets
 	get_viewport().get_texture().get_image().save_jpg(ProjectSettings.globalize_path(out_dir + "/" + name + ".jpg"), 0.88)
 	print("  shot  ", name)
 

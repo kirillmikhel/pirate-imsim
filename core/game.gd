@@ -13,6 +13,7 @@ var captain: Captain
 var player_ship: Ship
 var world: Node3D
 var goal := ""
+var say_kind := "voice"                         ## loudness of the line being spoken, for the subtitles
 var facts := {}                                 ## free-form record of what happened, for the ending ledger
 var settings := {"mouse": 1.0, "invert_y": false, "volume": 0.8, "low_quality": false}
 var ui_open := false                            ## true while a menu owns the mouse
@@ -38,6 +39,7 @@ func set_goal(t: String) -> void:
 		goal_changed.emit(t)
 
 func say(who: Node3D, speaker: String, text: String, kind := "voice") -> void:
+	say_kind = kind
 	subtitle.emit(speaker, text, who)
 	if who:
 		Sim.make_noise(who.global_position, kind, who)

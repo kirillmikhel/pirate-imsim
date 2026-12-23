@@ -30,7 +30,7 @@ func run(probe) -> void:
 	s.anchor_down = false
 	s.sail_set = 0.8
 	s.sail_trim = 0.2
-	s.holes.append({"pos": Vector3(1, -0.5, 0), "size": 1.0, "patched": false})
+	s.breach(s.to_global(Vector3(2.5, 0.4, 0)), 1.0)
 	Sea.wind_shift_warned.emit(Vector3(0.7, 0, 0.7), 60.0)
 	await p.wait(2.0)
 	await p.shot("ui_helm")

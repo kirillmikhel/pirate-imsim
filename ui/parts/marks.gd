@@ -74,15 +74,25 @@ func _heard(ev: Dictionary) -> void:
 func _draw() -> void:
 	for s in _sounds:
 		_draw_sound(s)
-	for k in _shown:
-		if is_instance_valid(k):
-			_draw_mark(k, _shown[k])
+	# the worst first; a crowd in one direction shares one mark
+	var keys: Array = _shown.keys().filter(func(k): return is_instance_valid(k))
+	keys.sort_custom(func(a, b): return _shown[a].aware.meter > _shown[b].aware.meter)
+	var c := Hud.captain()
+	var inside: bool = c != null and c.ship != null and c.ship.is_indoors(c.global_position)
+	var taken: Array[Vector2] = []
+	for k in keys:
+		var lvl: int = _shown[k].aware.level
+		var seen: bool = not inside if k is Ship else Hud.in_sight(k)
+		if not seen and lvl < (Awareness.HOSTILE if k is Ship else Awareness.SEARCHING):
+			continue                  # what you cannot see and is not after you is not worth a mark
+		var s := hud.project(k.global_position + Vector3.UP * (2.15 if k is Person else 15.0))
+		if (not s.on or not seen) and taken.any(func(q): return q.distance_to(s.pos) < 46.0):
+			continue
+		taken.append(s.pos)
+		_draw_mark(k, _shown[k], s, seen)
 
-func _draw_mark(k: Node3D, m: Dictionary) -> void:
+func _draw_mark(k: Node3D, m: Dictionary, s: Dictionary, seen: bool) -> void:
 	var a: Awareness = m.aware
-	var top := Vector3.UP * (2.15 if k is Person else 15.0)
-	var s := hud.project(k.global_position + top)
-	var seen := k is Ship or Hud.in_sight(k)
 	var alpha: float = m.a * (1.0 if seen or not s.on else 0.55)
 	var lvl: int = a.level
 	var col: Color = UiStyle.LADDER[lvl if lvl > 0 else 1]

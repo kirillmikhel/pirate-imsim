@@ -11,6 +11,7 @@ var _ink: Control
 var _coast: Array = []                   ## [Vector2 world a, b, seaward]
 var _shoal: Array = []
 var _dots: Array = []
+var _hills: Array = []                   ## [Vector2 world, height]
 var _built := -1                         ## row being surveyed, for building over several frames
 var _drift := Vector2.ZERO               ## dead reckoning error in metres
 var _heights := PackedFloat32Array()
@@ -19,7 +20,7 @@ const NX := 137
 const NZ := 101
 const SIZE := Vector2(1080, 664)
 const MAP := Rect2(34, 34, 790, 584)     ## on the sheet
-const LABEL := {"navy_base": ["Navy Base", 0, -40], "lookout_rock": ["Lookout Rock", 0, 44], "free_port": ["Free Port", 0, 62], "coves": ["The Coves", 0, 58], "wreck_island": ["Wreck Island", 0, 56], "main_port": ["Main Port & Fort", 0, 62], "fog_bank": ["Fog Bank", 0, 4]}
+const LABEL := {"navy_base": ["Navy Base", 0, -46], "lookout_rock": ["Lookout Rock", 0, 44], "free_port": ["Free Port", -6, 76], "coves": ["The Coves", 0, 58], "wreck_island": ["Wreck Island", 0, 56], "main_port": ["Main Port & Fort", 0, 92], "fog_bank": ["Fog Bank", 0, 4]}
 
 func _ready() -> void:
 	_sheet = ColorRect.new()
@@ -120,6 +121,8 @@ func _survey() -> void:
 		for z in range(1, NZ - 1):
 			for x in range(1, NX - 1):
 				var h := _heights[z * NX + x]
+				if h > 9.0 and x % 3 == 0 and z % 2 == (x / 3) % 2:
+					_hills.append([_grid(x, z) + Vector2(_n(x + z * 9), _n(z + x * 3)) * 8.0, h])
 				if h < -0.5 and h > -3.2 and (x + z) % 2 == 0:
 					_dots.append(_grid(x, z) + Vector2(_n(x * 7 + z), _n(z * 5 + x)) * 9.0)
 
@@ -196,6 +199,12 @@ func _draw_ink() -> void:
 		if absf(s[2].x) > 0.25:
 			c.draw_line(m, m + Vector2(signf(s[2].x) * n, 0), soft, 1.0, true)
 		c.draw_line(a, b, ink, 1.9, true)
+	for h in _hills:                                  # hills seen from the side, shaded on the lee
+		var p := _hand(h[0])
+		var r := clampf(3.0 + h[1] * 0.09, 3.5, 9.0)
+		c.draw_polyline(PackedVector2Array([p + Vector2(-r, 0), p + Vector2(-r * 0.45, -r * 0.8), p + Vector2(0, -r * 1.05), p + Vector2(r * 0.5, -r * 0.6), p + Vector2(r, 0)]), soft, 1.1, true)
+		for i in 3:
+			c.draw_line(p + Vector2(r * (0.2 + i * 0.25), -r * (0.8 - i * 0.25)), p + Vector2(r * (0.05 + i * 0.25), -r * 0.1), Color(soft, soft.a * 0.7), 0.9, true)
 	_reef(c, red)
 	for id in LABEL:
 		var l: Array = LABEL[id]

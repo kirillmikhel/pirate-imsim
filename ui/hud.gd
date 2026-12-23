@@ -67,7 +67,7 @@ func _process(delta: float) -> void:
 	var c := captain()
 	if c == null:
 		return
-	var want := clampf(1.0 - c.health / 90.0, 0.0, 1.0)
+	var want := clampf(1.0 - c.health / 95.0, 0.0, 1.0)
 	_hurt = lerpf(_hurt, want, 1.0 - exp(-delta * 4.0))
 	var beat := 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.006) if _hurt > 0.5 else 1.0
 	var m: ShaderMaterial = vignette.material
