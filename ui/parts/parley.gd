@@ -1,7 +1,10 @@
 extends Control
 ## "Who goes there?" A few answers and not much time. The world does not stop while you think.
 var hud: Hud
-var _npc: Node3D
+var _npc: Node                      ## whoever asked: a person, or the captain of a ship
+var _reply := Callable()             ## how a ship takes its answer; people have answer(id)
+var _known_ships := {}
+var _scan := 0.0
 var _options: Array = []
 var _a := 0.0
 var _time := 0.0
@@ -13,9 +16,10 @@ func _ready() -> void:
 	Game.challenge.connect(func(npc: Node3D, _target: Node3D, options: Array): ask(npc, options))
 	Game.challenge_over.connect(func(npc: Node3D, _ok: bool): if npc == _npc: _npc = null)
 
-func ask(npc: Node3D, options: Array, seconds := 9.0) -> void:
+func ask(npc: Node, options: Array, seconds := 9.0, reply := Callable()) -> void:
 	if options.is_empty():
 		return
+	_reply = reply
 	_npc = npc
 	_options = options
 	_limit = seconds
@@ -33,9 +37,12 @@ func choose(i: int) -> void:
 		return
 	Sfx.play_ui("ui_select", 0.7)
 	var npc := _npc
+	var id: String = _options[i].id
 	_npc = null
-	if npc.has_method("answer"):
-		npc.call("answer", _options[i].id)
+	if _reply.is_valid():
+		_reply.call(id)
+	elif npc.has_method("answer"):
+		npc.call("answer", id)
 
 func _input(e: InputEvent) -> void:
 	if not is_open() or Game.ui_open or get_tree().paused or not e is InputEventKey or not e.pressed or e.echo:
@@ -63,9 +70,44 @@ func _borrow_keys(on: bool) -> void:
 func _exit_tree() -> void:
 	_borrow_keys(false)
 
+## A ship that hails: any captain with a `challenge(ship, text)` signal and `hail(answer)`.
+func _find_ships(delta: float) -> void:
+	_scan -= delta
+	if _scan > 0.0:
+		return
+	_scan = 1.5
+	for s in Ship.all:
+		if not is_instance_valid(s) or _known_ships.has(s):
+			continue
+		for n in s.get_children():
+			if n.has_signal("challenge") and n.has_method("hail"):
+				_known_ships[s] = true
+				n.connect("challenge", func(target: Ship, _text: String): _hailed(n, target))
+
+func _hailed(who: Node, target: Ship) -> void:
+	var c := Hud.captain()
+	if c == null or c.ship != target or not c.can_act():
+		return
+	var say := {}
+	if c.get("knows") is Dictionary and c.knows.get("signal_tonight", false):
+		say.signal_tonight = "Give tonight's signal"
+	if target.flag == "navy":
+		say.navy = "\"Navy sloop, with letters for the base!\""
+	elif target.flag == "merchant":
+		say.merchant = "\"Company sloop, bound for the main port!\""
+	else:
+		say.bluff = "\"Only fishermen. Our nets are fouled!\""
+	say.silence = "Say nothing"
+	var options: Array = say.keys().map(func(k): return {"id": k, "text": say[k]})
+	ask(who, options, 15.0, func(id: String):
+		if id != "silence":
+			Sim.make_noise(c.global_position, "shout", c)
+			who.call("hail", id))
+
 func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
+	_find_ships(delta)
 	_quiet = 0.2 if is_open() else _quiet - delta
 	_borrow_keys(_quiet > 0.0)             # a moment longer, so the answering key does nothing else
 	_a = move_toward(_a, 1.0 if is_open() else 0.0, delta * 5.0)

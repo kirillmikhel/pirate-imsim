@@ -19,7 +19,7 @@ void fragment() {
 	c *= 0.992 + 0.012 * sin(px.x * 0.24);
 	c *= mix(0.72, 1.0, smoothstep(0.0, 70.0, edge + 22.0 * stain));
 	float d = distance(px, lamp * size) / size.x;
-	float lit = mix(0.17, 1.0, light) * mix(1.0 - 0.6 * smoothstep(0.1, 0.75, d) * (1.0 - light * 0.75), 1.0, light * light);
+	float lit = mix(0.27, 1.0, light) * mix(1.0 - 0.6 * smoothstep(0.1, 0.75, d) * (1.0 - light * 0.75), 1.0, light * light);
 	c *= mix(vec3(0.55, 0.62, 0.85), vec3(1.0, 0.985, 0.95), light) * lit;
 	COLOR = vec4(c, mask * COLOR.a);
 }

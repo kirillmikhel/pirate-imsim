@@ -251,7 +251,7 @@ func _indoors(pos: Vector3) -> bool:
 ## A soft breath of light in the damp air round every lit lamp.
 func _dress_lamps(eye: Vector3) -> void:
 	for l in get_tree().get_nodes_in_group("lamp"):
-		if not l is Node3D or not l.is_inside_tree():
+		if not l is Node3D or not l.is_inside_tree() or l.has_method("set_near"):   # town lamps bring their own
 			continue
 		var d: float = l.global_position.distance_to(eye)
 		if not _halos.has(l):

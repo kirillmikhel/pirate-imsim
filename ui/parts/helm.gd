@@ -25,7 +25,7 @@ func active() -> bool:
 func _process(delta: float) -> void:
 	var c := Hud.captain()
 	var st := str(c.get("at_station")) if c else ""
-	var on := c != null and c.ship != null and (st in ["helm", "sails", "row", "oars", "rowboat", "anchor"] or (st != "" and c.ship.layout_id == "rowboat"))
+	var on := c != null and c.ship != null and (st in ["helm", "sails", "anchor", "lookout"] or st.begins_with("gun") or st == "chaser" or (st != "" and c.ship.layout_id == "rowboat"))
 	_a = move_toward(_a, 1.0 if on else 0.0, delta * 3.0)
 	_warn_left -= delta
 	if on:
@@ -52,6 +52,7 @@ func _draw() -> void:
 	_depth(at + Vector2(-R - 96.0, 0))
 	if _ship.layout_id != "rowboat":
 		_sail(at + Vector2(R + 92.0, 0))
+	_gun(at)
 	_damage(at)
 
 func _compass(at: Vector2) -> void:
@@ -61,11 +62,12 @@ func _compass(at: Vector2) -> void:
 	draw_circle(at, R, Color(UiStyle.NIGHT, 0.42 * _a), true, -1.0, true)
 	# where she will not sail, hatched like an engraving
 	if _ship.layout_id != "rowboat":
-		var half := 30.0
-		for d in range(20, 90, 2):
-			if _ship.polar(float(d)) > 0.25:
-				half = d
-				break
+		var half: float = _st.get("no_go", 0.0)
+		if half <= 0.0:
+			for d in range(20, 90, 2):
+				if _ship.polar(float(d)) > 0.25:
+					half = d
+					break
 		var hr := deg_to_rad(half)
 		var luff: bool = _st.luffing
 		var zc := Color(UiStyle.RUBRIC if luff else p, (0.75 if luff else 0.32) * _a)
@@ -193,7 +195,7 @@ func _sail(at: Vector2) -> void:
 	var knots := absf(_ship.speed) * 1.94
 	UiStyle.say(self, UiStyle.fell(), at + Vector2(38, 2), "%d" % int(round(knots)), 36, Color(p, _a))
 	UiStyle.say(self, UiStyle.fell_i(), at + Vector2(38, 19), "knots", 16, Color(UiStyle.PAPER_DIM, _a))
-	var words: String = "Anchored" if _ship.anchor_down else ("In irons, luffing" if _st.luffing and set_ > 0.05 else ["Bare masts", "Reefed", "Half sail", "Full sail"][clampi(int(ceil(set_ * 3.0 - 0.05)), 0, 3)])
+	var words: String = "Weighing anchor" if float(_st.get("weighing", -1.0)) >= 0.0 else "Anchored" if _ship.anchor_down else ("In irons, luffing" if _st.luffing and set_ > 0.05 else ["Bare masts", "Reefed", "Half sail", "Full sail"][clampi(int(ceil(set_ * 3.0 - 0.05)), 0, 3)])
 	UiStyle.say(self, UiStyle.text(), at + Vector2(16, 52), words, 17, Color(UiStyle.AMBER if words.begins_with("In") else p, _a), 0.5)
 	if Hud.num(_ship, "load_tons") >= 0.0 and _st.best_trim >= 0.0 and set_ > 0.05 and not _st.luffing:
 		var off: float = _st.best_trim - _ship.sail_trim
@@ -202,13 +204,31 @@ func _sail(at: Vector2) -> void:
 			x += UiStyle.key(self, Vector2(x, at.y + 66), UiStyle.key_name("trim_out" if off > 0.0 else "trim_in"), 12, Color(UiStyle.AMBER, _a)) + 6.0
 			UiStyle.say(self, UiStyle.fell_i(), Vector2(x, at.y + 71), "let out" if off > 0.0 else "haul in", 16, Color(UiStyle.AMBER, _a))
 
+## Standing at a gun: is she loaded, and how much powder is left for her.
+func _gun(at: Vector2) -> void:
+	var c := Hud.captain()
+	var st := str(c.get("at_station")) if c else ""
+	var guns = _ship.get("guns")
+	if not guns is Dictionary or not (st.begins_with("gun") or st == "chaser"):
+		return
+	var g: Dictionary = guns.get(st, guns.get(st + "_p", {}))
+	if g.is_empty():
+		return
+	var words := "Loaded" if g.get("loaded", false) else "Loading, %d s" % int(ceil(g.get("t", 0.0)))
+	words += "  ·  powder for %d" % int(Hud.num(_ship, "powder"))
+	var mid := size * 0.5
+	for i in 4:
+		var d := Vector2.from_angle(i * PI / 2)
+		UiStyle.line(self, mid + d * 9.0, mid + d * 19.0, Color(UiStyle.PAPER, 0.85 * _a), 1.6)
+	UiStyle.say(self, UiStyle.text(), Vector2(at.x, mid.y + 48.0), words, 18, Color(UiStyle.PAPER if g.get("loaded", false) else UiStyle.AMBER, _a), 0.5)
+
 func _damage(at: Vector2) -> void:
 	var bad: Array = []
 	var open := _ship.holes.filter(func(h): return not h.patched).size()
 	if open > 0: bad.append(["hole", "Holed" if open == 1 else "Holed, %d places" % open])
 	if _ship.flood_total() > 0.08: bad.append(["flood", "Water in the hold"])
 	if Hud.num(_ship, "sail_damage") > 0.2: bad.append(["sail", "Sail torn"])
-	if _ship.get("rudder_ok") != null and Hud.num(_ship, "rudder_ok") < 0.5: bad.append(["rudder", "Rudder gone"])
+	if _ship.get("rudder_ok") != null and Hud.num(_ship, "rudder_ok") < 0.5: bad.append(["rudder", "Spare tiller" if _ship.get("rudder_jury") else "Rudder gone"])
 	if _ship.get("mast_ok") != null and Hud.num(_ship, "mast_ok") < 0.5: bad.append(["mast", "Mast down"])
 	_broken = not bad.is_empty()
 	if bad.is_empty():
