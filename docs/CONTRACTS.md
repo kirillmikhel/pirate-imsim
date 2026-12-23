@@ -84,7 +84,7 @@ Owns `Ship` from now on (core stub works already). Player and crew set `rudder, 
 
 ### CAPTAIN `people/captain/`
 `Captain` (movement, climbing, swimming, interaction, tools, fighting, carrying, disguise) and `CaptainCamera` (made by the captain, `Game.captain.cam`).
-- **State**: `at_station: String`, `items`, `knows`, `tool` (one of `Captain.TOOLS`: `lantern, hook, powder, cutlass, pistol, rum`, or `none`), `focus: Node3D`, `focus_text`, `hold_progress` 0..1, `visibility` 0..1, `noise_level` 0..1, `reload_progress` 0..1 (1 = loaded), `powder_charges`, `breath` 0..1, `poise` 0..1 (guard left when blocking), `beaten_down: bool`.
+- **State**: `at_station: String`, `items`, `knows`, `tool` (one of `Captain.TOOLS`: `lantern, hook, powder, cutlass, pistol, rum`, or `none`), `focus: Node3D`, `focus_text`, `hold_progress` 0..1, `visibility` 0..1, `noise_level` 0..1, `reload_progress` 0..1 (1 = loaded), `powder_charges` (= `items.powder`, starts at 3), `breath` 0..1, `poise` 0..1 (guard left when blocking), `beaten_down: bool`.
 - **Calls**: `take_station(s)`, `leave_station()`, `give(item, n := 1)`, `spend(item, n := 1) -> bool`, `climb(ship, points)`, `climb_route(route)`, `peek(ship, local_eye, local_dir)` first-person look through a keyhole or gap (any movement ends it), `carry(person)`, `put_down()`, `put_on(clothes)`, `watched_by() -> Person` (who can see the captain now, or null), `revive(health)` after `beaten`, `sees(person) -> bool`.
 - **Signals**: `beaten(by)`, `surrendered(to)`, `heard(ev, strength)` (ev as in `Sim.noise`; only noises whose source is out of sight), `tool_changed(tool)`, `item_changed(item, count)`, `whistled(loud)`, `coat_changed(clothes)`.
 - **Keys**: E act (hold), G put down the body / let go, 1-6 and wheel choose a tool (same number again = empty hands), LMB use, RMB aim / block / second use, F lantern shutter, V tap = soft whistle (12 m, lures one), hold = loud call (35 m, crew), Z spyglass (wheel zooms), X hold = change coat (new action `coat`).
@@ -94,7 +94,7 @@ Owns `Ship` from now on (core stub works already). Player and crew set `rudder, 
 - **`HidingPlace`**: `HidingPlace.make(ship, local_pos, prompt)`: a locker or a tarpaulin that swallows a body, or hides the captain (`exposure() == 0`).
 - **Interactables** may also have `interact_at(who) -> Vector3` when the thing to look at is not the node origin.
 
-**Added to `Person`, for everyone**: `exposure() -> float` 0..1, how easy they are to see now (light, posture, movement): guards' senses should use it. `strike(amount, by) -> String` every hand-to-hand blow: returns `hit, blocked, parried`; override to defend; a parried attacker gets `staggered`. `shove(dir, power, by)` (goes over a nearby rail). `staggered`, `dazzled` (seconds blind: senses should see nothing while > 0), `dive` 0..1 when swimming.
+**Added to `Person`, for everyone**: `exposure() -> float` 0..1, how easy they are to see now (light, posture, movement): guards' senses should use it. `strike(amount, by) -> String` every hand-to-hand blow: returns `hit, blocked` (`blocking`, front only) or `parried` (captain; the attacker is `staggered`). `shove(dir, power, by)` (goes over a nearby rail). `staggered`, `dazzled` (seconds blind: senses should see nothing while > 0), `dive` 0..1 when swimming.
 Optional methods the captain calls on a Person when present: `offer(item, who) -> bool` (rum or a paper held out to them), `on_grabbed(who)` / `on_released(who)` (takedown started / broken off).
 
 ### PEOPLE `people/npc/`, `people/crew/`

@@ -34,7 +34,7 @@ func tick(delta: float, control: bool) -> void:
 	if _scan <= 0 or (not _action.is_empty() and not is_instance_valid(_action.node)):
 		_scan = 5
 		_set_focus(_best())
-	if Input.is_action_just_pressed("interact") and not _swallow:
+	if Input.is_action_just_pressed("interact") and not _swallow and not c.being_asked():
 		_set_focus(_best())
 		if not _action.is_empty():
 			_begin()

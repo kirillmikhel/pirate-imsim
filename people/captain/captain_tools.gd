@@ -16,6 +16,7 @@ var _whistle := -1.0
 var _flight := {}                              ## hook on its way {left, target}
 var _arc: MultiMeshInstance3D
 var _busy := 0.0
+var _shown := "none"
 
 func setup(captain: Captain) -> void:
 	c = captain
@@ -24,6 +25,7 @@ func setup(captain: Captain) -> void:
 
 func tick(delta: float, control: bool) -> void:
 	_busy = maxf(0.0, _busy - delta)
+	_keep_true()
 	_fly_hook(delta)
 	_reload(delta, control)
 	c.reload_progress = clampf(_load / RELOAD, 0.0, 1.0) if c.items.get("shot", 0) > 0 or _load >= RELOAD else 0.0
@@ -65,10 +67,10 @@ func tick(delta: float, control: bool) -> void:
 				_shoot()
 
 func _keys(delta: float) -> void:
-	for i in Captain.TOOLS.size():
+	for i in (0 if c.being_asked() else Captain.TOOLS.size()):
 		if Input.is_action_just_pressed("tool_%d" % (i + 1)):
 			choose("none" if c.tool == Captain.TOOLS[i] else Captain.TOOLS[i])
-	if not c.cam.spyglass:
+	if not c.cam.spyglass and not c.being_asked():
 		if Input.is_action_just_pressed("tool_next"): _cycle(1)
 		if Input.is_action_just_pressed("tool_prev"): _cycle(-1)
 	if Input.is_action_just_pressed("lantern"):
@@ -95,7 +97,7 @@ func _cycle(step: int) -> void:
 			return
 
 func _have(what: String) -> bool:
-	if what == "hook" and line:
+	if (what == "hook" and line) or (what == "powder" and _pour_left > 0.0):
 		return true
 	return what == "none" or c.items.get(NEEDS[what], 0) > 0
 
@@ -108,9 +110,25 @@ func choose(what: String) -> void:
 	if c.carrying and what != "none":
 		return
 	c.tool = what
+	_busy = 0.08
+	_show_tool()
+
+## Belongings can also change from outside (searched, disarmed, given): hands always show what is really there.
+func _keep_true() -> void:
+	if not _have(c.tool):
+		c.tool = "none"
+	if c.tool != _shown:
+		_show_tool()
+	if lantern and c.items.get("lantern", 0) <= 0:
+		_lantern_gone()
+	elif lantern == null and c.items.get("lantern", 0) > 0 and _busy <= 0.0:
+		_refresh_lantern()
+
+func _show_tool() -> void:
+	var what: String = c.tool
+	_shown = what
 	c.weapon_out = what in ["cutlass", "pistol"]
 	_last_grain = Vector3.INF
-	_busy = 0.08
 	c.model.set_pose("")
 	c.model.hold(null if what in ["none", "lantern"] else Gear.prop({"rum": "bottle"}.get(what, what)), "R")
 	c.tool_changed.emit(what)

@@ -9,12 +9,12 @@ static func prop(what: String) -> Node3D:
 		for k in ProjectSettings.get_global_class_list():
 			if k["class"] == "Props":
 				_props = load(k.path)
-	if _props:
+	if _props and what != "powder":
 		var n = _props.make(what)
 		if n:
 			return n
 	var size: Vector3 = {"lantern": Vector3(0.14, 0.22, 0.14), "cutlass": Vector3(0.04, 0.06, 0.75), "pistol": Vector3(0.05, 0.1, 0.34),
-		"hook": Vector3(0.18, 0.18, 0.18), "bottle": Vector3(0.09, 0.26, 0.09)}.get(what, Vector3.ONE * 0.16)
+		"hook": Vector3(0.18, 0.18, 0.18), "powder": Vector3(0.1, 0.2, 0.07), "bottle": Vector3(0.09, 0.26, 0.09)}.get(what, Vector3.ONE * 0.16)
 	var b := BoxMesh.new()
 	b.size = size
 	var m := StandardMaterial3D.new()

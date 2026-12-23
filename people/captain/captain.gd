@@ -18,7 +18,7 @@ const DIVE_SECONDS := 15.0
 
 var at_station := ""                       ## "", "helm", "gun_p"... while the player works a ship job
 var tool := "none"
-var items := {"lantern": 1, "hook": 1, "powder": 1, "whistle": 1, "pistol": 1, "shot": 6, "cutlass": 1, "rum": 2}
+var items := {"lantern": 1, "hook": 1, "powder": 3, "whistle": 1, "pistol": 1, "shot": 6, "cutlass": 1, "rum": 2}
 var knows := {}
 var focus: Node3D
 var focus_text := ""
@@ -26,7 +26,9 @@ var hold_progress := 0.0
 var visibility := 0.0
 var noise_level := 0.0
 var reload_progress := 1.0
-var powder_charges := 3
+var powder_charges: int:                   ## the flask is counted like any other item
+	get: return items.get("powder", 0)
+	set(v): items["powder"] = v
 var breath := 1.0
 var poise := 1.0
 var beaten_down := false
@@ -45,6 +47,7 @@ var _vel := Vector3.ZERO                   ## smoothed walking velocity, world s
 var _station: Node3D
 var _climb_dir := 0.0
 var _climb_key := 0.0
+var _from_inside := false
 var _climb_noise := 0.0
 var _own_route := false
 var _mantle := {}
@@ -53,6 +56,7 @@ var _give_up := 0.0
 var _hurt_at := -99.0
 var _head := 1.7
 var _winded := false
+var _asked_by: Node3D                      ## someone waits for an answer: 1-6, the wheel and E belong to that
 
 func _ready() -> void:
 	super()
@@ -71,6 +75,8 @@ func _ready() -> void:
 		add_child(part)
 		part.setup(self)
 	Sim.noise.connect(_on_noise)
+	Game.challenge.connect(func(npc: Node3D, target: Node3D, _options: Array): if target == self or target == ship: _asked_by = npc)
+	Game.challenge_over.connect(func(npc: Node3D, _ok: bool): if npc == _asked_by: _asked_by = null)
 	_make_camera.call_deferred()
 
 func _make_camera() -> void:
@@ -124,6 +130,9 @@ func _physics_process(delta: float) -> void:
 	if Sea.time - _hurt_at > 12.0 and health < 60.0 and not beaten_down:
 		health = minf(60.0, health + delta * 1.5)
 	model.update_motion(self, delta)
+
+func being_asked() -> bool:
+	return is_instance_valid(_asked_by)
 
 func _stick() -> Vector2:
 	return Input.get_vector("left", "right", "forward", "back")
@@ -339,6 +348,7 @@ func _start_climb(r: ClimbRoute) -> void:
 	_climb_dir = 0.0
 	tools.choose("none")
 	r.mount(self)
+	_from_inside = r.riders[self] > r.length * 0.6
 
 ## W and S move along the route: up and down on steep parts, away from and toward the camera on level ones.
 ## The direction is kept while the key is held, so rounding a corner never turns the captain back.
@@ -358,6 +368,10 @@ func _climb(delta: float) -> void:
 	elif _climb_dir == 0.0 or signf(stick.y) != _climb_key:
 		var along := route.deck.global_basis * route.tangent(route.riders[self])
 		var way := signf(along.y) if absf(along.y) > 0.5 else (1.0 if along.dot(cam.flat_forward()) >= 0.0 else -1.0)
+		if along.y < -0.5 and route.points[-1].y > route.points[0].y:
+			way = 1.0                          # the last step down inside the rail
+			if _from_inside:
+				way = signf(stick.y)           # setting out: whatever is pressed, it leads out
 		_climb_dir = way * -signf(stick.y) if _climb_dir == 0.0 else -_climb_dir
 		_climb_key = signf(stick.y)
 	var hurry := Input.is_action_pressed("run")

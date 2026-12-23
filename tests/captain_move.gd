@@ -43,13 +43,22 @@ func run(p) -> void:
 	p.hold("forward"); await p.wait(3.2); p.release("forward"); await p.wait(0.2)
 	p.check(s.room_at(c.global_position) == "deck", "and up again to the " + s.room_at(c.global_position))
 
-	# prison ship: mantle from the main deck to the quarterdeck, 1.2 m up
+	# mantle onto a crate 1.25 m high, standing on the prison ship's main deck
 	var pr: Ship = n.ships.prison
-	c.place(pr.to_global(Vector3(0.0, 3.75, 5.2)))
+	var crate := StaticBody3D.new()
+	crate.collision_layer = 8
+	var cs := CollisionShape3D.new()
+	cs.shape = BoxShape3D.new()
+	cs.shape.size = Vector3(1.4, 1.25, 1.4)
+	crate.add_child(cs)
+	pr.add_child(crate)
+	crate.position = Vector3(2.6, 3.7 + 0.625, -4.0)
+	c.place(pr.to_global(Vector3(2.6, 3.75, -2.75)))
 	await p.wait(0.4)
-	await Drive.turn_to(p, pr.global_basis * Vector3(0, 0, 1))
+	await Drive.turn_to(p, pr.global_basis * Vector3(0, 0, -1))
 	await p.press("jump"); await p.wait(1.2)
-	p.check(pr.room_at(c.global_position) == "quarterdeck" and c.on_floor, "mantle onto the quarterdeck (%s)" % pr.to_local(c.global_position).snapped(Vector3.ONE * .1))
+	p.check(c.on_floor and absf(pr.to_local(c.global_position).y - 4.95) < 0.06, "mantle onto a crate 1.25 m high (%s)" % pr.to_local(c.global_position).snapped(Vector3.ONE * .1))
+	crate.queue_free()
 	# sneaking stops at a hatch
 	c.place(pr.to_global(Vector3(2.0, 3.75, 0.0)))
 	await p.wait(0.3)

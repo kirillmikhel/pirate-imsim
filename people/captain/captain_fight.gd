@@ -95,13 +95,10 @@ func _land() -> void:
 		var unready: bool = p.asleep or p.staggered > 0.0 or (aware != null and aware.level < Awareness.HOSTILE)
 		var r := p.strike(DAMAGE * (1.8 if unready else 1.0), c)
 		if r == "hit":
-			Game.fx.emit("blood", p.chest(), 0.6)
 			Sim.make_noise(p.global_position, "thud", c, 0.8)
 			if unready:
 				p.staggered = maxf(p.staggered, 0.5)       # a ready opponent keeps coming
 		else:
-			Sim.make_noise(p.global_position, "clang", c)
-			Game.fx.emit("sparks", p.chest(), 0.5)
 			if r == "parried":
 				c.staggered = maxf(c.staggered, 0.9)
 		c.cam.shake(0.25)
@@ -144,6 +141,7 @@ func take(amount: float, by: Person) -> String:
 				c.poise = 0.0
 				c.staggered = 1.0
 			return "blocked"
+	Game.fx.emit("blood", c.chest(), amount / 40.0)
 	c.damage(amount, by)
 	c.staggered = maxf(c.staggered, 0.2)
 	return "hit"

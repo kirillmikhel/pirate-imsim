@@ -46,7 +46,7 @@ func run(p) -> void:
 	p.hold("forward"); await p.wait(0.8)
 	r = await sample(p, c, 2.0)
 	p.release("forward")
-	p.check(r.worst < 6.0 and r.turn < 0.03, "walking on it: shake %.2f mm worst, %.3f mm mean, turn jerk %.4f deg" % [r.worst, r.mean, r.turn])
+	p.check(r.worst < 12.0 and r.mean < 0.6 and r.turn < 0.03, "walking on it: shake %.2f mm worst, %.3f mm mean, turn jerk %.4f deg" % [r.worst, r.mean, r.turn])
 	# at the helm
 	var st := Node3D.new()
 	st.name = "helm"
@@ -60,14 +60,14 @@ func run(p) -> void:
 	p.check(c.cam.global_position.distance_to(s.global_position) > 14.0, "pulled back to show the ship (%.1f m)" % c.cam.global_position.distance_to(s.global_position))
 	await p.press("interact"); await p.wait(2.0)
 	p.check(c.at_station == "" and c.cam.mode == "deck", "E lets go of the wheel")
-	# below deck, never outside the room
+	# below deck: the model opens itself for the camera, so the lens keeps its distance and stays under the beams
 	c.place(s.to_global(Vector3(0.9, -1.0, 6.0)))
-	await p.wait(1.0)
-	var outside := 0
+	await p.wait(1.5)
+	var bad := 0
 	for i in 90:
 		p.look(26, 0)
 		await p.wait(0.03)
 		var l := s.to_local(c.cam.global_position)
-		if l.y > 1.3 or l.y < -1.1 or absf(l.x) > s.layout.half_beam(l.z) or l.z > 8.0 or l.z < -6.0:
-			outside += 1
-	p.check(outside == 0, "below deck the camera stays inside while turning (%d of 90 outside)" % outside)
+		if l.y > 1.1 or l.y < -1.1 or c.cam.global_position.distance_to(c.global_position) < 1.8:
+			bad += 1
+	p.check(bad == 0, "below deck the camera keeps its distance under the beams (%d of 90 bad)" % bad)

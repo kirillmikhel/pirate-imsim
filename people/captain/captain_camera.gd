@@ -4,7 +4,7 @@ class_name CaptainCamera extends Camera3D
 ## It takes only part of the ship's roll, which keeps the horizon calm while the deck still visibly moves.
 
 const FOLLOW := {                              # distance, shoulder, height above feet, field of view
-	"deck": [3.0, 0.5, 1.66, 66.0], "indoor": [1.75, 0.4, 1.6, 72.0], "aim": [1.45, 0.52, 1.62, 50.0],
+	"deck": [3.0, 0.5, 1.66, 66.0], "indoor": [2.35, 0.42, 1.74, 70.0], "aim": [1.75, 0.56, 1.68, 52.0],
 	"swim": [3.4, 0.0, 1.75, 66.0], "climb": [3.1, 0.35, 1.5, 68.0], "down": [3.4, 0.0, 0.5, 60.0],
 }
 const ROLL_SHARE := 0.35
@@ -28,8 +28,8 @@ var _free := 3.0                               ## how far back the camera may be
 var _free_side := 0.5
 var _peek := {}                                ## {eye, yaw, pitch, moved}
 var _align := 0.0
-var _cut_ship: Ship
-var _cut_tick := 0
+var _model: Node
+var _model_ship: Ship
 var _shake := 0.0
 var _probe := SphereShape3D.new()
 
@@ -167,7 +167,7 @@ func _follow(feet: Vector3, view: Basis, delta: float) -> void:
 	for i in 4:
 		var w: float = want[i]
 		if captain.sneaking and mode in ["deck", "indoor", "aim"]:
-			w += [-0.45, 0.04, -0.5, -3.0][i]
+			w += [-0.3, 0.04, -0.34, -3.0][i]
 		elif mode == "climb" and i == 2 and captain.peeking_over:
 			w += 0.95
 		elif mode == "deck" and i == 3 and captain.flat_speed() > 3.5:
@@ -188,7 +188,7 @@ func _follow(feet: Vector3, view: Basis, delta: float) -> void:
 	if o > 0.0 and is_instance_valid(_orbit_ship) and _orbit_ship == _ship:
 		var l := _ship.layout
 		pivot = _pivot.lerp(Vector3(0, l.wall_top + l.length * 0.09, l.length * 0.12), o)
-		back = lerpf(back, l.length * 0.78 + 4.5, o)
+		back = lerpf(back, l.length * 0.66 + 3.6, o)
 		side *= 1.0 - o
 		fov = lerpf(_p[3], 64.0, o)
 	else:
@@ -198,14 +198,20 @@ func _follow(feet: Vector3, view: Basis, delta: float) -> void:
 	var phys := _frame_of(_ship, false)
 	var local_view := _frame.basis.inverse() * view
 	var skip: Array[RID] = []
-	if o > 0.35 and _ship:
+	# round the ship, or below deck where the model opens itself for the camera, her own planks do not count
+	if _ship and (o > 0.35 or (_model_of(_ship) and _ship.is_indoors(captain.chest()))):
 		skip.append(_ship.get_rid())
 	var room_side := _cast(phys, pivot, local_view.x * side, skip)
 	_free_side = minf(room_side, lerpf(_free_side, room_side, _ease(6.0, delta)))
 	var shoulder := pivot + local_view.x * _free_side
 	var room := _cast(phys, shoulder, local_view.z * back, skip)
 	_free = room if room < _free else lerpf(_free, room, _ease(4.5 if o < 0.01 else 9.0, delta))
-	var pos := _frame * (shoulder + local_view.z * _free)
+	var at := shoulder + local_view.z * _free
+	if mode in ["indoor", "aim"] and not skip.is_empty() and o < 0.35:       # keep the lens under the beams
+		var room_name := _ship.room_at(captain.chest())
+		if room_name != "":
+			at.y = minf(at.y, maxf(_ship.layout.rooms[room_name].floor + 2.12, feet.y + 1.85))
+	var pos := _frame * at
 	pos.y = maxf(pos.y, Sea.height(pos.x, pos.z) + 0.45)
 	_place(Transform3D(view, pos), delta)
 	captain.fade_model(_free < 0.55)
@@ -261,21 +267,18 @@ func _local_dir(d: Vector3) -> Vector3:
 func _ease(rate: float, delta: float) -> float:
 	return 1.0 - exp(-rate * delta)
 
-## Ask the ship model to fade what stands between the camera and the captain.
+## Ask the ship model to fade what stands between the lens and the captain. The model switches itself off again.
 func _cutaway() -> void:
-	_cut_tick -= 1
-	if _cut_tick > 0:
-		return
-	_cut_tick = 4
-	if _cut_ship != _ship and _in_tree(_cut_ship):
-		_tell_model(_cut_ship, "")
-	_cut_ship = _ship
-	if _in_tree(_ship):
-		var room := _ship.room_at(captain.chest())
-		_tell_model(_ship, room if _ship.is_indoors(captain.chest()) and not first_person() else "")
+	var m := _model_of(_ship)
+	if m and not first_person():
+		m.set_cutaway(_ship.room_at(captain.chest()), global_position)
 
-func _tell_model(s: Ship, room: String) -> void:
-	for n in s.get_children():
-		if n.has_method("set_cutaway"):
-			n.set_cutaway(room, global_position)
-			return
+func _model_of(s: Ship) -> Node:
+	if s != _model_ship or (_model and not is_instance_valid(_model)):
+		_model_ship = s
+		_model = null
+		if _in_tree(s):
+			for n in s.get_children():
+				if n.has_method("set_cutaway"):
+					_model = n
+	return _model
