@@ -77,7 +77,7 @@ func _stores() -> void:
 	things.coat_2 = Loose.make(ship, Vector3(3.2, _m("cable_in").y + 1.0, -6.4), "navy_coat", "a navy coat", "navy_coat", 1, Vector3(0.45, 0.8, 0.12))
 	# washing hung out over the side, within reach of a boat at the ladder
 	things.coat_ladder = Loose.make(ship, Vector3(5.0, 1.5, 0.3), "navy_coat", "a navy coat off the washing line", "navy_coat", 1, Vector3(0.45, 0.8, 0.12))
-	things.lamp_line = LampLine.new().on(ship, Vector3(-1.5, 0.7, 18.3))
+	things.lamp_line = LampLine.new().on(ship, Vector3(-3.1, 0.7, 18.2))
 	for at in [Vector3(-4.1, 0.95, 4.27), Vector3(-4.1, 0.95, 5.02), Vector3(-4.15, 0.95, -2.95), Vector3(-4.15, 0.95, -2.25), Vector3(4.1, 0.95, 4.55), Vector3(4.1, 0.95, 5.25)]:
 		_crates(at)
 	things.tool_locker = Locker.make(ship, _m("tool_locker"), "the tool locker", {"navy_coat": 1, "planks": 2, "powder": 1})

@@ -2,7 +2,7 @@ class_name LampLine extends Thing
 ## The line the stern lantern is lowered by, made fast low on the transom. With a hook it can be caught from the water.
 func _init() -> void:
 	super()
-	reach = 2.4
+	reach = 1.9
 	hold = 1.2
 
 func prompt_for(who: Person) -> String:

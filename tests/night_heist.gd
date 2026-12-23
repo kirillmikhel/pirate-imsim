@@ -129,6 +129,7 @@ func _chance(q: Vector3) -> void:
 
 func climb(r: ClimbRoute, down := false) -> bool:
 	if not await use(r): return await stuck("no prompt for " + r.prompt)
+	if not c.climbing and c.focus == r and not await use(r): return await stuck("cannot take hold: " + r.prompt)
 	var key := "back" if down else "forward"
 	p.hold(key)
 	var ok: bool = await p.until(func() -> bool: return not c.climbing, 25.0)
@@ -325,6 +326,10 @@ func _get_in() -> bool:
 		var foot := r.points[0]
 		await swim(func() -> Vector3: return s.to_global(foot), 1.3, 40.0)
 	await p.shot("heist_way_" + route)
+	if route == "ladder":                              # the starboard hand walks forward now and then: go up behind his back
+		var hand: Npc = night.prison_kit.folk["Sailor Moss" if Sim.night_hours() < 6.0 else "Sailor Bly"]
+		await p.until(func() -> bool: return hand.position.z < -5.0 and hand.facing().dot(s.global_basis.z) < 0.0, 60.0)
+		await sneak(true)
 	if not await climb(r): return false
 	if s.room_at(c.global_position + Vector3.UP * 0.1) != ROOM[route]: return await stuck("came out in the wrong place")
 	note("aboard, wet %.0f s, exposure %.2f" % [c.wet, c.exposure()])
@@ -353,7 +358,11 @@ func _reach_prisoner() -> bool:
 			if not await use(t.cable_cell_door): return await stuck("cable store door")
 		_:
 			if route == "ladder" and not await walk(s, Vector3(1.0, 0.95, 2.2)): return await stuck("down the main hatch")
-			if not await _take(night.prison_kit.folk["Marine Tull"]): note("could not take the marine")
+			var tull: Npc = night.prison_kit.folk["Marine Tull"]
+			var cook: Npc = night.prison_kit.folk["Cook Barrow"]
+			var waited := Sea.time                      # among the crates until the marine is forward and the cook minds his pot
+			await p.until(func() -> bool: return tull.position.z < -5.0 and (cook.position.z < -5.0 or cook.asleep or cook.facing().dot((c.global_position - cook.global_position).normalized()) < 0.2), 90.0)
+			note("waited %.0f s for the gap (Tull at %s)" % [Sea.time - waited, tull.position.snapped(Vector3.ONE * 0.1)])
 			if not t.cell_hatch.open:
 				if not await walk(s, Vector3(-1.4, 0.95, 0.2)): return await stuck("to the cell hatch")
 				if not t.cell_hatch.open and not await use(t.cell_hatch, 'Open'): return await stuck("cell hatch")
@@ -379,7 +388,7 @@ func _reach_prisoner() -> bool:
 	return true
 
 func _take(guard: Npc) -> bool:
-	for i in 90:                                       # stay in the dark until his back is turned, then close in
+	for i in 220:                                      # stay in the dark until his back is turned, then close in
 		if guard.unconscious > 0.0 or guard.dead or c.beaten_down: break
 		if c.global_position.distance_to(guard.global_position) < 1.7:
 			await Drive.aim_at(p, func() -> Vector3: return guard.global_position + Vector3.UP * 1.1)
