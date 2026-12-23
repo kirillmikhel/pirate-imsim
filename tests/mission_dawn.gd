@@ -12,9 +12,9 @@ func run(p) -> void:
 	p.check(not h.n.schedule.sailing and h.prison.anchor_down, "with nobody awake the anchor stays down")
 	for f: Person in h.n.prison_kit.folk.values():
 		f.unconscious = 0.0
-	Sim.hour = 4.95
+	Sim.hour = 4.4
 	var from := h.prison.global_position
-	p.check(await p.until(func(): return h.n.schedule.sailing, 60.0), "she sails at five (%s)" % Sim.clock_text())
+	p.check(await p.until(func(): return h.n.schedule.sailing, 100.0), "she sails at five (%s)" % Sim.clock_text())
 	p.check(await p.until(func(): return h.prison.global_position.distance_to(from) > 60.0, 90.0), "she is under way")
 	await h.at(h.prison, Vector3(-1.2, -1.8, 0.2))
 	p.check(h.room() == "cell", "you can still be aboard while she sails")

@@ -146,7 +146,8 @@ func hazard(yaw: float) -> float:
 func steer_to(dest: Vector3, delta: float, want_sail := 1.0) -> float:
 	var left := Vector2(dest.x - ship.global_position.x, dest.z - ship.global_position.z).length()
 	_course_t -= delta
-	var stuck := ship.wind_angle() < ship.no_go() and ship.speed < 2.0      # half way through the wind: finish the turn
+	# Half way through the wind: finish the turn. (Not if no course was chosen yet: at anchor she lies head to wind.)
+	var stuck := ship.wind_angle() < ship.no_go() and ship.speed < 2.0 and dir(heading).angle_to(-Sea.wind_dir) > deg_to_rad(ship.no_go())
 	if _course_t <= 0.0 and not (stuck and hazard(heading) < 0.7):
 		_course_t = 0.7
 		_choose(dest, blood_up or left < 60.0)

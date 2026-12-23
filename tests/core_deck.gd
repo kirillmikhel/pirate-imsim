@@ -1,5 +1,12 @@
 extends RefCounted
 ## Core: people stay put on moving ships, walk through every room, and are carried along.
+class Walker extends Npc:
+	func learn(_news: Dictionary, _by: Person) -> void:
+		pass
+class Blind extends Perception:
+	func look(_dt: float) -> void:
+		pass
+
 func run(p) -> void:
 	var n = p.get_tree().current_scene
 	var s: Ship = n.ships.sloop
@@ -16,11 +23,12 @@ func run(p) -> void:
 	p.check(slip < 0.05, "no slip on a sailing, turning ship (%.3f m, speed %.1f)" % [slip, s.speed])
 	for sid in ["prison", "sloop"]:
 		var ship: Ship = n.ships[sid]
-		var npc := Npc.new()
+		var npc := Walker.new()
 		npc.faction = ship.faction             # a stranger would be stopped by the watch
 		npc.clothes = "navy" if ship.faction == "navy" else "plain"
 		n.add_child(npc)
-		Sim.noise.disconnect(npc.perception.hear)     # nothing may distract it
+		Sim.noise.disconnect(npc.perception.hear)     # nothing may distract it: an unlocked powder door is worth a search
+		npc.perception = Blind.new(npc)
 		npc.place(ship.mark("spawn") + Vector3.UP * 0.1)
 		await p.wait(0.5)
 		p.check(npc.ship == ship, sid + ": npc aboard")

@@ -38,11 +38,14 @@ static func step(s: Ship, delta: float) -> void:
 	var bite := clampf(s.speed / (sp.top * 0.38), -0.5, 1.0)
 	if irons:
 		bite = absf(bite)                          # making sternway the helm is reversed; the crew know that
+	var stalled: bool = canvas > 0.1 and angle < s.no_go() + 25.0 and s.speed < sp.top * 0.2
+	if stalled:
+		bite = absf(bite)
 	var turn: float = -s.rudder * sp.turn * bite * s.rudder_power()
 	if held:
 		var lie := wrapf(atan2(Sea.wind_dir.x, Sea.wind_dir.z) - s._yaw, -PI, PI)       # rides head to wind
 		turn = clampf(lie * 0.05, -0.02, 0.02) + sin(Sea.time * 0.11 + s.get_instance_id() % 7) * 0.004
-	elif irons and canvas > 0.1 and s.speed < sp.top * 0.2:
+	elif stalled and (irons or absf(s.rudder) > 0.25):          # keep it up until she draws, or she hangs on the edge of the wind
 		# Crew back the headsail and push the bow off, the way the helm asks or the way she already leans.
 		var way: float = signf(s.rudder) if absf(s.rudder) > 0.25 else (signf(wl.x) if wl.x != 0.0 else 1.0)
 		turn -= way * sp.fall_off

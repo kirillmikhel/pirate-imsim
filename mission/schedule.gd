@@ -15,6 +15,8 @@ var _second := false
 var _tick := 0.0
 var _missed := 0
 var _called := false
+var _pilot: ShipPilot
+var _heaving := false                      ## the anchor watch is at the winch, so that she can go at five
 
 func _physics_process(delta: float) -> void:
 	_tick += delta
@@ -31,6 +33,8 @@ func _physics_process(delta: float) -> void:
 		var o := _officer()
 		if o:
 			Game.say(o, o.person_name, "All hands! All hands to the anchor! We sail for the fort at five!", "shout")
+	if not sailing and t >= PrisonShip.SAILS - 0.48 and t < PrisonShip.SAILS:
+		_heave_short()
 	if not sailing and t >= PrisonShip.SAILS and t < 13.0:
 		_try_to_sail()
 
@@ -58,7 +62,7 @@ func _hourly_lamp(t: float) -> void:
 
 ## Cut loose, she drifts. If someone aboard notices and three free hands reach the bow, the second anchor goes down.
 func _mind_the_cable(_t: float) -> void:
-	if sailing or ship.anchor_down or _second:
+	if sailing or _heaving or ship.anchor_down or _second:
 		_adrift = 0.0
 		return
 	_adrift += 0.5
@@ -86,13 +90,24 @@ func _mind_the_cable(_t: float) -> void:
 			ship.anchor_down = true
 		Game.say(o, o.person_name, "She holds! Who cut that cable?", "shout")
 
+## The anchor takes over a minute to come home, so they start early.
+func _heave_short() -> void:
+	var enough := prison.hands_awake() >= 4 and _officer() != null
+	if enough and ship.anchor_down and not ship.weighing:
+		_heaving = true
+		ship.anchor_down = false
+	elif not enough and ship.weighing:
+		ship.anchor_down = true
+
 func _try_to_sail() -> void:
 	var hands := prison.hands_awake()
 	var o := _officer()
 	if hands < 4 or o == null:
 		return                            # nobody to raise the anchor: she stays where she is
 	sailing = true
-	ship.anchor_down = false
+	if ship.anchor_down and not ship.weighing:
+		ship.anchor_down = false
+	_pilot = ShipPilot.new(ship)
 	Game.say(o, o.person_name, "Anchor's up! Make sail for the fort!", "shout")
 	sailed.emit()
 
@@ -106,9 +121,7 @@ func _steer() -> void:
 		ship.sail_set = move_toward(ship.sail_set, 0.0, 0.01)
 		return
 	var goal: Vector3 = COURSE[_leg]
-	var to := goal - ship.global_position
-	to.y = 0
-	if to.length() < 45.0:
+	if _pilot.steer_to(goal, get_physics_process_delta_time(), 0.75) < 45.0:
 		if _leg == COURSE.size() - 1:
 			ship.sail_set = 0.0
 			ship.anchor_down = true
@@ -117,6 +130,3 @@ func _steer() -> void:
 			set_physics_process(false)
 			return
 		_leg += 1
-	ship.sail_set = 0.75
-	var f := ship.forward()
-	ship.rudder = clampf(-f.signed_angle_to(to, Vector3.UP) * 1.6, -1.0, 1.0)
