@@ -98,6 +98,7 @@ func traits() -> Dictionary:
 # --- moving -------------------------------------------------------------------
 func move(delta: float) -> void:
 	_board_check()
+	collision_layer = 0 if dead or unconscious > 0.0 else 4      # nobody trips over a body lying in a doorway
 	staggered = maxf(0.0, staggered - delta)
 	dazzled = maxf(0.0, dazzled - delta)
 	if climbing or carried_by or hidden_in:

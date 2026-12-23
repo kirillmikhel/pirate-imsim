@@ -106,6 +106,9 @@ func _fit_sloop(s: Ship) -> void:
 		s.call("load_cargo", 10.0)
 	elif not "cargo" in s:
 		s.load_tons = 10.0
+	for side in ["ladder_p", "ladder_s"]:          # or nobody who swims back gets aboard again
+		var foot: Vector3 = s.layout.marks[side]
+		things["sloop_" + side] = ClimbRoute.make(s, [foot + Vector3(0, -0.7, 0), Vector3(foot.x, s.layout.floors[0].y, foot.z), Vector3(foot.x * 0.68, s.layout.floors[0].y, foot.z)], "Climb aboard")
 	things.sloop_chest = Locker.make(s, Vector3(-1.5, -1.1, 7.2), "your sea chest", {"navy_coat": 1, "transfer_order": 1, "rum": 1})
 
 # --- people -----------------------------------------------------------------------

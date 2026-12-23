@@ -108,7 +108,7 @@ func _has_things(p: Person) -> bool:
 	var i = p.get("items")
 	return i is Dictionary and not i.is_empty()
 
-## From behind, on someone who does not know. Friends are never offered.
+## From behind, on someone who does not know, or from any side while a lantern in the face has blinded him. Friends are never offered.
 func can_take_down(p: Person) -> bool:
 	if p.faction in ["crew", "prisoner"] or p.carried_by or c.carrying or c.swimming or not c.on_floor:
 		return false
@@ -116,6 +116,8 @@ func can_take_down(p: Person) -> bool:
 	if absf(to.y) > 0.7 or Vector2(to.x, to.z).length() > 1.55:
 		return false
 	if p.asleep:
+		return true
+	if p.dazzled > 0.3 and p.can_act():
 		return true
 	var aware = p.get("awareness")
 	if aware and aware.level >= Awareness.HOSTILE and p.staggered <= 0.0:

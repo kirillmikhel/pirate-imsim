@@ -156,6 +156,8 @@ func toggle_lantern() -> void:
 	elif c.swimming and not lantern.lit:
 		Game.hint.emit("It will not burn in the water.")
 	else:
+		if not lantern.lit and c.at_station == "" and not c.climbing:
+			c.face(c.cam.flat_forward(), 1.0)      # the light goes where you look
 		lantern.set_lit(not lantern.lit)
 		Sim.make_noise(c.chest(), "sneak", c)
 

@@ -10,6 +10,7 @@ var sloop: Ship
 var route := ""
 var t0 := 0.0
 var worst := 0
+var _flash_at := -9.0
 var inside := 0                       ## frames with the lens in the hull or under water
 
 const OUTSIDE := {"cable": Vector3(0.4, -1.3, -29.0), "ladder": Vector3(10.0, -1.3, -1.0), "gunport": Vector3(-10.0, -1.3, 2.6), "stern": Vector3(0.0, -1.3, 24.0)}
@@ -138,7 +139,7 @@ func _leave_sloop() -> bool:
 		var rope: Node3D
 		for n in boat.get_children():
 			if n.has_method("interact_prompt") and "rope" in str(n.get_script().resource_path) + n.name.to_lower() or n.has_method("interact_prompt") and n.interact_prompt(c) == "Haul the boat alongside": rope = n
-		if not await walk(sloop, Vector3(0.6, 1.35, 8.0)): return await stuck("cannot walk to the stern")
+		if not await walk(sloop, Vector3(0.9, 1.35, 7.4)): return await stuck("cannot walk to the stern")
 		if rope and not await use(rope, "Haul"): return await stuck("cannot haul the boat in")
 		await p.wait(8.0)
 		note("boat lies at %s" % sloop.to_local(boat.global_position).snapped(Vector3.ONE * 0.1))
@@ -175,6 +176,11 @@ func _leave_sloop() -> bool:
 		await p.wait(4.0)
 		note("boat at %s" % s.to_local(boat.global_position).snapped(Vector3.ONE * 0.1))
 		await p.press("interact")
+		await Drive.walk_to(p, func() -> Vector3: return boat.to_global(Vector3(0, 0, -1.0)), 0.3, 3.0)
+		for n in boat.get_children():
+			if n.has_method("interact_prompt") and n.interact_prompt(c) == "Tie up here": await use(n, "Tie up")
+		await p.wait(6.0)
+		note("moored at %s" % s.to_local(boat.global_position).snapped(Vector3.ONE * 0.1))
 		return true
 	if not await walk(sloop, Vector3(-2.0, 1.35, 0.4)): return await stuck("cannot walk to the rail")
 	p.hold("forward")
@@ -258,10 +264,24 @@ func _take(guard: Npc) -> bool:
 		if c.focus == guard and c.focus_text == "Take down":
 			await p.shot("heist_takedown")
 			await use(guard, "Take down", 1.0)
+			if c.tools.lantern and c.tools.lantern.lit: await p.press("lantern")
+			continue
+		if guard.awareness.level > 0 and guard.can_act() and c.global_position.distance_to(guard.global_position) < 2.4 \
+				and guard.facing().dot((c.global_position - guard.global_position).normalized()) > 0.5 and Sea.time > _flash_at:
+			_flash_at = Sea.time + 6.5                     # found out: the lantern in his face
+			await Drive.aim_at(p, func() -> Vector3: return guard.global_position + Vector3.UP * 1.1)
+			if c.tools.lantern and c.tools.lantern.lit: await p.press("lantern")
+			await p.press("lantern")
+			note("flashed him: blind %.1f s" % guard.dazzled)
+			await Drive.walk_to(p, func() -> Vector3: return guard.global_position, 1.1, 1.0)
+			await use(guard, "Take down", 0.8)
+			if c.tools.lantern and c.tools.lantern.lit: await p.press("lantern")
 			continue
 		var to := c.global_position - guard.global_position
 		if guard.facing().dot(to.normalized()) > 0.1 and to.length() > 2.0:
 			await p.wait(0.5)
+			if i % 24 == 23 and to.length() < 11.0:        # he will not turn round by himself: lure him
+				await p.press("whistle"); note("whistled")
 			continue
 		await walk(s, s.to_local(guard.global_position + guard.global_basis.z * 0.8), 0.6, 1.2)
 	return guard.unconscious > 0.0 or guard.dead
@@ -287,6 +307,16 @@ func _get_out() -> bool:
 
 func _home() -> void:
 	var v: Prisoner = night.prisoner
+	var boat: Ship = night.ships.rowboat
+	if boat.towed_by:                                         # into the boat from the water, and out again
+		c.place(boat.to_global(Vector3(2.4, -1.0, 0.3)))
+		await p.wait(0.6)
+		for i in 10:
+			await Drive.turn_to(p, boat.global_position - c.global_position)
+			await p.press("jump"); await p.wait(0.5)
+			if c.ship == boat: break
+		p.check(c.ship == boat, "a swimmer can haul himself into the boat (focus '%s')" % c.focus_text)
+		if c.ship: c.go_aboard(null)
 	c.place(sloop.to_global(Vector3(-9.0, -1.3, 3.0)))        # open water, shortened
 	v.go_aboard(null)
 	v.global_position = sloop.to_global(Vector3(-11.0, -1.3, 3.0))

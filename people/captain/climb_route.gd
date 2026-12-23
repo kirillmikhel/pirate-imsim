@@ -133,7 +133,7 @@ func interact_at(who: Node3D) -> Vector3:
 	return deck.to_global(at(nearest_t(deck.to_local(who.global_position)))) + Vector3.UP * 1.1   # where the hands go
 
 func interact_range() -> float:
-	return 2.1
+	return 2.5
 
 func interact_prompt(who: Person) -> String:
 	if who.climbing or who.carrying and not who.carrying is Person:

@@ -370,8 +370,8 @@ func _climb(delta: float) -> void:
 		var way := signf(along.y) if absf(along.y) > 0.5 else (1.0 if along.dot(cam.flat_forward()) >= 0.0 else -1.0)
 		if along.y < -0.5 and route.points[-1].y > route.points[0].y:
 			way = 1.0                          # the last step down inside the rail
-			if _from_inside:
-				way = signf(stick.y)           # setting out: whatever is pressed, it leads out
+		if _from_inside and route.riders[self] > route.length - 0.6:
+			way = signf(stick.y)               # setting out: whatever is pressed, it leads out
 		_climb_dir = way * -signf(stick.y) if _climb_dir == 0.0 else -_climb_dir
 		_climb_key = signf(stick.y)
 	var hurry := Input.is_action_pressed("run")

@@ -283,6 +283,18 @@ func _follow_ashore(at: Vector3, pace: float) -> void:
 
 func _go_over(at: Vector3) -> void:
 	var local := n.ship.to_local(at)
+	var out := _way_out(at) if n.ship.is_indoors(n.global_position) else null
+	if out:
+		var sill := n.ship.nav.nearest_pos(out.points[-1])
+		if n.position.distance_to(sill) < 1.0:
+			n._path.clear()
+			out.interact(n)
+			return
+		if n.arrived() and Sea.time > _follow_at:
+			_follow_at = Sea.time + REPATH
+			path_to(sill)
+		step(Npc.BRISK)
+		return
 	if n.ship.is_indoors(n.global_position) or absf(n.position.x) < n.ship.layout.half_beam(n.position.z) - 1.1:
 		if n.arrived() and Sea.time > _follow_at:
 			_follow_at = Sea.time + REPATH
@@ -290,6 +302,19 @@ func _go_over(at: Vector3) -> void:
 		step(Npc.BRISK)
 	else:
 		jump_overboard()
+
+## The window, gunport or hole that leads out nearest to somebody in the water, if it is worth taking from here.
+func _way_out(at: Vector3) -> ClimbRoute:
+	var best: ClimbRoute = null
+	var least := INF
+	for r: ClimbRoute in n.get_tree().get_nodes_in_group("climb_route"):
+		if r.deck != n.ship or r.points[0].y > 1.0 or not n.ship.is_indoors(n.ship.to_global(r.points[-1] + Vector3.UP * 0.3)):
+			continue
+		var cost := n.ship.to_global(r.points[0]).distance_to(at) + n.position.distance_to(r.points[-1])
+		if cost < least:
+			least = cost
+			best = r
+	return best
 
 ## Step or leap to a vessel lying alongside.
 func cross_to(s: Ship) -> void:

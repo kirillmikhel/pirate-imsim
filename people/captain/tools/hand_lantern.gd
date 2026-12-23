@@ -34,6 +34,8 @@ func _dazzle() -> void:
 		var d := to.length()
 		if d < 4.5 and holder.facing().dot(to / d) > 0.75 and p.facing().dot(-to / d) > 0.4 and Sim.ambient_light < 0.5:
 			p.dazzled = maxf(p.dazzled, 2.6 - d * 0.3)
+			if holder == Game.captain and p.faction == "navy":
+				Game.hint.emit("He is blinded. Close in and hold [E] to take him down, even from the front.")
 
 func _process(delta: float) -> void:
 	_dazzle_rest -= delta

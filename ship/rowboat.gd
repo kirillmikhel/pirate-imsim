@@ -153,7 +153,13 @@ class Painter extends Node3D:
 		position = Vector3(0, 0.5, -1.7)
 		add_to_group("interactable")
 	func interact_range() -> float:
-		return 5.0 if boat.towed_by else 3.4
+		return 1.9 if boat.towed_by else 3.4
+	## Aboard the ship that tows her, the line is made fast at the stern rail.
+	func interact_at(who: Person) -> Vector3:
+		if boat.towed_by and boat.towed_by == who.ship:
+			var l := boat.towed_by.layout
+			return boat.towed_by.to_global(Vector3(1.0, l.floors[0].y + 0.8, l.length * 0.5 - 0.7))
+		return global_position
 	func interact_prompt(who: Person) -> String:
 		if boat.gone or boat.crew_jobs.get("helm") == who and absf(boat.speed) > 1.5:
 			return ""
