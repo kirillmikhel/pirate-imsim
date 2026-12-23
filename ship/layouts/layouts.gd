@@ -108,7 +108,7 @@ static func prison() -> ShipLayout:
 		"cell_cage_min": Vector3(1.0, d3, -2.2), "cell_cage_max": Vector3(4.6, d2, 2.6), "cage_door": Vector3(1.0, d3, 0.2),
 		"prisoner": Vector3(3.0, d3, 0.4), "cell_guard": Vector3(-1.2, d3, 3.2),
 		"powder_1": Vector3(3.2, d3, 8.6), "powder_2": Vector3(3.2, d3, 9.8), "powder_3": Vector3(2.2, d3, 9.2), "powder_4": Vector3(-2.8, d3, 8.6), "powder_5": Vector3(-1.8, d3, 8.6),
-		"lamp_main": Vector3(1.6, d1 + 2.2, 3.4), "lamp_fore": Vector3(-1.2, d1 + 2.0, -8.4), "lamp_stern": Vector3(0, q + 2.0, 17.6),
+		"sails": Vector3(-2.0, d1, -4.6), "lookout": Vector3(-1.6, d1, -15.4), "lamp_main": Vector3(1.6, d1 + 2.2, 3.4), "lamp_fore": Vector3(-1.2, d1 + 2.0, -8.4), "lamp_stern": Vector3(0, q + 2.0, 17.6),
 		"lamp_gun": Vector3(-1.2, d2 + 2.2, -3.0), "lamp_crew": Vector3(0.4, d2 + 2.2, -7.2), "lamp_cabin": Vector3(-0.6, d2 + 2.6, 9.6), "lamp_cell": Vector3(-0.6, d3 + 2.2, 2.6),
 		"spawn": Vector3(-1.5, d1, 2.6), "flag": Vector3(0, 22, 17.0)}
 	l.solids = [AABB(Vector3(2.7, d2, -3.2), Vector3(1.1, 1.0, 1.1)), AABB(Vector3(-2.0, d2, 10.2), Vector3(1.6, 0.8, 0.8)),
