@@ -211,6 +211,8 @@ func hear(ev: Dictionary) -> void:
 			return                                 # you sleep through your own shipmates
 		if (kind in ["bell", "pistol", "cannon", "blast"] and h > 0.12 or h > 0.55) and randf() > n.drunk:
 			n.wake("bell" if kind == "bell" else "")
+			if kind == "bell":
+				_strokes.append(Sea.time)              # the stroke that woke you counts
 		return
 	if friend and src is Npc and _understand(src, kind, h, ev):
 		return

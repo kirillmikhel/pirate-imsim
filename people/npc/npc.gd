@@ -561,8 +561,11 @@ func _do_work(what: String, at: Vector3, e: Dictionary, delta: float) -> void:
 		return
 	match what:
 		"sleep":
-			travel.lie_down(at)
-			mode = "sleep"
+			if unsettled > 0.0 or alarm_known:         # just shaken awake: sits up and listens for a while
+				_idle(delta)
+			else:
+				travel.lie_down(at)
+				mode = "sleep"
 		"man", "work":
 			_take_job(e.get("job", ""))
 			_idle(delta)

@@ -3,7 +3,7 @@ class_name Senses extends RefCounted
 
 const NIGHT_REACH := 4.5            ## metres at which a person is just made out in near darkness
 const LIGHT_REACH := 44.0           ## added when fully exposed (see Person.exposure)
-const RATE := 1.5                   ## ladder steps per second at perfect visibility
+const RATE := 1.15                  ## ladder steps per second at perfect visibility
 
 static var _frame := -1
 static var _people: Array[Person] = []

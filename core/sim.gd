@@ -44,6 +44,9 @@ func hearing(ev: Dictionary, ear: Vector3, ear_ship: Ship = null) -> float:
 		d += s.sound_loss(ev.pos, ear)
 	return clampf(1.0 - d / maxf(ev.loud, 0.01), 0.0, 1.0)
 
+## How fast lamplight fades: pools of light with gloom between them.
+const LAMP_FALL := 1.7
+
 # --- Light -----------------------------------------------------------------
 ## Lamps are nodes in group "lamp" with: `lit: bool`, `reach: float`, global_position.
 func light_at(pos: Vector3) -> float:
@@ -53,12 +56,15 @@ func light_at(pos: Vector3) -> float:
 	for lamp in get_tree().get_nodes_in_group("lamp"):
 		if not lamp.lit:
 			continue
-		var d: float = lamp.global_position.distance_to(pos)
+		var from: Vector3 = lamp.global_position
+		var d := from.distance_to(pos)
 		if d > lamp.reach:
 			continue
-		if s and s.sound_loss(lamp.global_position, pos) > 4.0:
-			continue   # another room, closed off
-		l += pow(1.0 - d / lamp.reach, 1.4)
+		if s:
+			d = s.light_path(from, pos)        # decks and bulkheads stop it, an open hatch lets a shaft through
+			if d > lamp.reach:
+				continue
+		l += pow(1.0 - d / lamp.reach, LAMP_FALL)
 	return clampf(l, 0.0, 1.0)
 
 # --- News ------------------------------------------------------------------

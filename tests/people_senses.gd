@@ -27,7 +27,11 @@ func run(probe) -> void:
 	night.schedule.set_physics_process(false)
 	night.story.set_physics_process(false)
 	night.ledger.set_physics_process(false)
-	await p.wait(0.3)
+	for l in p.get_tree().get_nodes_in_group("lamp"):         # her own lamps out: this test brings its own light
+		if s.is_ancestor_of(l):
+			l.set_lit(false)
+	Sim.hour = 23.0                                           # moonlight, not the last of dusk
+	await p.wait(0.5)
 	actor = Actor.new()
 	s.add_child(actor)
 	actor.ship = s

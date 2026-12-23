@@ -197,6 +197,21 @@ func sound_loss(a: Vector3, b: Vector3) -> float:
 	_loss_cache[key] = r
 	return r
 
+## Metres light travels from a to b: straight in the same room or under the open sky, else through one open door or hatch.
+func light_path(a: Vector3, b: Vector3) -> float:
+	var ra := room_at(a) if contains(a) else ""
+	var rb := room_at(b) if contains(b) else ""
+	var open_a: bool = ra == "" or not layout.rooms[ra].indoors
+	var open_b: bool = rb == "" or not layout.rooms[rb].indoors
+	if ra == rb or open_a and open_b:
+		return a.distance_to(b)
+	var best := INF
+	for p in layout.portals:
+		if (p[0] == ra and p[1] == rb or p[0] == rb and p[1] == ra) and portal_open.get(p[3], true):
+			var gap := to_global(p[2] + Vector3.UP * (0.0 if layout.rooms[p[0]].floor != layout.rooms[p[1]].floor else 1.2))
+			best = minf(best, (a.distance_to(gap) + gap.distance_to(b)) * 1.25)
+	return best
+
 func forward() -> Vector3:
 	return -global_basis.z
 

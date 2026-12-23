@@ -37,10 +37,12 @@ func run(probe) -> void:
 		await p.until(func() -> bool: return below.alarm_known, 60.0)
 		var t_below := Sea.time - t0
 		await p.until(func() -> bool: return signalled[0] == "alarm", 40.0)
-		var awake := 0
+		var t_lamps := Sea.time - t0                 # the lamps may be worked before the last stroke
+		await p.until(func() -> bool: return _who_know() >= 10, 1.0 if cut else 12.0)
+		var awake := _who_know()
+		print("   officer knows after %.1f s, gun room after %.1f s, lamps %s after %.1f s, bell strokes %d, people who know: %d of 12" % [t_off, t_below, signalled[0], t_lamps, rung[0], awake])
 		for q: Npc in night.prison_kit.folk.values():
-			awake += 1 if q.alarm_known else 0
-		print("   officer knows after %.1f s, gun room after %.1f s, lamps %s after %.1f s, bell strokes %d, people who know: %d of 12" % [t_off, t_below, signalled[0], Sea.time - t0, rung[0], awake])
+			if not q.alarm_known: print("   does not know: ", q.name, " asleep ", q.asleep, " mode ", q.mode)
 		if cut:
 			p.check(rung[0] == 0, "a bell with no rope stays silent")
 			p.check(officer.alarm_known, "the officer was told anyway")
@@ -48,6 +50,9 @@ func run(probe) -> void:
 			p.check(rung[0] >= 3, "the bell was rung")
 			p.check(awake >= 10, "the bell wakes the ship")
 		p.check(signalled[0] == "alarm", "somebody worked the signal lamps")
+
+func _who_know() -> int:
+	return night.prison_kit.folk.values().filter(func(q: Npc) -> bool: return q.alarm_known).size()
 
 func _reset() -> void:
 	for q: Npc in night.prison_kit.folk.values():
