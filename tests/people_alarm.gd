@@ -38,7 +38,7 @@ func run(probe) -> void:
 		var t_below := Sea.time - t0
 		await p.until(func() -> bool: return signalled[0] == "alarm", 40.0)
 		var t_lamps := Sea.time - t0                 # the lamps may be worked before the last stroke
-		await p.until(func() -> bool: return _who_know() >= 10, 1.0 if cut else 12.0)
+		await p.until(func() -> bool: return _who_know() >= 10 and (cut or rung[0] >= 3), 1.0 if cut else 12.0)
 		var awake := _who_know()
 		print("   officer knows after %.1f s, gun room after %.1f s, lamps %s after %.1f s, bell strokes %d, people who know: %d of 12" % [t_off, t_below, signalled[0], t_lamps, rung[0], awake])
 		for q: Npc in night.prison_kit.folk.values():

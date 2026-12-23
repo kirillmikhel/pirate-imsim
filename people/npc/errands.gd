@@ -24,6 +24,9 @@ func forget() -> void:
 	_decide_at = -1.0
 	_told.clear()
 
+func deciding() -> bool:
+	return _decide_at > Sea.time and _decide_at < Sea.time + 1.5
+
 func active() -> bool:
 	if _decide_at > 0.0 and Sea.time > _decide_at:
 		_decide_at = -1.0
@@ -55,7 +58,7 @@ func _choose() -> void:
 		_decide_at = Sea.time + 2.0
 		return
 	if _somebody_nearer():
-		_decide_at = Sea.time + 5.0                # check again: they may never get there
+		_decide_at = Sea.time + 3.0                # check again: they may never get there
 		return
 	task = "tell" if rope_seen_cut or not n.home.layout.marks.has("bell") else "bell"
 	_strokes = 0
@@ -75,7 +78,7 @@ func _somebody_nearer() -> bool:
 	var mine := n.position.distance_to(bell)
 	for p in Senses.people():
 		if p is Npc and p != n and p.home == n.home and p.can_act() and p.alarm_known and not p.is_officer() and p.global_position.distance_to(n.global_position) < 14.0 \
-				and (p.errands.task != "" or p.position.distance_to(bell) < mine and p.mode != "fight"):
+				and (p.errands.task != "" or p.errands.deciding() and p.position.distance_to(bell) < mine and p.mode != "fight"):
 			return true
 	return false
 
