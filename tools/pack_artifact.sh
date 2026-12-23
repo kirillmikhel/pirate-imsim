@@ -20,6 +20,8 @@ join = """<script>
 """
 i = s.index("<script")
 s = s[:i] + join + s[i:]
+meta = '''<meta name="claude:search" content="A playable 3D pirate stealth and sailing game prototype for keyboard and mouse. One moonlit night: sail a sloop to an anchored prison ship, free the prisoner, and escape a hunting frigate.">'''
+s = s.replace("<head>", "<head>\n\t\t" + meta, 1)
 open("index.html", "w").write(s)
 P
 ls -la
