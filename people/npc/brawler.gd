@@ -71,6 +71,8 @@ func flee_tick(_delta: float) -> void:
 
 func tick(delta: float) -> void:
 	var foe := n.foe
+	if not is_instance_valid(foe):
+		return
 	n.weapon_out = n.weapon != "none"
 	_rest = maxf(0.0, _rest - delta)
 	_guard = maxf(0.0, _guard - delta)

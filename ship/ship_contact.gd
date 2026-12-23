@@ -58,7 +58,10 @@ static func ground(s: Ship, a: Vector3, b: Vector3, delta: float) -> Vector3:
 
 static func _strike(s: Ship, v: float) -> void:
 	s.grounded.emit(Sea.depth(s.global_position.x, s.global_position.z))
-	Sim.make_noise(s.global_position, "break" if v > 2.0 else "thud", s, 1.0 + v * 0.4)
+	if s.layout_id == "rowboat":                        # a boat scrapes on the sand, no more
+		Sim.make_noise(s.global_position, "thud", s, clampf(0.4 + v * 0.2, 0.4, 1.0))
+	else:
+		Sim.make_noise(s.global_position, "break" if v > 2.0 else "thud", s, 1.0 + v * 0.4)
 	if v > 2.0:
 		var l := s.layout
 		var side := 1.0 if randf() < 0.5 else -1.0
