@@ -1,4 +1,4 @@
-class_name MeshKit extends RefCounted
+class_name BakeKit extends RefCounted
 ## Tiny modelling kit used by the world bake. Flat shaded, coloured per vertex. Colour alpha = glow (0 none, 1 lamp-bright).
 var v := PackedVector3Array()
 var n := PackedVector3Array()

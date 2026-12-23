@@ -144,7 +144,7 @@ func near_house(p: Vector3, d: WorldData) -> bool:
 	return false
 
 func palm() -> ArrayMesh:
-	var k := MeshKit.new()
+	var k := BakeKit.new()
 	var bark := Color(0.38, 0.31, 0.23, 0)
 	var prev := Vector3.ZERO
 	for i in 7:
@@ -175,7 +175,7 @@ func palm() -> ArrayMesh:
 	return k.mesh()
 
 func pine() -> ArrayMesh:
-	var k := MeshKit.new()
+	var k := BakeKit.new()
 	k.tube(Vector3.ZERO, Vector3(0, 8.8, 0), 0.26, 0.05, Color(0.22, 0.16, 0.12, 0), 5, false)
 	for r in 7:
 		var t := r / 6.0
@@ -194,17 +194,17 @@ func pine() -> ArrayMesh:
 	return k.mesh()
 
 func bush() -> ArrayMesh:
-	var k := MeshKit.new()
+	var k := BakeKit.new()
 	for q in [Vector4(0, 0.35, 0, 1.0), Vector4(0.8, 0.25, 0.3, 0.7), Vector4(-0.6, 0.25, -0.55, 0.75)]:
 		k.rock(Vector3(q.x, q.y, q.z), Vector3(1, 0.75, 1) * q.w, Color(0.13, 0.23, 0.11, 0), int(q.x * 10) + 3, 1)
 	return k.mesh()
 
 func boulder() -> ArrayMesh:
-	var k := MeshKit.new()
+	var k := BakeKit.new()
 	k.rock(Vector3.ZERO, Vector3.ONE, Color(0.30, 0.29, 0.29, 0), 4, 2)
 	return k.mesh()
 
 func tooth() -> ArrayMesh:
-	var k := MeshKit.new()
+	var k := BakeKit.new()
 	k.rock(Vector3(0, 0.6, 0), Vector3(1.0, 1.2, 1.0), Color(0.09, 0.09, 0.10, 0), 9, 2, 0.85)
 	return k.mesh()

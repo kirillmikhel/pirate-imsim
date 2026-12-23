@@ -22,7 +22,7 @@ func h(x: float, z: float) -> float:
 	return ground.call(x, z)
 
 ## Lit or dark window on a wall. `out` is the wall normal.
-func window(k: MeshKit, at: Vector3, out: Vector3, w: float, ht: float, lit: bool) -> void:
+func window(k: BakeKit, at: Vector3, out: Vector3, w: float, ht: float, lit: bool) -> void:
 	var yaw := atan2(out.x, out.z)
 	k.box(at - Vector3(0, 0.12, 0) + out * 0.02, Vector3(w + 0.3, ht + 0.24, 0.12), col(WOOD, 0.02), yaw)
 	var g := WARM if lit else Color(0.05, 0.07, 0.10, 0.0)
@@ -32,7 +32,7 @@ func window(k: MeshKit, at: Vector3, out: Vector3, w: float, ht: float, lit: boo
 	k.box(at + out * 0.055 + side, Vector3(w * 0.42, ht, 0.12), g, yaw)
 	k.box(at + out * 0.055 - side, Vector3(w * 0.42, ht, 0.12), g, yaw)
 
-func house(k: MeshKit, x: float, z: float, yaw: float, w: float, d: float, ht: float, wall: Color, top: Color, lit: float, storeys := 1) -> void:
+func house(k: BakeKit, x: float, z: float, yaw: float, w: float, d: float, ht: float, wall: Color, top: Color, lit: float, storeys := 1) -> void:
 	var y := INF
 	var b := Basis(Vector3.UP, yaw)
 	for q in [Vector3(-w, 0, -d), Vector3(w, 0, -d), Vector3(w, 0, d), Vector3(-w, 0, d), Vector3.ZERO]:
@@ -61,14 +61,14 @@ func house(k: MeshKit, x: float, z: float, yaw: float, w: float, d: float, ht: f
 				var out: Vector3 = b * side[0]
 				window(k, at + out * (side[1] * 0.5) + along * off + Vector3(0, wy, 0), out, 0.9, 1.05, rng.randf() < lit)
 
-func lamp_post(k: MeshKit, at: Vector3, reach := 13.0, tall := 2.9) -> void:
+func lamp_post(k: BakeKit, at: Vector3, reach := 13.0, tall := 2.9) -> void:
 	k.box(at, Vector3(0.16, tall, 0.16), col(DARKWOOD))
 	k.box(at + Vector3(0.25, tall - 0.12, 0), Vector3(0.6, 0.08, 0.08), col(DARKWOOD))
 	k.box(at + Vector3(0.45, tall - 0.62, 0), Vector3(0.24, 0.04, 0.24), col(DARKWOOD))
 	k.box(at + Vector3(0.45, tall - 0.2, 0), Vector3(0.28, 0.08, 0.28), col(DARKWOOD), 0.0, 0.4)
 	lamps.append({"pos": at + Vector3(0.45, tall - 0.42, 0), "reach": reach})
 
-func pier(k: MeshKit, a: Vector3, b: Vector3, w: float) -> void:
+func pier(k: BakeKit, a: Vector3, b: Vector3, w: float) -> void:
 	var d := (b - a)
 	var L := d.length()
 	var yaw := atan2(d.x, d.z)
@@ -82,17 +82,17 @@ func pier(k: MeshKit, a: Vector3, b: Vector3, w: float) -> void:
 			k.tube(Vector3(p.x, foot, p.z), Vector3(p.x, p.y + (0.75 if i % 2 == 0 else -0.05), p.z), 0.2, 0.17, col(DARKWOOD, 0.04), 6)
 		k.box(a + bs * Vector3(0, -0.42, minf(i * 4.0 + 0.3, L - 0.2)), Vector3(w, 0.24, 0.24), col(DARKWOOD), yaw)
 
-func barrel(k: MeshKit, at: Vector3, s := 1.0) -> void:
+func barrel(k: BakeKit, at: Vector3, s := 1.0) -> void:
 	k.tube(at, at + Vector3(0, 0.45 * s, 0), 0.27 * s, 0.34 * s, col(WOOD), 8)
 	k.tube(at + Vector3(0, 0.45 * s, 0), at + Vector3(0, 0.9 * s, 0), 0.34 * s, 0.27 * s, col(WOOD), 8)
 
-func clutter(k: MeshKit, at: Vector3, r: float, cnt: int) -> void:
+func clutter(k: BakeKit, at: Vector3, r: float, cnt: int) -> void:
 	for i in cnt:
 		var p := at + Vector3(rng.randf_range(-r, r), 0, rng.randf_range(-r, r))
 		if rng.randf() < 0.5: barrel(k, p, rng.randf_range(0.8, 1.1))
 		else: k.box(p, Vector3.ONE * rng.randf_range(0.55, 1.0), col(WOOD, 0.1), rng.randf() * 3.0)
 
-func boat(k: MeshKit, x: float, z: float, yaw: float, length: float, mast: bool) -> void:
+func boat(k: BakeKit, x: float, z: float, yaw: float, length: float, mast: bool) -> void:
 	var keep := k.xf
 	k.xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, 0.05, z))
 	k.hull(length, length * 0.3, 0.45, 0.75, 0.35, col(Color(0.32, 0.30, 0.27), 0.1), col(Color(0.45, 0.3, 0.2), 0.12), 9)
@@ -103,14 +103,14 @@ func boat(k: MeshKit, x: float, z: float, yaw: float, length: float, mast: bool)
 		k.tube(Vector3(0, 1.3, -length * 0.12), Vector3(0, 1.5, length * 0.38), 0.17, 0.12, col(Color(0.62, 0.58, 0.48)), 5)
 	k.xf = keep
 
-func cannon(k: MeshKit, at: Vector3, yaw: float) -> void:
+func cannon(k: BakeKit, at: Vector3, yaw: float) -> void:
 	var b := Basis(Vector3.UP, yaw)
 	k.box(at, Vector3(0.9, 0.6, 1.6), col(DARKWOOD), yaw)
 	k.tube(at + b * Vector3(0, 0.85, 0.9), at + b * Vector3(0, 0.95, -1.7), 0.26, 0.17, Color(0.08, 0.08, 0.09, 0), 8)
 
 # ------------------------------------------------------------------------------------------------
-func free_port() -> MeshKit:
-	var k := MeshKit.new()
+func free_port() -> BakeKit:
+	var k := BakeKit.new()
 	rng.seed = 11
 	# stone quay, face at x = -668, top 1.4
 	for i in 14:
@@ -175,8 +175,8 @@ func free_port() -> MeshKit:
 	glows.append(Vector3(-662, by + 7.3, 236)); lamps.append({"pos": Vector3(-662, by + 7.4, 236), "reach": 18.0})
 	return k
 
-func navy_base() -> MeshKit:
-	var k := MeshKit.new()
+func navy_base() -> BakeKit:
+	var k := BakeKit.new()
 	rng.seed = 21
 	var white := Color(0.74, 0.74, 0.70)
 	house(k, 545, -478, 0.1, 26, 8.5, 5.6, white, SLATE, 0.45, 2)
@@ -221,8 +221,8 @@ func navy_base() -> MeshKit:
 		lamp_post(k, Vector3(s[0], h(s[0], s[1]) - 0.1, s[1]), 12.0)
 	return k
 
-func main_port() -> MeshKit:
-	var k := MeshKit.new()
+func main_port() -> BakeKit:
+	var k := BakeKit.new()
 	rng.seed = 31
 	# --- the fort on its headland
 	var y := 19.0
@@ -300,15 +300,15 @@ func main_port() -> MeshKit:
 	return k
 
 var _used: Array[Vector2] = [Vector2(764, 252), Vector2(772, 248)]
-func _near(_k: MeshKit, x: float, z: float) -> bool:
+func _near(_k: BakeKit, x: float, z: float) -> bool:
 	for u in _used:
 		if u.distance_to(Vector2(x, z)) < 10.5:
 			return true
 	return false
 
 ## The silver ship: a galleon seen only from afar, so shape and lights matter, not detail.
-func silver_ship() -> MeshKit:
-	var k := MeshKit.new()
+func silver_ship() -> BakeKit:
+	var k := BakeKit.new()
 	rng.seed = 41
 	k.xf = Transform3D(Basis(Vector3.UP, 0.62), Vector3(485, 0, 144))
 	var hullc := Color(0.20, 0.13, 0.09, 0); var gold := Color(0.62, 0.45, 0.16, 0.06)
@@ -356,8 +356,8 @@ func silver_ship() -> MeshKit:
 	k.tube(Vector3(0, 6.5, -21), Vector3(0, -12, -40), 0.12, 0.12, ropes, 4, false)
 	return k
 
-func wreck() -> MeshKit:
-	var k := MeshKit.new()
+func wreck() -> BakeKit:
+	var k := BakeKit.new()
 	rng.seed = 51
 	var gx := -566.0; var gz := -360.0
 	k.xf = Transform3D(Basis(Vector3.UP, 2.35) * Basis(Vector3.RIGHT, 0.10) * Basis(Vector3.BACK, 0.42), Vector3(gx, h(gx, gz) + 2.0, gz))
@@ -383,8 +383,8 @@ func wreck() -> MeshKit:
 	return k
 
 ## Landmark detail on Lookout rock: a dead beacon and a gallows-like spar, black against the sky.
-func lookout() -> MeshKit:
-	var k := MeshKit.new()
+func lookout() -> BakeKit:
+	var k := BakeKit.new()
 	rng.seed = 61
 	var t := Vector3(-86, h(-86, -94) - 1.0, -94)
 	k.box(t, Vector3(3.6, 5.5, 3.6), col(STONE.darkened(0.3)), 0.5, 0.8)
