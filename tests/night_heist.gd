@@ -107,6 +107,9 @@ func walk(ship: Ship, to: Vector3, close := 0.5, timeout := 40.0) -> bool:
 			await use(c.focus, "Open")
 		elif c.global_position.distance_to(from) < 0.3:
 			await p.press("jump")
+			var side := "left" if randf() < 0.5 else "right"      # somebody or something in the way: step round
+			p.hold(side); await p.wait(0.5); p.release(side)
+			if c.global_position.distance_to(from) < 0.2: note("hung up at %s, next %s, path %s" % [ship.to_local(from).snapped(Vector3.ONE * 0.1), path[0].snapped(Vector3.ONE * 0.1), path.size()])
 	return false
 
 ## What a careful player does: nobody looking that way, or wait where it is dark.
@@ -154,7 +157,13 @@ func _talk() -> void:
 			note("%s asks; I answer %s" % [_asked.name, want])
 			var who := _asked
 			_asked = null
-			await p.press("tool_%d" % (ids.find(want) + 1))
+			for down in [true, false]:                    # a real key: while asked, the numbers are answers and not tools
+				var k := InputEventKey.new()
+				k.keycode = KEY_1 + ids.find(want)
+				k.physical_keycode = k.keycode
+				k.pressed = down
+				Input.parse_input_event(k)
+				await p.wait(0.1)
 			if who.parley.active() and who.parley.target == c: note("the key did nothing")
 			return
 
@@ -176,7 +185,7 @@ func _disguise() -> bool:
 	await sneak(false)
 	note("on deck in a navy coat, in plain sight")
 	await p.shot("disguise_deck")
-	if not await walk(s, Vector3(0.0, 0.95, 4.6)): return await stuck("down to the cabin door")
+	if not await walk(s, Vector3(0.0, 0.95, 5.0)): return await stuck("down to the cabin door")
 	if not t.cabin_door.open and not await use(t.cabin_door, "Open"): return await stuck("cabin door")
 	if not await walk(s, Vector3(-0.6, 0.95, 9.7)): return await stuck("to the desk")
 	if not await use(t.signal_book, "Read"): return await stuck("no prompt for the book")
@@ -184,13 +193,19 @@ func _disguise() -> bool:
 	var o: Npc = ho.officer
 	for i in 6:
 		if not await walk(s, s.to_local(o.global_position) + Vector3(0, 0, -1.2), 1.4): return await stuck("to the officer")
-		if await use(ho, "Present", 2.0): break
+		await p.until(func() -> bool: return not o.parley.active(), 12.0)
+		await use(ho, "Present", 2.0)
+		if ho.done or ho._spoiled: break
 	await p.shot("disguise_officer")
 	if not ho.done: return await stuck("he does not take the order (%s)" % ho.doubt(c))
 	note("the officer agrees")
 	if not await p.until(func() -> bool: return t.cage_door.open, 90.0): return await stuck("nobody opens the cage")
 	note("the cage is opened for me")
+	if not t.cell_hatch.open:
+		await walk(s, Vector3(-1.4, 0.95, 0.2))
+		if not t.cell_hatch.open and not await use(t.cell_hatch, "Open"): return await stuck("cell hatch")
 	if not await walk(s, Vector3(0.3, -1.8, 0.4)): return await stuck("down to the cage")
+	await walk(s, Vector3(1.9, -1.8, 0.4), 0.5, 10.0)
 	if not v.following and v.interact_prompt(c) == "Hush him": await use(v, "Hush")
 	if not v.following and not await use(v, "Follow"): return await stuck("he will not follow")
 	if not await walk(s, Vector3(3.4, 3.7, -1.0)): return await stuck("up to the ladder")

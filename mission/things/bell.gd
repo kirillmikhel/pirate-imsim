@@ -23,7 +23,7 @@ static func make(s: Ship, at: Vector3) -> Bell:
 ## Standing you ring it, crouching you cut the rope.
 func prompt_for(who: Person) -> String:
 	hold = 1.2 if who.sneaking else 0.0
-	if not has_rope:
+	if not has_rope or who.ship and who.ship.is_indoors(who.chest()):     # not through the deck from below
 		return ""
 	return "Cut the bell rope" if who.sneaking else "Ring the bell (crouch to cut the rope)"
 

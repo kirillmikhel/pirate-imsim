@@ -78,6 +78,7 @@ func _physics_process(_d: float) -> void:
 	var gate := prison.cage.door
 	if _keeper.position.distance_to(gate.position) < 1.5:
 		gate.locked = false
+		gate.guarded = false                   # opened by order: an open cage is no news now
 		gate.set_open(true, _keeper)
 		Game.say(_keeper, _keeper.person_name, "On your feet. You're wanted at the fort.")
 		_keeper = null
