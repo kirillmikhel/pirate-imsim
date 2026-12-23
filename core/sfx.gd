@@ -17,6 +17,7 @@ const NAMES := {
 	"ui_tick": 0, "ui_select": 0, "ui_page": 0, "ui_page_close": 0, "ui_quill": 0, "ui_stamp": 0, "goal": 0, "heartbeat": 0,
 	"notice_calm": 0, "notice_curious": 0, "notice_searching": 0, "notice_hostile": 0,
 }
+const ALIAS := {"swish": "swing", "bucket": "pour", "cannon_near": "cannon", "explosion": "blast", "footstep": "step", "gun": "musket"}
 const LOOPS := ["sea_calm", "sea_rough", "lapping", "bow_wash", "wind_low", "rigging", "below_deck", "crowd", "fire", "flood", "sail_flap"]
 ## Metres at which a sound fades out, when it is not simply its Sim.LOUD range.
 const REACH := {
@@ -84,10 +85,11 @@ func _input(e: InputEvent) -> void:
 
 # --- calls for everybody --------------------------------------------------------
 func has(sound: String) -> bool:
-	return NAMES.has(sound) or LOOPS.has(sound)
+	return NAMES.has(sound) or LOOPS.has(sound) or ALIAS.has(sound)
 
 ## A one-shot in the world. `volume` 0..1 and more. It keeps its place on a moving ship.
 func play(sound: String, pos: Vector3, volume := 1.0, pitch := 1.0) -> void:
+	sound = ALIAS.get(sound, sound)
 	if not NAMES.has(sound):
 		_complain(sound)
 		return
@@ -106,6 +108,7 @@ func play(sound: String, pos: Vector3, volume := 1.0, pitch := 1.0) -> void:
 	_start(sound, pos, volume, pitch)
 
 func play_ui(sound: String, volume := 1.0, pitch := 1.0) -> void:
+	sound = ALIAS.get(sound, sound)
 	if not NAMES.has(sound):
 		_complain(sound)
 		return

@@ -9,7 +9,7 @@ const LABEL := {
 	"standing_hide": "Lie low", "standing_follow": "Shadow me offshore", "standing_signal": "Come at my signal", "standing_distract": "Make a noise at my signal"}
 const NOTE := {
 	"standing_hide": "while I am gone", "standing_follow": "while I am gone", "standing_signal": "while I am gone", "standing_distract": "while I am gone",
-	"dump_cargo": "lighter, but it leaves a trail", "douse_lights": "hidden, but blind to reefs", "fire_guns": "every ship will hear it", "signal": "loud", "steer": "as marked on the chart"}
+	"dump_cargo": "lighter, but it leaves a trail", "douse_lights": "hidden, but blind to reefs", "fire_guns": "every ship will hear it", "signal": "by lantern, or a whistle if they cannot see", "follow": "one of them", "steer": "as marked on the chart"}
 var _open := false
 var _a := 0.0
 var _aim := Vector2.ZERO

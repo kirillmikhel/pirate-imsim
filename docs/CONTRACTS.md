@@ -126,10 +126,12 @@ Optional methods the captain calls on a Person when present: `offer(item, who) -
 - **Loops**: `sea_calm sea_rough lapping bow_wash wind_low rigging below_deck crowd fire flood sail_flap`. The beds, fire on any burning `Reactive`, flooding, luffing sails, gulls and the harbour crowd run by themselves.
 - Music follows the worst suspicion near the captain by itself. All sound is synthesised by `audio/synth/*.py`.
 
-**Effects.** `Game.fx.emit(kind, pos, power)` with `explosion splash sparks smoke blood splinters muzzle cannon dust bubbles drops`. Flames on burning `Reactive` nodes, lamp halos and bow spray appear by themselves. `Fx` is made by the HUD.
+**Effects.** `Game.fx.emit(kind, pos, power)` with `explosion splash sparks smoke blood splinters muzzle cannon dust bubbles drops lantern_flash`. Flames on burning `Reactive` nodes, lamp halos and bow spray appear by themselves. `Fx` is made by the HUD.
 
 **Hud** (`Hud.new()`, one CanvasLayer, made by Night after the captain). Title and pause are skipped under a probe (`Hud.title()` shows it).
 - Texts from others: `Game.say(...)` subtitles, `Game.hint.emit("Press [E] to climb")` keys in square brackets become key caps, each hint shows once; `Game.set_goal(...)`; `Game.ended.emit(kind, facts)` opens the ledger.
+- Subtitles obey hearing: `Game.say` lines reach the player only as far as their `kind` carries through the walls between; half-heard lines lose words. Say lines louder (`shout`) or move the speaker if the player must get them.
+- A challenge takes the keys 1 to 6 while it is up. A `ShipCaptain` hail (`challenge` signal, `hail(answer)`) is shown the same way.
 - Reads if present: everything in CAPTAIN's state list, `Ship.manoeuvre_state()`, an `Awareness` in a property `awareness` on a non-Person child of a Ship (that is how it finds the frigate's `ShipCaptain`), `Orders.give`, `Orders.standing`.
 - `Game.ui_open` is true while a menu, the chart or the order wheel is up: ignore player input then.
 

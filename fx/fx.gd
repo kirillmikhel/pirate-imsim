@@ -1,7 +1,7 @@
 class_name Fx extends Node3D
 ## Short-lived effects. Listens to `Game.fx`, dresses burning things in flames, puts spray at bows and a halo round lamps.
 ## CPUParticles3D only, so it works in the browser. Everything drifts with the wind.
-const KINDS := ["explosion", "splash", "sparks", "smoke", "blood", "splinters", "muzzle", "cannon", "dust", "bubbles", "drops"]
+const KINDS := ["explosion", "splash", "sparks", "smoke", "blood", "splinters", "muzzle", "cannon", "dust", "bubbles", "drops", "lantern_flash"]
 const MAX_FLAMES := 8
 const MAX_FLASHES := 3
 
@@ -102,7 +102,7 @@ func burst(pos: Vector3, o: Dictionary) -> CPUParticles3D:
 	p.scale_amount_curve = c
 	var g := Gradient.new()
 	var cols: Array = o.get("colors", [Color.WHITE, Color(1, 1, 1, 0)])
-	g.offsets = PackedFloat32Array(range(cols.size()).map(func(i): return float(i) / (cols.size() - 1)))
+	g.offsets = PackedFloat32Array(o.get("at", range(cols.size()).map(func(i): return float(i) / (cols.size() - 1))))
 	g.colors = PackedColorArray(cols)
 	p.color_ramp = g
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -176,6 +176,9 @@ func _on_fx(kind: String, pos: Vector3, power: float) -> void:
 		"splinters":
 			burst(pos, {"chip": true, "amount": int(9 * k) + 5, "life": 1.3, "speed": 5.5 + k, "spread": 80.0, "gravity": Vector3(0, -11, 0), "size": 0.8, "colors": [Color.WHITE, Color.WHITE]})
 			_smoke(pos, 4, 0.9, 1.2, 0.35 * k, wind * 0.3, 0.3, Color(0.62, 0.52, 0.4))
+		"lantern_flash":
+			_flash(pos, 2.5, 9.0, 0.7)
+			burst(pos, {"amount": 2, "life": 0.6, "speed": 0.0, "spread": 0.0, "size": 2.6, "grow": 1.4, "add": true, "box": 0.01, "colors": [Color(1, 0.86, 0.6, 0.9), Color(1, 0.7, 0.35, 0.5), Color(1, 0.6, 0.2, 0)]})
 		"dust":
 			_smoke(pos, 5, 1.1, 0.6, 0.3 * k, wind * 0.15, 0.22, Color(0.6, 0.55, 0.46))
 		"bubbles", "drops":
@@ -185,7 +188,7 @@ func _on_fx(kind: String, pos: Vector3, power: float) -> void:
 func _smoke(pos: Vector3, n: int, life: float, speed: float, size: float, wind: Vector3, alpha: float, tint: Color) -> void:
 	var c := dim(tint)
 	burst(pos, {"amount": n, "life": life, "speed": speed, "spread": 180.0, "drag": speed * 0.8, "gravity": wind * 0.28 + Vector3.UP * 0.5, "size": size, "grow": 3.4, "box": size * 0.4,
-		"explosive": 0.95, "colors": [Color(c, 0.0), Color(c, alpha), Color(c, alpha * 0.45), Color(c, 0.0)]})
+		"explosive": 0.95, "at": [0.0, 0.03, 0.45, 1.0], "colors": [Color(c, 0.0), Color(c, alpha), Color(c, alpha * 0.5), Color(c, 0.0)]})
 
 # --- lasting effects ---------------------------------------------------------------
 func _process(delta: float) -> void:
@@ -198,6 +201,12 @@ func _process(delta: float) -> void:
 			_dress_fires(cam.global_position)
 			_dress_lamps(cam.global_position)
 			_dress_bows(cam.global_position)
+	for s in _sprays:                       # the bow wave stands at the waterline, wherever load and swell put it
+		if is_instance_valid(s) and s.is_inside_tree():
+			for p: CPUParticles3D in _sprays[s]:
+				if p.emitting:
+					var g := p.global_position
+					p.position.y += Sea.height(g.x, g.z) + 0.25 - g.y
 	for r in _flames:
 		var l: OmniLight3D = _flames[r].light
 		if is_instance_valid(l) and l.visible:
@@ -289,13 +298,14 @@ func _dress_bows(eye: Vector3) -> void:
 			var pair := []
 			for side in [-1.0, 1.0]:
 				var w := Color(1, 1, 1)
-				var p := burst(Vector3.ZERO, {"once": false, "amount": 34, "life": 0.9, "speed": 4.4, "dir": Vector3(side, 0.9, 0.3).normalized(), "spread": 20.0, "gravity": Vector3(0, -7.5, 0), "size": 0.42, "grow": 2.8, "box": 0.45, "colors": [Color(w, 0.0), Color(w, 0.75), Color(w, 0.3), Color(w, 0.0)]})
+				var p := burst(Vector3.ZERO, {"once": false, "amount": 40, "life": 0.8, "speed": 4.4, "dir": Vector3(side, 1.1, 0.4).normalized(), "spread": 20.0, "gravity": Vector3(0, -7.5, 0), "size": 0.42, "grow": 2.8, "box": 0.45, "colors": [Color(w, 0.0), Color(w, 0.75), Color(w, 0.3), Color(w, 0.0)]})
 				s.add_child(p)
 				p.position = Vector3(side * maxf(0.5, s.layout.half_beam(-s.layout.length * 0.5 + 1.6)), 0.15, -s.layout.length * 0.5 + 1.4)
 				pair.append(p)
 			_sprays[s] = pair
 		for p: CPUParticles3D in _sprays[s]:
-			p.emitting = way > 0.05 and near
+			if p.emitting != (way > 0.05 and near):
+				p.emitting = not p.emitting
 			p.color = dim(Color(0.8, 0.9, 1.0), 0.35 + 0.65 * way)
 			p.initial_velocity_max = 1.8 + 3.4 * way
 	for s in _sprays.keys():

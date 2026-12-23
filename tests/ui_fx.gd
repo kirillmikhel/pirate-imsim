@@ -21,14 +21,13 @@ func run(p) -> void:
 	var o := s.global_position + Vector3(0, 4, 0)
 	p.camera(o + Vector3(0, 3, 26), o + Vector3(0, 1, 0), 55.0)
 	await p.wait(0.2)
-	Game.fx.emit("explosion", o + Vector3(-9, 0, 0), 1.0)
-	Game.fx.emit("cannon", o + Vector3(1, 0, 0), 1.0)
-	Game.fx.emit("splash", o + Vector3(10, -4, 0), 1.6)
-	Engine.time_scale = 0.2
-	await p.wait(0.1)
+	Engine.time_scale = 0.5                     # taking a picture costs three frames
+	Game.fx.emit("explosion", o + Vector3(-9, 0, 4), 1.0)
+	Game.fx.emit("cannon", o + Vector3(1, -1, 5), 1.0)
+	Game.fx.emit("splash", o + Vector3(8, -4, 9), 1.6)
 	await p.shot("ui_fx_1")
 	Engine.time_scale = 1.0
-	await p.wait(0.9)
+	await p.wait(0.35)
 	await p.shot("ui_fx_2")
 	await p.wait(4.0)
 	var r := Reactive.new()
@@ -53,10 +52,13 @@ func run(p) -> void:
 	s.speed = 7.0
 	s.sail_set = 1.0
 	var f := s.forward()
-	await p.wait(1.0)
-	p.camera(s.global_position + f * 20 + s.global_basis.x * 9 + Vector3(0, 4, 0), s.global_position + f * 6, 50.0)
-	await p.wait(1.5)
-	p.camera(s.global_position + f * 20 + s.global_basis.x * 9 + Vector3(0, 4, 0), s.global_position + f * 6, 50.0)
+	for i in 24:
+		s.speed = 7.0
+		await p.wait(0.05)
+	p.camera(s.global_position + f * 17 + s.global_basis.x * 7 + Vector3(0, 3, 0), s.global_position + f * 8, 50.0)
+	await p.wait(0.6)
+	print("speed ", s.speed, " way ", s.position)
+	p.camera(s.global_position + f * 17 + s.global_basis.x * 7 + Vector3(0, 3, 0), s.global_position + f * 8, 50.0)
 	await p.shot("ui_fx_4")
 	p.camera_off()
 	Hud.instance().visible = true
