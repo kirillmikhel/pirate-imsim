@@ -88,6 +88,8 @@ var _ever_manned := false
 var _hands_t := 0.0
 var _crew_factor := 1.0
 var _tick := 0.0
+var _sound_t := 0.0
+var _near_ground := true
 var _rudder := 0.0
 var _sail := 0.0
 var _trim := 0.5
@@ -279,10 +281,13 @@ func muster(jobs: Array, side_name := "", skip_roles: Array = ["captain", "offic
 	var mine := side_name if side_name else side()
 	for j in jobs:
 		var holder = crew_jobs.get(j)
-		if holder != null and is_instance_valid(holder) and holder.can_act() and holder.ship == self:
-			continue
 		var m := job_mark(j)
-		if m == "":
+		if m == "" or hands_ok(j) > 0.0:
+			continue
+		var spot := nav.nearest_pos(layout.marks[m])
+		if holder != null and is_instance_valid(holder) and holder.can_act() and holder.ship == self and not holder.weapon_out:
+			if holder is Npc:
+				_send(holder, spot)                   # wandered off, or still on the way
 			continue
 		var best: Npc = null
 		var near := 1e9
@@ -296,12 +301,14 @@ func muster(jobs: Array, side_name := "", skip_roles: Array = ["captain", "offic
 		if best == null:
 			return
 		man(j, best)
-		var spot := nav.nearest_pos(layout.marks[m])
-		best.post = spot
-		if best.has_method("order_to"):
-			best.call("order_to", spot, "work")
-		else:
-			best.go_to(spot)
+		_send(best, spot)
+
+func _send(p: Npc, spot: Vector3) -> void:
+	p.post = spot
+	if p.has_method("order_to"):
+		p.call("order_to", spot, "work")
+	else:
+		p.go_to(spot)
 
 func _ghosts() -> bool:
 	if not _ever_manned and not crew_jobs.is_empty():
@@ -669,7 +676,12 @@ func _physics_process(delta: float) -> void:
 	if _anchor:
 		to = from + (to - from) * 0.5
 	to += ShipContact.hulls(self, delta)
-	to = ShipContact.ground(self, from, to, delta)
+	_sound_t -= delta
+	if _sound_t <= 0.0:                              # take soundings; far from land there is no need to feel for the bottom
+		_sound_t = 0.5
+		_near_ground = ShipContact.shoal_near(self)
+	if _near_ground and not (_anchor and to.distance_squared_to(from) < 1e-7):
+		to = ShipContact.ground(self, from, to, delta)
 	to.x = clampf(to.x, -Sea.WORLD_HALF.x, Sea.WORLD_HALF.x)
 	to.z = clampf(to.z, -Sea.WORLD_HALF.y, Sea.WORLD_HALF.y)
 	ShipFlooding.step(self, delta)

@@ -15,6 +15,17 @@ static func ground_pen(s: Ship, at: Vector3, yaw: float) -> float:
 		worst = maxf(worst, Sea.terrain_height(q.x, q.z) + d * o[2] + 0.06)
 	return worst
 
+## Is there anything within a ship's length that could touch the keel in the next moments?
+static func shoal_near(s: Ship) -> bool:
+	var p := s.global_position
+	var r := s.layout.length * 0.5 + 8.0
+	for k in [0.0, 0.5, 1.0]:
+		for i in (1 if k == 0.0 else 8):
+			var a := TAU * i / 8.0
+			if Sea.terrain_height(p.x + cos(a) * r * k, p.z + sin(a) * r * k) > -s.draft() - 1.5:
+				return true
+	return s.aground
+
 ## Move from `a` to `b` over the seabed. Returns where the ship really ends up.
 static func ground(s: Ship, a: Vector3, b: Vector3, delta: float) -> Vector3:
 	var to := ground_pen(s, b, s._yaw)

@@ -329,7 +329,7 @@ func hail(answer: String, from: Ship = null) -> bool:
 		_speak("Signal is good. Pass, friend.")
 		return true
 	var shows: String = t.get("flag", "none")
-	var fits: bool = shows == answer or (answer == "bluff" and shows in ["navy", "merchant"])
+	var fits: bool = shows == answer or (answer == "bluff" and shows in ["navy", "merchant", "none"])
 	if fits and tries == 0 and not alarm and s.get("lit", false):
 		_clear(o, 75.0)                                # good enough for now; they will ask again
 		_speak("Very well. Keep clear of the anchorage.")
