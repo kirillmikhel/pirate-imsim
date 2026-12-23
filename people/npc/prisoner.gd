@@ -52,6 +52,13 @@ func interact(who: Person) -> void:
 			following = true
 			_whisper("follow")
 
+## Once hushed he keeps his voice down; frightened, he does not think of it.
+func _low(key: String) -> void:
+	if calm:
+		_whisper(key)
+	else:
+		speak(key)
+
 func _whisper(key: String) -> void:
 	say(Barks.pick(key, "prisoner"), "sneak")
 
@@ -67,14 +74,14 @@ func _physics_process(delta: float) -> void:
 		var held := _guide != null and is_instance_valid(_guide) and _guide.global_position.distance_to(global_position) < 2.2
 		_breath -= delta * (0.4 if held else 1.0)
 		if quiet_for(12.0) and _breath < 35.0:
-			speak("swim")
+			_low("swim")
 		if _breath < 0.0:
 			damage(2.5 * delta, null)
 		return
 	_breath = minf(45.0, _breath + delta * 2.0)
 	if following and is_instance_valid(_guide):
 		if _guide.global_position.distance_to(global_position) > 9.0 and quiet_for(14.0):
-			speak("lag")
+			_low("lag")
 		_easy = _easy + delta if fear < 0.4 and _guide.global_position.distance_to(global_position) < 3.5 else 0.0
 		if _easy > 14.0 and not told_secret and quiet_for(4.0):
 			_tell_secret()
