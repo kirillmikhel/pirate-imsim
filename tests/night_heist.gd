@@ -65,6 +65,10 @@ func room() -> String:
 	return c.ship.name + "/" + c.ship.room_at(c.global_position + Vector3.UP * 0.1) if c.ship else "ashore"
 
 func stuck(what: String) -> bool:
+	for h in ["cell_hatch", "cabin_hatch", "powder_hatch", "cable_hatch"]:
+		if night.things.get(h): print("           %s open %s" % [h, night.things[h].open])
+	for n in s.get_children():
+		if n is Person and n != c and n.global_position.distance_to(c.global_position) < 3.5: print("           near: %s at %s %s" % [n.name, n.position.snapped(Vector3.ONE * 0.1), n.get("mode")])
 	note("STUCK: %s   at %s, focus '%s'" % [what, (c.ship if c.ship else s).to_local(c.global_position).snapped(Vector3.ONE * 0.1), c.focus_text])
 	await p.shot("stuck_" + route)
 	p.failures += 1
@@ -106,7 +110,8 @@ func walk(ship: Ship, to: Vector3, close := 0.5, timeout := 40.0) -> bool:
 			if not await Drive.walk_to(p, func() -> Vector3: return ship.to_global(q), 0.35, 5.0):
 				got = false
 				break
-		if got or Vector2(to.x, to.z).distance_to(Vector2(ship.to_local(c.global_position).x, ship.to_local(c.global_position).z)) < close: return true
+		var level := absf(ship.to_local(c.global_position).y - to.y) < 0.9
+		if level and (got or Vector2(to.x, to.z).distance_to(Vector2(ship.to_local(c.global_position).x, ship.to_local(c.global_position).z)) < close): return true
 		if c.focus and "Open" in c.focus_text:
 			await use(c.focus, "Open")
 		elif c.global_position.distance_to(from) < 0.3:
@@ -333,7 +338,7 @@ func _get_in() -> bool:
 	if route == "ladder":                              # the starboard hand walks forward now and then: go up behind his back
 		var hand: Npc = night.prison_kit.folk["Sailor Moss" if Sim.night_hours() < 6.0 else "Sailor Bly"]
 		var tull2: Npc = night.prison_kit.folk["Marine Tull"]
-		await p.until(func() -> bool: return hand.position.z < -4.0 and hand.wish.length() > 0.8 and hand.facing().dot(s.global_basis.z) < -0.7 and tull2.position.z < 3.0, 150.0)   # just gone forward
+		await p.until(func() -> bool: return hand.position.z < -1.5 and hand.position.z > -6.5 and hand.wish.length() > 0.8 and hand.facing().dot(s.global_basis.z) < -0.7 and tull2.position.z < 3.0, 150.0)   # just gone forward
 		await sneak(true)
 	if not await climb(r): return false
 	if s.room_at(c.global_position + Vector3.UP * 0.1) != ROOM[route]: return await stuck("came out in the wrong place")

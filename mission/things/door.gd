@@ -137,6 +137,8 @@ func used_by(who: Person) -> void:
 			break_open()
 			unlocked.emit(who)
 			return
+	if open and _blocked(who):
+		return
 	set_open(not open, who)
 	_auto = 0.0
 
@@ -208,7 +210,11 @@ func _physics_process(delta: float) -> void:
 		return
 	var near := false
 	for who in Kit.people(ship):
-		if who == Game.captain or not _in_way(who):      # the captain opens doors by hand, with E
+		if who == Game.captain:                          # the captain opens doors by hand, with E, but shoulders up a lid on the stairs
+			if not open and not locked and kind == Kind.HATCH and who.wish.length() > 0.2 and _under_lid(who):
+				set_open(true, who)
+			continue
+		if not _in_way(who):
 			continue
 		near = true
 		if not open and who.can_act() and who.wish.length() > 0.2 and can_pass(who) and _heading_here(who):
@@ -236,8 +242,15 @@ func _heading_here(who: Person) -> bool:
 	to.y = 0
 	return to.length() < 0.5 or who.wish.normalized().dot(to.normalized()) > 0.35
 
-func _blocked() -> bool:
+## Head in the opening: the lid cannot come down on it.
+func _under_lid(who: Person) -> bool:
+	var d := who.position - position
+	return absf(d.x) < size.x * 0.5 + 0.25 and absf(d.z) < size.z * 0.5 + 0.25 and d.y > -2.0 and d.y < -0.3
+
+func _blocked(but: Person = null) -> bool:
 	for who in Kit.people(ship):
-		if _in_way(who) and who.position.distance_to(position) < 1.0:
+		if kind == Kind.HATCH and _under_lid(who):
+			return true
+		if who != but and _in_way(who) and who.position.distance_to(position) < 1.0:
 			return true
 	return false
