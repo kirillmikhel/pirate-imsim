@@ -147,7 +147,10 @@ static func _crash(a: Ship, b: Ship, v: float, at: Vector3) -> void:
 	a.last_crash = Sea.time
 	b.last_crash = Sea.time
 	at.y = a.waterline_world_y() + 0.1
-	Sim.make_noise(at, "break", a, 1.0 + v * 0.3)
+	if "rowboat" in [a.layout_id, b.layout_id]:         # a boat knocks against a hull, it does not stave it in
+		Sim.make_noise(at, "thud", a if a.layout_id == "rowboat" else b, clampf(0.5 + v * 0.25, 0.5, 1.6))
+	else:
+		Sim.make_noise(at, "break", a, 1.0 + v * 0.3)
 	Game.fx.emit("splinters", at, clampf(v * 0.3, 0.5, 2.0))
 	Stim.emit(Stim.FORCE, at + Vector3.UP * 1.5, 6.0, v * 3.0, a, true)
 	for pair in [[a, b], [b, a]]:

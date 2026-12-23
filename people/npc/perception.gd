@@ -174,8 +174,11 @@ func react_to(node: Node3D, what: String, weight: float) -> void:
 	for w: String in WORDS:
 		if reason == "" and what.contains(w):
 			reason = "see_" + w
+	if n.alarm_known and reason == "":
+		return                                     # a small theft is nothing beside that
 	if reason == "":
-		n.say("What's this? %s?" % what.capitalize())
+		if n.quiet_for(2.0):
+			n.say("Hold on. %s." % (what[0].to_upper() + what.substr(1)))
 	elif reason in ["see_body", "see_dead", "see_cage", "see_bound"]:
 		n.speak(reason, "shout", "alarm" if reason in ["see_dead", "see_cage"] else "help")
 	else:
@@ -209,6 +212,8 @@ func hear(ev: Dictionary) -> void:
 	if n.asleep:
 		if friend and kind in EXPECTED:
 			return                                 # you sleep through your own shipmates
+		if friend and kind == "shout" and src is Npc and not src.said.get("meaning", "") in ["alarm", "help", "fire"]:
+			return                                 # and through the usual bawling on deck
 		if (kind in ["bell", "pistol", "cannon", "blast"] and h > 0.12 or h > 0.55) and randf() > n.drunk:
 			n.wake("bell" if kind == "bell" else "")
 			if kind == "bell":

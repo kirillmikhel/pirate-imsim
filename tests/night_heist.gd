@@ -93,6 +93,7 @@ func walk(ship: Ship, to: Vector3, close := 0.5, timeout := 40.0) -> bool:
 		var from := c.global_position
 		var got := true
 		for q in path:
+			if ship == s and c.sneaking: await _chance(q)
 			if not await Drive.walk_to(p, func() -> Vector3: return ship.to_global(q), 0.35, 5.0):
 				got = false
 				break
@@ -102,6 +103,21 @@ func walk(ship: Ship, to: Vector3, close := 0.5, timeout := 40.0) -> bool:
 		elif c.global_position.distance_to(from) < 0.3:
 			await p.press("jump")
 	return false
+
+## What a careful player does: nobody looking that way, or wait where it is dark.
+func _chance(q: Vector3) -> void:
+	var from: Vector3 = s.to_local(c.global_position)
+	for i in 80:
+		var seen := false
+		for n: Npc in night.prison_kit.folk.values():
+			if not n.can_act() or n.ship != s or n.awareness.level > 1: continue
+			for at in [q, from.lerp(q, 0.5)]:
+				var w := s.to_global(at + Vector3.UP * 0.7)
+				var light := Sim.light_at(w) * 0.5
+				var reach := Senses.NIGHT_REACH + Senses.LIGHT_REACH * light
+				if Senses.cone(n, w) * (1.0 - n.eye().distance_to(w) / reach) > 0.12 and Senses.clear(n.eye(), w): seen = true
+		if not seen or c.exposure() > 0.3: return
+		await p.wait(0.25)
 
 func climb(r: ClimbRoute, down := false) -> bool:
 	if not await use(r): return await stuck("no prompt for " + r.prompt)
@@ -196,13 +212,13 @@ func _reach_prisoner() -> bool:
 			if not await use(t.signal_book): note("signal book not taken")
 			if not t.powder_hatch.open:
 				if not await walk(s, Vector3(-1.4, 0.95, 13.0)): return await stuck("to the powder hatch")
-				if not await use(t.powder_hatch): return await stuck("powder hatch")
+				if not await use(t.powder_hatch, 'Open'): return await stuck("powder hatch")
 			if not await walk(s, Vector3(1.6, -1.8, 7.0)): return await stuck("down to the powder store")
 			if not await use(t.powder_door): return await stuck("powder door")
 		"cable":
 			if not t.cable_hatch.open:
 				if not await walk(s, Vector3(0.9, 0.95, -9.0)): return await stuck("to the cable hatch")
-				if not await use(t.cable_hatch): return await stuck("cable hatch")
+				if not t.cable_hatch.open and not await use(t.cable_hatch, 'Open'): return await stuck("cable hatch")
 			if not await walk(s, Vector3(1.6, -1.8, -6.9)): return await stuck("down to the cable store")
 			await p.shot("heist_cable_store")
 			if not await use(t.cable_cell_door): return await stuck("cable store door")
@@ -210,7 +226,7 @@ func _reach_prisoner() -> bool:
 			if route == "ladder" and not await walk(s, Vector3(1.0, 0.95, 2.2)): return await stuck("down the main hatch")
 			if not t.cell_hatch.open:
 				if not await walk(s, Vector3(-1.4, 0.95, 0.2)): return await stuck("to the cell hatch")
-				if not await use(t.cell_hatch): return await stuck("cell hatch")
+				if not t.cell_hatch.open and not await use(t.cell_hatch, 'Open'): return await stuck("cell hatch")
 	note("next to the cell")
 	await p.shot("heist_cell")
 	var guard: Npc = night.prison_kit.folk["Marine Colley"]
