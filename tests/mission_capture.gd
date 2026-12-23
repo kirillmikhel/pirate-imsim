@@ -47,7 +47,8 @@ func run(p) -> void:
 	for f in Kit.people(h.n.ships.frigate):
 		f.unconscious = 9999.0
 	await p.wait(0.2)
+	var before: int = h.n.capture.times
 	c.damage(999.0, null)
-	p.check(await p.until(func(): return h.n.capture.times == 2 and not h.n.capture.busy, 12.0), "beaten at sea: washed ashore")
+	p.check(await p.until(func(): return h.n.capture.times == before + 1 and not h.n.capture.busy, 12.0), "beaten at sea: washed ashore")
 	await p.wait(1.0)
-	p.check(not c.dead and h.n.ships.has("fishing_boat_2"), "alive, and there is a boat (%s)" % c.global_position.snapped(Vector3.ONE))
+	p.check(not c.dead and h.n.ships.has("fishing_boat_%d" % (before + 1)), "alive, and there is a boat (%s)" % c.global_position.snapped(Vector3.ONE))

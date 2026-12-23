@@ -3,6 +3,7 @@ extends RefCounted
 func run(p) -> void:
 	var h := MissionHelp.new(p)
 	h.quiet()
+	Hud.instance().free()                 # its closing sheet pauses the night; here it must go on
 	await p.wait(0.5)
 	var got := {}
 	Game.ended.connect(func(k, f): got.kind = k; got.facts = f)

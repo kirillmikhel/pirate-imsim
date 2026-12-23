@@ -572,6 +572,8 @@ func _pose(what: String, e: Dictionary) -> void:
 func _order_tick(delta: float) -> void:
 	_order_left -= delta                       # an errand, not a new post for life
 	var o := _order
+	if o.is_empty():
+		return                                 # dismissed since the last thought
 	if _order_left <= 0.0:
 		_order = {}
 	_do_work(o.do, o.at, o, delta)
