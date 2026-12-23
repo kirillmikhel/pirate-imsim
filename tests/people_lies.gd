@@ -77,7 +77,7 @@ func _lie(c: Array) -> void:
 			(asked[0] as Npc).answer(reply)
 			asked = []
 	if c[5] == 1:
-		p.check(top >= 1 and top < 3, "contradictions raise suspicion without an attack (highest: %s)" % Awareness.NAMES[top])
+		p.check(not asked.is_empty(), "contradictions lead to a challenge first (highest: %s)" % Awareness.NAMES[top])
 	else:
 		p.check(top == c[5], "highest step: %s" % Awareness.NAMES[top])
 

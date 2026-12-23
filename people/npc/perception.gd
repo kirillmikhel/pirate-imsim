@@ -83,7 +83,7 @@ func _notice(t: Person, v: float, dt: float) -> void:
 	judged = j
 	last_read = seen
 	n.set_clue(t.global_position)
-	var gain: float = v * Senses.RATE * dt * [0.0, 0.5, 0.8, 1.0][wrong] * (3.0 if again else (1.8 if n.alarm_known else 1.0))
+	var gain: float = v * Senses.RATE * dt * [0.0, 0.5, 0.8, 1.0][wrong] * (3.0 if again else (1.8 if n.alarm_known else (0.6 if distrusted.has(id) else 1.0)))
 	n.awareness.add(gain, t.global_position, t.velocity, minf(float(wrong), step))
 	if n.awareness.level == Awareness.HOSTILE:
 		n.foe = t
@@ -194,7 +194,7 @@ func react_to(node: Node3D, what: String, weight: float) -> void:
 # --- ears --------------------------------------------------------------------------------
 func hear(ev: Dictionary) -> void:
 	var src: Node = ev.source
-	if src == n or n.dead or n.unconscious > 0.0 or n.faction == "prisoner":
+	if src == n or n.dead or n.unconscious > 0.0 or not Identity.OWN.has(n.faction):
 		return
 	var loud: float = ev.loud
 	if n.global_position.distance_squared_to(ev.pos) > loud * loud:
@@ -205,11 +205,13 @@ func hear(ev: Dictionary) -> void:
 	var kind: String = ev.kind
 	if src is Person and src.faction == "prisoner" and Identity.in_cell(src):
 		return                                     # he has been moaning all night
+	var friend := src is Person and Identity.knows(n, src)
 	if n.asleep:
+		if friend and kind in EXPECTED:
+			return                                 # you sleep through your own shipmates
 		if (kind in ["bell", "pistol", "cannon", "blast"] and h > 0.12 or h > 0.55) and randf() > n.drunk:
 			n.wake("bell" if kind == "bell" else "")
 		return
-	var friend := src is Person and Identity.knows(n, src)
 	if friend and src is Npc and _understand(src, kind, h, ev):
 		return
 	if kind == "bell":
@@ -239,8 +241,10 @@ func _company_expected(pos: Vector3) -> bool:
 
 ## A shipmate's words. Returns true when that is all there is to it.
 func _understand(src: Npc, kind: String, h: float, _ev: Dictionary) -> bool:
-	if not kind in ["voice", "shout"] or src.said.is_empty() or Sea.time - src.said.time > 0.05:
+	if not kind in ["voice", "shout"]:
 		return false
+	if src.said.is_empty() or Sea.time - src.said.time > 0.05:
+		return true                                # known voices, ordinary words
 	if h < 0.1:
 		return true
 	if not n.within_words(src):                    # shouting somewhere, but what about?

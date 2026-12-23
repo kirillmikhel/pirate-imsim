@@ -94,7 +94,7 @@ func tick(delta: float) -> void:
 		n._path.clear()
 	elif n.arrived() and Sea.time > n._repath:
 		n._repath = Sea.time + 0.9
-		if n.ship != n.home or not n.go_to(_places[0]):
+		if n.ship != n.home or not n.travel.path_to(_places[0]):
 			_places.remove_at(0)
 	n.walk(Npc.BRISK if n.alarm_known else 1.7)
 
@@ -126,7 +126,7 @@ func tend_tick(delta: float) -> void:
 	if n.global_position.distance_to(p.global_position) > 1.7:
 		if n.arrived() and Sea.time > n._repath:
 			n._repath = Sea.time + 0.7
-			n.go_to(p.position)
+			n.travel.path_to(p.position)
 		n.walk(Npc.BRISK)
 		return
 	n._path.clear()

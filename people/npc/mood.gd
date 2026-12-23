@@ -88,7 +88,7 @@ func huddle_tick(_delta: float) -> void:
 		n._repath = Sea.time + 3.0
 		var goal := _comfort()
 		if goal != Vector3.INF and goal.distance_to(n.position) > 1.8:
-			n.go_to(goal)
+			n.travel.path_to(goal)
 			if n.quiet_for(15.0):
 				n.speak("fear_leave")
 		elif n.quiet_for(14.0):
@@ -158,7 +158,7 @@ func drink_tick(delta: float) -> void:
 				n._repath = Sea.time + 1.0
 				if n.quiet_for(8.0):
 					n.speak("rum_find")
-				if not n.go_to(n.home.to_local(_lure.global_position)):
+				if not n.travel.path_to(n.home.to_local(_lure.global_position)):
 					_lure = null
 			n.walk(Npc.WALK)
 			return
@@ -228,7 +228,7 @@ func fire_tick(_delta: float) -> void:
 	if not _has_water:
 		if _spot == Vector3.INF:
 			_spot = _water_point(at)
-			n.go_to(_spot)
+			n.travel.path_to(_spot)
 		if n.arrived():
 			if n.position.distance_to(_spot) < 1.2 or n.mode_time > 14.0:
 				_has_water = true
@@ -255,7 +255,7 @@ func fire_tick(_delta: float) -> void:
 				_run_from(at)
 		elif n.arrived() and Sea.time > n._repath:
 			n._repath = Sea.time + 0.6
-			n.go_to(at + (n.position - at).normalized() * 1.7)
+			n.travel.path_to(at + (n.position - at).normalized() * 1.7)
 	n.walk(Npc.RUN)
 
 func _water_point(fire_at: Vector3) -> Vector3:
@@ -272,7 +272,7 @@ func _water_point(fire_at: Vector3) -> Vector3:
 
 func _run_from(at: Vector3) -> void:
 	var goal := n.home.nav.nearest_pos(n.position + (n.position - at).normalized() * 9.0 + Vector3.UP)
-	n.go_to(goal)
+	n.travel.path_to(goal)
 
 ## Flames on the body. The sea is the nearest bucket.
 func burned(amount: float) -> void:
@@ -292,5 +292,5 @@ func panic_tick(_delta: float) -> void:
 		var out := n.position + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
 		if n.ship and n.ship.is_indoors(n.global_position):
 			out = n.ship.nav.nearest_pos(Vector3(n.position.x, n.ship.layout.floors[0].y, n.position.z + 3.0))
-		n.go_to(out)
+		n.travel.path_to(out)
 	n.walk(Npc.RUN)

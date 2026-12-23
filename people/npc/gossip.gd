@@ -58,7 +58,7 @@ static func tick(p: Npc, delta: float) -> void:
 		return
 	if c.a == p and p.position.distance_to(other.position) > 2.2 and c.i == 0:
 		if p.arrived():
-			p.go_to(other.position + (p.position - other.position).normalized() * 1.3)
+			p.travel.path_to(other.position + (p.position - other.position).normalized() * 1.3)
 	p.look_toward(other.global_position)
 	p.walk(Npc.WALK)
 	if c.a != p:

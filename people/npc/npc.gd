@@ -86,7 +86,7 @@ func setup(r: String, s: Ship, at: Variant, called: String) -> void:
 	role = r
 	var d: Dictionary = ROLES[r]
 	person_name = called
-	title = d.title
+	title = called
 	clothes = d.clothes
 	weapon = d.weapon
 	nerve = d.nerve
@@ -118,8 +118,6 @@ func _ready() -> void:
 	Sim.noise.connect(perception.hear)
 	hurt.connect(_on_hurt)
 	downed.connect(func(_d, _b): _release_job())
-	if home == null:
-		home = ship
 
 func is_officer() -> bool:
 	return role == "officer" or role == "captain"
@@ -220,7 +218,6 @@ func answer(id: String) -> bool:
 func order_to(local_pos: Vector3, then := "stand") -> void:
 	_order = {"at": local_pos, "do": then}
 	_order_left = 90.0 if faction == "navy" else INF
-	go_to(local_pos)
 
 func stay_put() -> void:
 	_order = {"at": position, "do": "stand"}
@@ -301,6 +298,7 @@ func on_released(who: Person) -> void:
 # --- each tick ----------------------------------------------------------------------
 func _physics_process(delta: float) -> void:
 	mode_time += delta
+	_settle_in()
 	_body_clock(delta)
 	if held_by:
 		wish = Vector3.ZERO
@@ -461,7 +459,7 @@ func _look_tick(_delta: float) -> void:
 	if mode_time > 1.6 and mode_time < 6.0 and _path.is_empty() and awareness.level > 0:
 		var d := clue - home_local()
 		if d.length() > 2.5 and not mood.refuses(clue_world()):
-			go_to(home_local() + d.limit_length(3.5))
+			travel.path_to(home_local() + d.limit_length(3.5))
 	if mode_time > 6.5 and awareness.since_clue > 4.0:
 		if not alarm_known and quiet_for(3.0):
 			speak("look_nothing")
@@ -473,8 +471,21 @@ func home_local() -> Vector3:
 	return home.to_local(global_position) if home else global_position
 
 # --- walking -------------------------------------------------------------------------
+## Go somewhere on this ship and stay a while. False if there is no way there.
 func go_to(local_pos: Vector3) -> bool:
+	if ship == null:
+		return false
+	home = home if home else ship
+	_order = {"at": local_pos, "do": "stand"}
+	_order_left = 60.0
+	_set_mode("order")
 	return travel.path_to(local_pos)
+
+## Someone placed by hand rather than by `make` takes the ship under their feet as home.
+func _settle_in() -> void:
+	if home == null and ship and on_floor:
+		home = ship
+		post = home.nav.nearest_pos(position)
 
 func arrived() -> bool:
 	return _path.is_empty()
@@ -507,7 +518,7 @@ func _routine_tick(delta: float) -> void:
 	_do_work(e.get("do", "stand"), at, e, delta)
 
 func _do_work(what: String, at: Vector3, e: Dictionary, delta: float) -> void:
-	if ship != home:
+	if ship != home or home == null:
 		_idle(delta)
 		return
 	if what == "patrol" and not e.get("points", []).is_empty():
@@ -525,6 +536,9 @@ func _do_work(what: String, at: Vector3, e: Dictionary, delta: float) -> void:
 		return
 	if not _near(at):
 		_walk_to(at, WALK if alarm_known == false else BRISK)
+		return
+	if not _path.is_empty():
+		walk(WALK)                             # the last step to the exact spot
 		return
 	match what:
 		"sleep":
@@ -544,7 +558,7 @@ func _near(at: Vector3) -> bool:
 func _walk_to(at: Vector3, speed: float) -> void:
 	if _path.is_empty() and Sea.time > _repath:
 		_repath = Sea.time + 0.5
-		go_to(at)
+		travel.path_to(at)
 	walk(speed)
 
 func _pose(what: String, e: Dictionary) -> void:
@@ -577,7 +591,7 @@ func _idle(delta: float) -> void:
 		_look = _base_look.rotated(Vector3.UP, randf_range(-1.0, 1.0) * (1.0 if unsettled <= 0.0 else 1.8))
 		if unsettled > 0.0 and awareness.level < 2 and randf() < 0.12:
 			speak("unsettled")
-		elif randf() < 0.05 and awareness.level == 0 and quiet_for(40.0):
+		elif randf() < 0.025 and awareness.level == 0 and quiet_for(40.0):
 			speak("drunk" if drunk > 0.4 else "idle")
 	if _look != Vector3.ZERO and get_parent() is Node3D:
 		face((get_parent() as Node3D).global_basis * _look, 0.05)

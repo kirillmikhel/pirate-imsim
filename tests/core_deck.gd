@@ -17,7 +17,10 @@ func run(p) -> void:
 	for sid in ["prison", "sloop"]:
 		var ship: Ship = n.ships[sid]
 		var npc := Npc.new()
+		npc.faction = ship.faction             # a stranger would be stopped by the watch
+		npc.clothes = "navy" if ship.faction == "navy" else "plain"
 		n.add_child(npc)
+		Sim.noise.disconnect(npc.perception.hear)     # nothing may distract it
 		npc.place(ship.mark("spawn") + Vector3.UP * 0.1)
 		await p.wait(0.5)
 		p.check(npc.ship == ship, sid + ": npc aboard")

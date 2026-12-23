@@ -23,7 +23,7 @@ func path_to(local_pos: Vector3) -> bool:
 	var here := n.ship.to_local(n.global_position)
 	n._path = n.ship.nav.path(here, local_pos)
 	# do not walk back to the middle of the first cell
-	while n._path.size() > 1 and _flat(n._path[0] - here).length() < 0.45 and absf(n._path[0].y - n._path[1].y) < 0.1:
+	while n._path.size() > 1 and _flat(n._path[0] - here).length() < 0.24 and absf(n._path[0].y - n._path[1].y) < 0.1:
 		n._path.remove_at(0)
 	_stuck = 0.0
 	return not n._path.is_empty()
@@ -46,6 +46,8 @@ func step(speed: float) -> void:
 	var dir := (s.global_basis * d if s else d).normalized()
 	if n.drunk > 0.3:
 		dir = dir.rotated(Vector3.UP, sin(Sea.time * 1.7 + n.get_index()) * 0.7 * n.drunk)
+	if _stuck > 0.35:                          # snagged on a corner: slide round it
+		dir = dir.rotated(Vector3.UP, 1.1 if fmod(_stuck, 0.8) < 0.55 else -1.1)
 	n.wish = dir * pace + _sidestep()
 	n.face(dir, 0.18)
 	_stuck = _stuck + 1.0 / 60.0 if here.distance_to(_last) < pace * 0.004 else maxf(0.0, _stuck - 0.02)

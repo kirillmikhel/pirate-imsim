@@ -66,7 +66,7 @@ func flee_tick(_delta: float) -> void:
 		if far == -INF:
 			var away := n.position + (n.global_position - n.foe.global_position).normalized() * 9.0
 			goal = n.ship.nav.nearest_pos(away)
-		n.go_to(goal)
+		n.travel.path_to(goal)
 	n.walk(Npc.RUN)
 
 func tick(delta: float) -> void:
@@ -129,7 +129,7 @@ func tick(delta: float) -> void:
 	if (n.arrived() or Sea.time > _moved) and n.ship:
 		_moved = Sea.time + 0.45
 		goal = n.ship.to_local(foe.global_position) if visible else n.clue
-		n.go_to(goal)
+		n.travel.path_to(goal)
 	if n.arrived() and visible and d < 3.0:
 		n.wish = (foe.global_position - n.global_position).normalized() * 2.0
 	n.walk(Npc.RUN if d > 4.0 else 2.6)
@@ -242,6 +242,6 @@ func _across(foe: Person, _d: float) -> void:
 		var local := n.ship.to_local(foe.global_position)
 		var rail := n.ship.nav.nearest_pos(Vector3(local.x, n.ship.layout.floors[0].y, local.z))
 		if rail.distance_to(n.position) > 1.0:
-			n.go_to(rail)
+			n.travel.path_to(rail)
 	n.look_toward(foe.global_position)
 	n.walk(Npc.RUN)

@@ -106,7 +106,7 @@ func _go(at: Vector3, near: float) -> bool:
 		return true
 	if n.arrived() and Sea.time > n._repath:
 		n._repath = Sea.time + 0.7
-		n.go_to(at)
+		n.travel.path_to(at)
 	n.walk(Npc.RUN)
 	return false
 

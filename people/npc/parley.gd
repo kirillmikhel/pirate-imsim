@@ -44,10 +44,16 @@ func _options(t: Person, fits: bool) -> Array:
 	return o
 
 func tick(delta: float) -> void:
+	if not active():
+		return
 	n.look_toward(target.global_position)
 	_left -= delta
 	var d := n.global_position.distance_to(target.global_position)
-	_away = _away + delta if d > 7.0 or not n.perception.saw(target, 0.6) else 0.0
+	if d > 3.4 and n.ship == target.ship and n.arrived() and Sea.time > n._repath:       # come close enough to talk
+		n._repath = Sea.time + 0.6
+		n.travel.path_to(n.position + (target.position - n.position).limit_length(d - 2.6))
+	n.walk(Npc.WALK)
+	_away = _away + delta if d > 11.0 or not n.perception.saw(target, 0.6) else 0.0
 	if target is Npc and _left < PATIENCE - 1.6:
 		answer(options[0].id)
 	elif _left <= 0.0 or _away > 1.6:

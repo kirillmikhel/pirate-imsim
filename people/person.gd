@@ -165,6 +165,8 @@ func _footsteps(v: float, delta: float) -> void:
 func _board_check() -> void:
 	if carried_by or hidden_in or climbing:    # a climb decides for itself which ship it belongs to
 		return
+	if ship and is_instance_valid(ship) and ship.contains(global_position + Vector3.UP * 0.3):
+		return                             # where two hulls overlap, you stay on your own
 	var here := Ship.containing(global_position + Vector3.UP * 0.3)
 	if here == null and ship and not swimming and not climbing and ship.to_local(global_position).y > 0.5 \
 			and ship.global_position.distance_to(global_position) < ship.layout.length * 0.5 + 4.0:
