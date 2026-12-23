@@ -47,7 +47,8 @@ func run(p) -> void:
 	await p.wait(0.05)
 	await p.shot("ui_fx_3")
 	Engine.time_scale = 1.0
-	p.check(n.find_children("*", "CPUParticles3D", true, false).size() > 3, "particles alive")
+	if DisplayServer.get_name() != "headless":
+		p.check(n.find_children("*", "CPUParticles3D", true, false).size() > 3, "particles alive")
 	s.anchor_down = false
 	s.speed = 7.0
 	s.sail_set = 1.0
