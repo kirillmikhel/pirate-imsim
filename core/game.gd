@@ -1,0 +1,48 @@
+extends Node
+## Autoload `Game`. Shared references, UI signals and input map.
+
+signal subtitle(speaker: String, text: String, at: Node3D)
+signal hint(text: String)                       ## short contextual teaching line
+signal goal_changed(text: String)
+signal fx(kind: String, pos: Vector3, power: float)  ## explosion, splash, sparks, smoke, blood, splinters, muzzle, cannon
+signal ended(kind: String, facts: Dictionary)   ## the night is over; ui shows the ledger
+
+var captain: Captain
+var player_ship: Ship
+var world: Node3D
+var goal := ""
+var facts := {}                                 ## free-form record of what happened, for the ending ledger
+var settings := {"mouse": 1.0, "invert_y": false, "volume": 0.8, "low_quality": false}
+var ui_open := false                            ## true while a menu owns the mouse
+
+func set_goal(t: String) -> void:
+	if t != goal:
+		goal = t
+		goal_changed.emit(t)
+
+func say(who: Node3D, speaker: String, text: String, kind := "voice") -> void:
+	subtitle.emit(speaker, text, who)
+	if who:
+		Sim.make_noise(who.global_position, kind, who)
+
+const KEYS := {
+	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
+	"run": [KEY_SHIFT], "sneak": [KEY_CTRL, KEY_C], "jump": [KEY_SPACE], "interact": [KEY_E], "drop": [KEY_G],
+	"lantern": [KEY_F], "whistle": [KEY_V], "spyglass": [KEY_Z], "orders": [KEY_TAB, KEY_Q], "map": [KEY_M],
+	"tool_1": [KEY_1], "tool_2": [KEY_2], "tool_3": [KEY_3], "tool_4": [KEY_4], "tool_5": [KEY_5],
+	"trim_in": [KEY_R], "trim_out": [KEY_T], "pause": [KEY_ESCAPE, KEY_P], "help": [KEY_H],
+}
+
+func _enter_tree() -> void:
+	for a in KEYS:
+		if not InputMap.has_action(a):
+			InputMap.add_action(a)
+		for k in KEYS[a]:
+			var e := InputEventKey.new()
+			e.physical_keycode = k
+			InputMap.action_add_event(a, e)
+	for m in [["attack", MOUSE_BUTTON_LEFT], ["aim", MOUSE_BUTTON_RIGHT], ["tool_next", MOUSE_BUTTON_WHEEL_DOWN], ["tool_prev", MOUSE_BUTTON_WHEEL_UP]]:
+		InputMap.add_action(m[0])
+		var e := InputEventMouseButton.new()
+		e.button_index = m[1]
+		InputMap.action_add_event(m[0], e)

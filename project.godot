@@ -1,0 +1,36 @@
+config_version=5
+
+[application]
+config/name="Under Dark Sail"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[autoload]
+Sea="*res://core/sea.gd"
+Sim="*res://core/sim.gd"
+Stim="*res://core/stim.gd"
+Game="*res://core/game.gd"
+Sfx="*res://core/sfx.gd"
+Probe="*res://core/probe.gd"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[layer_names]
+3d_physics/layer_1="world"
+3d_physics/layer_2="ship"
+3d_physics/layer_3="people"
+3d_physics/layer_4="props"
+3d_physics/layer_5="ship_hull_vs_world"
+
+[physics]
+3d/physics_engine="Jolt Physics"
+common/physics_interpolation=true
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_s3tc_bptc=true

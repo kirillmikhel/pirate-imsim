@@ -1,0 +1,71 @@
+# Under Dark Sail: production contracts
+
+A pirate immersive sim prototype in Godot 4.7.2, GDScript, Compatibility renderer. Must also run in a web export (no threads, no compute, no SDFGI/volumetric fog, no C#). The approved design is `docs/design.md`; read it first. This file says how the modules fit together. **Where the two differ on gameplay, the design wins.**
+
+## The slice: one night, one situation
+Dusk (20:30) to dawn (05:30), about 21 real minutes. The player starts on their sloop with four crew, within sight of a navy prison ship at anchor. Free the prisoner any way you like, get away, reach the free port harbour. The guard frigate hunts whoever its lookout sees. The two halves are one continuous simulation with no loading, no scripted triggers and no "mission failed". All six islands exist as places; the silver ship is a lit silhouette under the main fort (robbing it is out of scope, but the prisoner knows something about it).
+
+Routes that must all work: (1) row/swim to the anchor cable hole; (2) side ladder; (3) open gunport on the dark port side; (4) stern windows; and three ways into the cell: from the cable store, down from the gun room, through the powder store. Also: come alongside under a false navy flag with a transfer order; rum for the watch; crew creates a distraction; cut the cable and let her drift on the reef; fight; burn or blow her up. Chase answers: dump cargo and cross the reef, sail close to the wind, go dark and turn, lit decoy boat, let them board.
+
+## Rules for code
+1. **Seven laws** in design.md. In particular nothing may test "is this the player" to decide an effect. Perception, fire, noise and damage treat everyone alike.
+2. **Do not reference other modules' internals.** Use only what this file lists. If you need more, add it to your own module and document it here in your section.
+3. **Moving decks.** Everyone aboard is a CHILD of the Ship node. Compute positions on ships in ship-local space (`ship.to_local/to_global`, `ship.mark(name)`, `ship.nav.path(local, local)`). Never cache world positions of things on ships.
+4. Forward is -Z for ships and people. Metres, seconds. Layout numbers live in `ship/layouts/layouts.gd` and are shared truth: collision, rooms, sound and navigation all come from them. If you must change them, keep `tests/core_deck.gd` green.
+5. Physics tick order: Sea -100, Ship -50, people 0, camera +50. Gameplay goes in `_physics_process`.
+6. Collision layers (bit values): world 1, ship 2, people 4, props 8. Raycasts for sight use mask 1|2 (props low enough to see over do not block).
+7. Performance target: 60 fps on a normal laptop's integrated GPU in a browser. Few real lights (at most about 8 OmniLights near the camera, no shadows except the moon and at most one lamp), merge meshes, MultiMesh for repeats, avoid per-frame group scans over many nodes (stagger them).
+8. Style of code: typed GDScript, small files, short comments that say why. No dead code.
+
+## Autoloads (core/, owned by the producer)
+`Sea` wind, `height(x,z)`, `normal`, `depth`, `terrain` callable. `Sim` clock (`hour`, `night_hours()`), `make_noise(pos, kind, source, scale)`, signal `noise`, `hearing(ev, ear, ear_ship)`, `light_at(pos)`, `file_report`. `Stim` `emit(kind, pos, radius, amount, source)`, `explode(pos, power, source)`. `Game` shared refs, `say(who, speaker, text, kind)`, signals `subtitle hint goal_changed fx ended`, input actions. `Sfx` `play(name, pos, volume, pitch)`. `Probe` test driver. You may fix bugs in core, but announce API changes in this file.
+
+Core classes: `Ship`, `ShipLayout`, `Layouts`, `NavGrid`, `Person`, `Awareness`, `Reactive`.
+
+### Groups and duck-typed interfaces
+- **"interactable"**: Node3D with `interact_prompt(who: Person) -> String` ("" = not available now), `interact(who: Person)`, optional `interact_time() -> float` (hold E), `interact_range() -> float` (default 1.7), `interact_noise`. The captain picks the best one in view; NPCs may call `interact` too.
+- **"reactive"**: `receive_stim(kind, amount, from, source)`. `Reactive` is the ready-made component.
+- **"lamp"**: Node3D with `lit: bool`, `reach: float`, `set_lit(b: bool)`. Class `Lamp` in `ship/lamp.gd` (SHIPS-SIM) is the ready-made one, with light and flame, and is itself interactable (douse/light) and breakable.
+- **"visible_thing"**: anything unusual a person may notice: `oddity() -> Dictionary` `{what: String, weight: 0..1}` or `{}`. Examples: a body, an open cage, a cut bell rope, a hook on the rail, fire.
+- **"loose"**: things that can be picked up: `take(who)`, `item_id: String`.
+
+### Items and knowledge
+`Captain.items: Dictionary` name -> count. Ids: `lantern, hook, powder, whistle, pistol, shot, cutlass, rum, iron_keys, signal_book, navy_coat, transfer_order, planks`. `Captain.knows: Dictionary` name -> true. Ids: `signal_tonight, watch_change, silver_secret, channel_chart`. NPCs carry `items` too (guard may hold keys).
+
+## Modules, files and public surface
+Each module owns its folder. Main scene is `main.tscn` -> `mission/night.gd`.
+
+### WORLD `world/`
+`World` (class, scripted node). Consts `PLACES`, `REEF_NORTH`, `REEF_SOUTH` (already in the stub; keep them). Sets `Sea.terrain`. Drives `Sim.ambient_light` and `Sim.fog` from time, moon, cloud and the camera/captain's place. Shifts the wind (`Sea.wind_dir`, always signalled about 60 s before through `Sea.wind_shift_warned`, plus visible cloud and water texture). `World.contrast(viewer: Vector3, target: Vector3) -> float` 0 = target melts into a dark headland, 1 = stands out against sky/moon glitter. `World.fog_at(pos) -> float`. Land collision on layer 1. Free port harbour has lights, a quay you can come alongside, a few huts.
+
+### SHIPS-SIM `ship/` (except `ship/model/`)
+Owns `Ship` from now on (core stub works already). Player and crew set `rudder, sail_set, sail_trim, anchor_down`; the ship turns that into motion. Adds:
+`Ship.hands_ok(job) -> float` (0 unmanned, 1 manned, 1.3 specialist), `Ship.set_flag(f)`, `Ship.cut_cable()`, `Ship.drop_second_anchor()`, `Ship.jettison(n) `, `Ship.cargo: Array`, `Ship.fire_gun(side, target_pos)`, `Ship.manoeuvre_state() -> Dictionary` for the HUD `{wind_angle, speed, best_trim, depth, draft, load_state, luffing}`, `Ship.sail_damage, rudder_ok, mast_ok`.
+`ShipStation` (interactables at marks helm, sails, guns, pump, anchor, lookout, chart, cargo): when used, sets `captain.at_station` through `who.take_station(station)`.
+`ShipCaptain` (AI for any vessel; the frigate uses it): ladder via `Awareness` with evidence only from its own living lookout/crew. `ShipCaptain.can_be_hailed`, `hail(answer: String)`. Searches last known heading, avoids shallows it can SEE, runs aground on ones it cannot. Gives up after minutes without a clue and carries a report home. Sends a boarding party when alongside.
+`Lamp`, `Rowboat` handling (row with WASD, tow, set adrift, lit decoy), `FloatingCargo`, `Cannonball`.
+
+### SHIP-ART `ship/model/`, `assets/`
+`ShipModel` (Node3D child of Ship): `static func create(ship: Ship) -> ShipModel`. Reads `ship.layout`; hull, decks with hatch holes, bulkheads with door holes, stairs, rails, masts, rigging, sails that react to `sail_set`, `sail_trim`, wind and `sail_damage`, flags by `ship.flag`, visible draft marks. Visuals must match layout collision. `set_cutaway(room: String, camera_pos: Vector3)` fades decks/walls/sails between camera and the captain (room "" = none).
+`Props.make(name: String) -> Node3D` for: `barrel, rum_barrel, keg, crate, chest, coil, stove, hammock, desk, bed, table, bench, bell, winch, cannon, swivel, lantern, ladder, cage_wall, cage_door, door, iron_door, hatch_cover, keys, signal_book, navy_coat, bottle, hook, cutlass, pistol, planks, bucket, pump, wheel, compass, chart_table, rowboat_oars, signal_lamp, flag`. Origin at the floor/hinge, facing -Z. Shared materials in `assets/materials/`.
+
+### CHARACTERS `people/model/`
+`PersonModel` (Node3D child of Person, feet at origin): `static func create(outfit: String, seed: int) -> PersonModel` outfits `captain, pirate, pilot, gunner, carpenter, lookout, navy, marine, officer, navy_captain, cook, prisoner`. `set_outfit(o)`. `update_motion(p: Person, delta)` reads speed, sneaking, swimming, climbing, drunk, fear, weapon_out, carrying, dead, unconscious, asleep, bound and picks animation. `play(name)` one-shots: `attack, block, shoot, reload, throw, interact, takedown, hit, wave, whistle, drink, salute, row, point`. `hold(prop: Node3D, hand := "R")`, `head_position()`, `look_at_point(world_pos or INF)`, `set_wet/bloody`. `set_ghost(on: bool)` for last-known outlines.
+
+### CAPTAIN `people/captain/`
+`Captain` (third person movement, sneaking, climbing, swimming, interaction, tools, fighting, carrying, disguise) and `CaptainCamera`. `at_station: String`, `take_station(s)`, `leave_station()`, `items`, `knows`, `tool`, `give(item, n)`, `spend(item, n) -> bool`, `focus: Node3D` (current interactable) and `focus_text`, `hold_progress`, `visibility: float` 0..1 (how visible right now, for HUD), `noise_level: float`. Captain-only-sees rule: people without line of sight from the captain are hidden, with a ghost at the last known place.
+
+### PEOPLE `people/npc/`, `people/crew/`
+`Npc`: senses, ladder, jobs, routines, fighting, fear, drink, carrying news. `role`, `post` (ship-local), `routine: Array` of `{from: night_hours, to: night_hours, at: mark name or Vector3, do: "stand|patrol|sleep|cook|sit|work", points: []}`, `items`, `awareness`, `order_to(local_pos, then: String)`, `sober`, `believes: String` (who it thinks you are). `Npc.make(role, ship, mark, name) -> Npc` adds it to the ship. `Crew` (the four): `crew_id` `pilot, gunner, carpenter, lookout`; `Orders` singleton-like node `Game.captain`-independent: `Orders.give(order: String, who := "all")` with `make_sail, shorten_sail, douse_lights, light_lamps, fire_guns, patch, dump_cargo, board, follow, stay, to_stations, standing_hide, standing_follow, standing_signal, standing_distract`. Orders are sound (voice, shout, whistle) or light, so others notice them. `Crew.trust`.
+
+### MISSION `mission/`
+`Night` builds everything: world, ships with models, lamps, people, props. Interactive objects of the prison ship (doors, hatches, iron door, cage, keys, signal book, bell with rope, signal lamps, stove, rum, powder, loose planks, anchor winch/cable), the night schedule, the prisoner, capture instead of failure, the escape, endings and `Game.facts`. `Door` in `mission/door.gd`: `portal`, `locked`, `key_item`, `open`, updates `ship.set_portal`.
+
+### UI, SOUND, EFFECTS `ui/`, `audio/`, `fx/`
+`Hud` (autocreated by Night), title screen, pause, controls page, chart (map) screen, order wheel, subtitles with direction, ending ledger. `Sfx` synthesised or generated audio, ambient beds, adaptive music. `Fx` listens to `Game.fx`. Display is a small backup to what the world shows.
+
+## Testing
+- `tools/import.sh` after adding a `class_name` or an asset. `tools/play.sh tests/x.gd` runs headless faster than real time. `tools/play.sh tests/x.gd --shots` renders; `p.shot("name")` writes `shots/name.jpg`, which you must LOOK AT with the Read tool. `p.camera(from, to)` gives a free camera.
+- A probe is `extends RefCounted` with `func run(p)`. See `tests/core_deck.gd`. Leave at least one probe per module named `tests/<module>_*.gd`.
+- `tests/core_deck.gd` must stay green.
+- `--shots` is slow software rendering on a shared 4-core machine: few frames, few shots, one run at a time.
