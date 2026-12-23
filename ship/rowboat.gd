@@ -63,6 +63,9 @@ func moor(s: Ship) -> void:
 		moor_yaw = PI * 0.5
 	else:
 		var z := clampf(p.z, -hz + 2.5, hz - 2.0)
+		for m: String in ["ladder_side", "ladder_p", "ladder_s"]:      # you tie up at the foot of the ladder, if one is near
+			if l.marks.has(m) and signf(l.marks[m].x) == signf(p.x) and absf(l.marks[m].z - z) < 8.0:
+				z = l.marks[m].z
 		moor_local = Vector3(signf(p.x) * (maxf(l.half_beam(z - 1.8), l.half_beam(z + 1.8)) + gap), 0, z)
 		moor_yaw = 0.0 if absf(wrapf(_yaw - s._yaw, -PI, PI)) < PI * 0.5 else PI
 	line_changed.emit()
