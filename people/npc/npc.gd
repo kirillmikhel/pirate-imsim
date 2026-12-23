@@ -582,6 +582,8 @@ func _pose(what: String, e: Dictionary) -> void:
 			model.set_pose(e.get("pose", p))
 
 func _order_tick(delta: float) -> void:
+	if _order.is_empty():
+		return
 	_order_left -= delta                       # an errand, not a new post for life
 	var o := _order
 	if o.is_empty():

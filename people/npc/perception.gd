@@ -217,7 +217,7 @@ func hear(ev: Dictionary) -> void:
 	if kind == "bell":
 		_bell(ev, src, friend, h)
 		return
-	if friend and (kind in EXPECTED or kind == "fire" or src is Npc and src.awareness.level > 0) or kind == "fire":
+	if friend and (kind in EXPECTED or kind in ["shout", "whistle"] or src is Npc and src.awareness.level > 0) or kind == "fire":
 		return
 	if src is Person and saw(src, 0.7):
 		return                                     # already watching the one who made it
@@ -302,3 +302,12 @@ func saw_nobody_near(at: Vector3) -> bool:
 
 func saw_friend(p: Person) -> bool:
 	return p.ship == n.ship and p.global_position.distance_to(n.global_position) < 15.0 and Senses.clear(n.eye(), p.chest())
+
+## A lantern shown on purpose. Everyone with the light in view notices, friend or not.
+static func flash(at: Vector3, by: Person) -> void:
+	for p in Senses.people():
+		if p is Npc and not Identity.knows(p, by) and Identity.OWN.has(p.faction) and p.can_act() and p.global_position.distance_to(at) < 130.0 \
+				and Senses.cone(p, at) > 0.3 and Senses.clear(p.eye(), at):
+			p.perception.reason = "notice_dark"
+			p.set_clue(at)
+			p.awareness.add(0.8, at, Vector3.ZERO, 1.9)

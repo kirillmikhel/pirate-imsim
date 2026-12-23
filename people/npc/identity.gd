@@ -31,7 +31,7 @@ static func read(n: Npc, t: Person, light: float) -> Dictionary:
 
 ## Is this somebody `n` knows by sight and gait?
 static func knows(n: Npc, t: Person) -> bool:
-	if n.acquaintances.has(t):
+	if n.acquaintances.has(t) or n.faction == "crew" and t.faction in ["crew", "prisoner"]:
 		return true
 	return t is Npc and t.faction == n.faction and not t.surrendered
 
