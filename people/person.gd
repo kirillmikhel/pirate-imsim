@@ -20,6 +20,7 @@ var fear := 0.0                            ## 0..1
 var wet := 0.0                             ## seconds until dry
 var bloody := false
 var weapon_out := false
+var blocking := false                      ## guard up: stops blades from the front
 var sneaking := false
 var swimming := false
 var climbing := false                      ## set by whoever scripts a climb; disables gravity and steering
@@ -207,6 +208,20 @@ func receive_stim(kind: String, amount: float, from: Vector3, source: Node) -> v
 			velocity += (global_position - from).normalized() * amount * 0.05
 		Stim.WATER:
 			wet = 60.0
+
+## A blade or fist lands on this person. A raised guard stops it from the front only.
+func take_blow(amount: float, by: Person) -> String:
+	if dead:
+		return "miss"
+	if blocking and can_act() and by:
+		var to := by.global_position - global_position
+		if facing().angle_to(to) < 1.15:
+			Sim.make_noise(global_position, "clang", self)
+			Game.fx.emit("sparks", chest() + to.normalized() * 0.4, 0.5)
+			return "blocked"
+	Game.fx.emit("blood", chest(), amount / 40.0)
+	damage(amount, by)
+	return "hit"
 
 func damage(amount: float, by: Node) -> void:
 	if dead:

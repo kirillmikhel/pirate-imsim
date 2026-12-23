@@ -5,6 +5,8 @@ signal subtitle(speaker: String, text: String, at: Node3D)
 signal hint(text: String)                       ## short contextual teaching line
 signal goal_changed(text: String)
 signal fx(kind: String, pos: Vector3, power: float)  ## explosion, splash, sparks, smoke, blood, splinters, muzzle, cannon
+signal challenge(npc: Node3D, target: Node3D, options: Array)  ## "who goes there?" options: [{id, text}], reply with npc.answer(id)
+signal challenge_over(npc: Node3D, accepted: bool)
 signal ended(kind: String, facts: Dictionary)   ## the night is over; ui shows the ledger
 
 var captain: Captain
