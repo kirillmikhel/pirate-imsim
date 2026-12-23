@@ -187,9 +187,11 @@ func receive_stim(what: String, amount: float, _from: Vector3, _source: Node) ->
 		return
 	if iron:
 		Sim.make_noise(middle(), "clang", null)
-	if amount < (55.0 if iron else 12.0):
+	# a flask of powder opens wood or a cage lock; the iron door wants a keg
+	var tough := iron and kind == Kind.DOOR
+	if amount < (55.0 if tough else 12.0):
 		return
-	_strength -= amount * (0.7 if iron else 1.0)
+	_strength -= amount * (0.9 if tough else 1.6)
 	if _strength <= 0.0:
 		break_open()
 

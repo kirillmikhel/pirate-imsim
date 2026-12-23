@@ -62,7 +62,7 @@ func fate() -> String:
 	return "shore"
 
 func _afloat(s: Ship) -> bool:
-	return is_instance_valid(s) and s.is_inside_tree() and not s.get("sinking") and not s.get("is_sunk")
+	return is_instance_valid(s) and s.is_inside_tree() and not s.get("sinking") and not s.get("gone")
 
 func _dark(to: float, seconds: float, text: String) -> void:
 	if text != "":
@@ -123,9 +123,11 @@ func _to_cell() -> void:
 		_take_sloop(sloop, prison)
 	var boat: Ship = night.ships.rowboat
 	if _afloat(boat):                      # they brought your boat in, and tied it under the stern
-		if boat.has_method("cast_off"):
-			boat.call("cast_off")
-		_move_ship(boat, prison.to_global(Vector3(-2.4, 0, 22.5)), prison.forward())
+		if boat.has_method("cast_off_line"):
+			boat.call("cast_off_line")
+		_move_ship(boat, prison.to_global(Vector3(-1.0, 0, 21.5)), prison.forward())
+		if boat.has_method("moor"):
+			boat.call("moor", prison)
 
 func _confiscate(c: Captain) -> void:
 	var locker: Locker = night.things.tool_locker
@@ -167,8 +169,12 @@ func _settle(s: Ship) -> void:
 			a.level = Awareness.CALM
 		if "alarm_known" in p:
 			p.set("alarm_known", false)
-		if p.has_method("stay_put"):
-			Kit.order(p, p.position)
+		if p.has_method("calm_down"):
+			p.call("calm_down")
+		if p.has_method("dismiss"):
+			p.call("dismiss")
+		if "wanted" in p:
+			p.get("wanted").clear()
 	if s == night.ships.frigate and night.frigate_captain and night.frigate_captain.get("awareness"):
 		night.frigate_captain.awareness.floor_level = 0
 		night.frigate_captain.awareness.calm()

@@ -36,7 +36,8 @@ func _ready() -> void:
 
 # --- ships ------------------------------------------------------------------------
 func _ship(id: String, layout_id: String, ship_name: String, side: String, at: Vector3, heading: Vector3) -> Ship:
-	var s := Ship.new()
+	var maker := Kit.cls("Rowboat") if layout_id == "rowboat" else null
+	var s: Ship = maker.new() if maker else Ship.new()
 	s.name = id.to_pascal_case()
 	s.layout_id = layout_id
 	s.ship_name = ship_name
@@ -65,8 +66,8 @@ func _build_ships() -> void:
 	frigate.hull_paint = "navy"
 	_flag(frigate, "navy")
 	var boat := _ship("rowboat", "rowboat", "the Wren's boat", "free", sloop.to_global(Vector3(0, 0, 14)), Vector3(1, 0, 0.7))
-	if boat.has_method("tow_to"):
-		boat.call("tow_to", sloop)
+	if boat.has_method("tow_behind"):
+		boat.call("tow_behind", sloop)
 	var shore := _ship("shore_boat", "rowboat", "the base's boat", "navy", _shore_start(), Vector3(-1, 0, -0.5))
 	prison_kit = PrisonShip.fit_out(prison)
 	things = prison_kit.things

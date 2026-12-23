@@ -9,8 +9,6 @@ var stage := WAITING
 var boat: Ship
 var target: Ship
 var rowers: Array[Person] = []
-var crate: Loose
-var told := false
 var _base: Vector3
 var _hailed := false
 
@@ -40,15 +38,20 @@ func _physics_process(_delta: float) -> void:
 			if d < 28.0 and not _hailed:
 				_hailed = true
 				_hail()
-			if d < 1.6:
+			if d < 2.2:
 				stage = ALONGSIDE
+				if boat.has_method("moor"):
+					boat.call("moor", target)
 				_unload()
 		ALONGSIDE:
-			boat.speed = 0.0
-			boat.global_position = boat.global_position.lerp(target.to_global(Vector3(6.4, 0, -1.6)), 0.03)
-			boat.set_heading(target.forward())
+			if not boat.has_method("moor"):
+				boat.speed = 0.0
+				boat.global_position = boat.global_position.lerp(target.to_global(Vector3(6.4, 0, -1.6)), 0.03)
+				boat.set_heading(target.forward())
 			if t > LEAVES_SHIP:
 				stage = HOME
+				if boat.has_method("cast_off_line"):
+					boat.call("cast_off_line")
 		HOME:
 			_row(_base, hands)
 			if boat.global_position.distance_to(_base) < 14.0:
@@ -60,6 +63,11 @@ func _row(to: Vector3, hands: int) -> void:
 	var want := to - boat.global_position
 	want.y = 0.0
 	var d := want.length()
+	if boat.has_method("row"):
+		boat.crew_jobs["helm"] = rowers[0] if Kit.able(rowers[0]) else rowers[1]
+		var off := -boat.forward().signed_angle_to(want, Vector3.UP)
+		boat.call("row", clampf(d * 0.25, 0.25, 1.0) * (1.0 if hands > 1 else 0.6) if absf(off) < 0.8 else 0.1, clampf(off * 1.5, -1.0, 1.0))
+		return
 	var dir := boat.forward()
 	dir.y = 0.0
 	dir = dir.normalized().slerp(want.normalized(), 0.02) if dir.dot(want) > -0.98 * d else want.normalized()
