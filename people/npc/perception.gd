@@ -228,6 +228,8 @@ func hear(ev: Dictionary) -> void:
 		return
 	if friend and kind != "pistol" or kind == "fire" or src is Ship and src == n.home:     # our own people and our own guns
 		return
+	if src is Person and accepted.get(src.get_instance_id(), -1.0) > Sea.time and saw(src, 8.0) and kind in EXPECTED:
+		return                                     # that is only the fellow with the papers
 	if src is Person and saw(src, 0.7):
 		return                                     # already watching the one who made it
 	if kind in EXPECTED and _company_expected(ev.pos):
