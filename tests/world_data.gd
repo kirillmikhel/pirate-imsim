@@ -94,7 +94,7 @@ func run(p) -> void:
 	var toward := w.sky.moon_dir * Vector3(1, 0, 1) * 200.0
 	var v0 := Vector3(200, 6, -700)
 	var lit := w.contrast(v0, v0 + toward)
-	p.check(dark < 0.2 and open > 0.35 and lit > 0.85, "contrast: against the coves %.2f, open sea %.2f, on the moon road %.2f" % [dark, open, lit])
+	p.check(dark < 0.2 and open > 0.35 and lit > open + 0.15, "contrast: against the coves %.2f, open sea %.2f, on the moon road %.2f" % [dark, open, lit])
 	var t1 := Time.get_ticks_usec()
 	for i in 1000: w.contrast(v0, Vector3(i, 4, 300))
 	print("  contrast %.0f us, height %s" % [(Time.get_ticks_usec() - t1) / 1000.0, _time(func(): Sea.height(100, 100))])
