@@ -60,8 +60,8 @@ static func grid(draft: float, reefs: bool) -> AStarGrid2D:
 				shallow.append(Vector2i(x, z))
 	for c in shallow:
 		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			if g.region.has_point(c + d):
-				g.set_point_solid(c + d)
+			if g.region.has_point(c + d) and not g.is_point_solid(c + d):
+				g.set_point_weight_scale(c + d, 4.0)           # dear, not forbidden: some passages are only two cells wide
 	_grids[key] = g
 	return g
 

@@ -687,7 +687,7 @@ func _physics_process(delta: float) -> void:
 		if _crew_factor > 0.0:
 			to = from + kedge_dir * 0.55 * delta
 		if not aground:
-			kedge_left = 0.0
+			kedge_left = minf(kedge_left, 14.0)        # haul on to the anchor, or she is blown straight back
 	if _anchor:
 		to = from + (to - from) * 0.5
 	to += ShipContact.hulls(self, delta)

@@ -1,11 +1,9 @@
 extends RefCounted
 ## Core: people stay put on moving ships, walk through every room, and are carried along.
+## Only walks: the ship's own people would drag anyone else into a search for whoever unlocked the powder store.
 class Walker extends Npc:
-	func learn(_news: Dictionary, _by: Person) -> void:
-		pass
-class Blind extends Perception:
-	func look(_dt: float) -> void:
-		pass
+	func _decide() -> String:
+		return "order"
 
 func run(p) -> void:
 	var n = p.get_tree().current_scene
@@ -27,8 +25,7 @@ func run(p) -> void:
 		npc.faction = ship.faction             # a stranger would be stopped by the watch
 		npc.clothes = "navy" if ship.faction == "navy" else "plain"
 		n.add_child(npc)
-		Sim.noise.disconnect(npc.perception.hear)     # nothing may distract it: an unlocked powder door is worth a search
-		npc.perception = Blind.new(npc)
+		Sim.noise.disconnect(npc.perception.hear)
 		npc.place(ship.mark("spawn") + Vector3.UP * 0.1)
 		await p.wait(0.5)
 		p.check(npc.ship == ship, sid + ": npc aboard")
@@ -37,7 +34,7 @@ func run(p) -> void:
 			var target := ship.nav.nearest_pos(Vector3(b.get_center().x + 0.8, b.position.y, b.get_center().z + 2.2))
 			var ok: bool = npc.go_to(target)
 			var got: bool = ok and await p.until(func(): return npc._path.is_empty(), 45.0)
-			p.check(got and ship.room_at(npc.global_position) == r, "%s: walk to %s (in %s at %s, target %s)" % [sid, r, ship.room_at(npc.global_position), ship.to_local(npc.global_position).snapped(Vector3.ONE * 0.1), target])
+			p.check(got and ship.room_at(npc.global_position) == r, "%s: walk to %s (in %s at %s, target %s, mode %s %s)" % [sid, r, ship.room_at(npc.global_position), ship.to_local(npc.global_position).snapped(Vector3.ONE * 0.1), target, npc.mode, npc.awareness.level])
 	var pr: Ship = n.ships.prison
 	print("cell to foredeck loss, open: ", pr.sound_loss(pr.mark("cell_guard"), pr.mark("guard_fore")))
 	for x in pr.layout.portals:

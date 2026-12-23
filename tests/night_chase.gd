@@ -140,13 +140,13 @@ func _reef() -> void:
 	await _leave()
 	await _sail([PAST], 90.0)
 	_bell()
-	await p.until(func(): return not f.anchor_down, 100.0)
-	mark("frigate under way")
+	var gate := Vector3(440, 0, -470)
+	await _sail([gate], 12.0)
 	for i in 3:
 		Orders.give("dump_cargo")
-		await p.wait(6.0)
+		await _sail([gate], 6.0)
 	print("  draft %.2f tons %.1f" % [s.draft(), s.load_tons])
-	var ok: bool = await _sail([Vector3(430, 0, -450), Vector3(420, 0, -350), Vector3(290, 0, -310), Vector3(150, 0, -250), PORT], 400.0, Callable(), _escaped)
+	var ok: bool = await _sail([Vector3(400, 0, -345), Vector3(290, 0, -330), Vector3(150, 0, -250), PORT], 400.0, Callable(), _escaped)
 	p.check(ok and not s.gone, "over the reef and away")
 
 func _wind() -> void:
