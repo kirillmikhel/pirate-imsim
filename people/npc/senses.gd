@@ -1,8 +1,8 @@
 class_name Senses extends RefCounted
-## What anyone can see and how exposed anyone is. Shared caches keep 25 people cheap. Nothing here knows who the player is.
+## What anyone can see. Shared caches keep 25 people cheap. Nothing here knows who the player is.
 
-const NIGHT_REACH := 6.0            ## metres you can make out a standing man in total darkness
-const LIGHT_REACH := 44.0           ## added at full light
+const NIGHT_REACH := 4.5            ## metres at which a person is just made out in near darkness
+const LIGHT_REACH := 44.0           ## added when fully exposed (see Person.exposure)
 const RATE := 1.5                   ## ladder steps per second at perfect visibility
 
 static var _frame := -1
@@ -35,18 +35,6 @@ static func light_on(p: Person) -> float:
 	_light[id] = [Sea.time, l]
 	return l
 
-## 0..1.4: how much a person's posture and movement draw the eye.
-static func bearing(p: Person) -> float:
-	if p.swimming:
-		return 0.35
-	var v := p.flat_speed()
-	var m := 0.7 if v < 0.3 else (1.35 if v > 3.2 else 1.0)
-	return m * (0.5 if p.sneaking else 1.0)
-
-## 0..1 how visible this person is right now to someone a few metres away. For the HUD.
-static func exposure(p: Person) -> float:
-	return clampf(bearing(p) * lerpf(0.15, 1.1, sqrt(light_on(p))), 0.0, 1.0)
-
 ## 1 straight ahead, fading at the edge of sight, 0 behind.
 static func cone(viewer: Person, to: Vector3) -> float:
 	var dir := to - viewer.eye()
@@ -59,7 +47,7 @@ static func cone(viewer: Person, to: Vector3) -> float:
 		return lerpf(0.35, 0.0, (a - 60.0) / 35.0)
 	return 0.0
 
-## Everything except walls: distance, light, posture, movement, contrast and the cone. Roughly 0..1.3.
+## Everything except walls: distance, the target's exposure (light, posture, movement), contrast and the cone. 0..1.3.
 static func visibility(viewer: Person, target: Person) -> float:
 	var d := viewer.eye().distance_to(target.chest())
 	if d > 60.0:
@@ -67,12 +55,11 @@ static func visibility(viewer: Person, target: Person) -> float:
 	var c := cone(viewer, target.chest())
 	if c <= 0.0:
 		return 0.0
-	var l := light_on(target)
-	var b := bearing(target)
-	var reach := (NIGHT_REACH + LIGHT_REACH * l) * lerpf(0.45, 1.0, clampf(b, 0.0, 1.0))
-	if d > reach:
+	var e := target.exposure()
+	var reach := NIGHT_REACH + LIGHT_REACH * e
+	if d > reach or e <= 0.0:
 		return 0.0
-	var v := (1.0 - d / reach) * c * b * lerpf(0.35, 1.2, sqrt(l))
+	var v := (1.0 - d / reach) * c * lerpf(0.25, 1.45, sqrt(e))
 	if d > 10.0:
 		v *= lerpf(0.5, 1.25, contrast(viewer.eye(), target.chest()))
 	return v

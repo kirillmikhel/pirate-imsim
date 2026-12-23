@@ -216,20 +216,6 @@ func receive_stim(kind: String, amount: float, from: Vector3, source: Node) -> v
 		Stim.WATER:
 			wet = 60.0
 
-## A blade or fist lands on this person. A raised guard stops it from the front only.
-func take_blow(amount: float, by: Person) -> String:
-	if dead:
-		return "miss"
-	if blocking and can_act() and by:
-		var to := by.global_position - global_position
-		if facing().angle_to(to) < 1.15:
-			Sim.make_noise(global_position, "clang", self)
-			Game.fx.emit("sparks", chest() + to.normalized() * 0.4, 0.5)
-			return "blocked"
-	Game.fx.emit("blood", chest(), amount / 40.0)
-	damage(amount, by)
-	return "hit"
-
 func damage(amount: float, by: Node) -> void:
 	if dead:
 		return
@@ -240,9 +226,15 @@ func damage(amount: float, by: Node) -> void:
 		_drop_down()
 		downed.emit(true, by)
 
-## Every hand-to-hand blow goes through here, whoever deals it. Override to block or parry.
+## Every hand-to-hand blow goes through here, whoever deals it. A raised guard (`blocking`) stops it
+## from the front only. Override to parry.
 ## Returns "hit", "blocked" or "parried"; a parried attacker is staggered.
 func strike(amount: float, by: Person) -> String:
+	if blocking and can_act() and by and facing().angle_to(by.global_position - global_position) < 1.15:
+		Sim.make_noise(global_position, "clang", self)
+		Game.fx.emit("sparks", chest() + facing() * 0.4, 0.5)
+		return "blocked"
+	Game.fx.emit("blood", chest(), amount / 40.0)
 	damage(amount, by)
 	return "hit"
 

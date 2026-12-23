@@ -32,9 +32,15 @@ var knows := {}
 var believes := ""                         ## who it thinks the stranger in front of it is
 var acquaintances: Array[Person] = []      ## people it knows by sight although they are not of its faction
 var wanted := {}                           ## description of the intruder: only traits read or told
-var alarm_known := false                   ## knows something is wrong aboard
+var alarm_known := false:                  ## knows something is wrong aboard
+	set(v):
+		alarm_known = v
+		if not v:
+			heard_bell = false
+			errands.forget()
 var heard_bell := false
 var surrendered := false
+var held_by: Person
 var unsettled := 0.0                       ## seconds of being jumpy after a scare
 var foe: Person
 var quarry: Person                         ## the stranger being watched right now
@@ -62,6 +68,7 @@ var _speak_at := -9.0
 var _step_at := -9.0                       ## when the ladder last moved
 var _rest := 0
 var _order := {}
+var _order_left := INF
 var _entry := {}
 var _patrol := 0
 var _pause := 0.0
@@ -130,13 +137,26 @@ func say(text: String, kind := "voice", meaning := "") -> void:
 		model.play("shout")
 	Game.say(self, title, text, kind)
 
+## A stock line. People do not all talk at once: a remark is swallowed if somebody close by has just spoken.
 func speak(key: String, kind := "voice", meaning := "") -> void:
+	var hush := 0.0 if meaning != "" else (0.6 if _step_at == Sea.time else 2.2)
+	for p in Senses.people() if hush > 0.0 else []:
+		if p != self and p is Npc and Sea.time - p._speak_at < hush and p.faction == faction and p.global_position.distance_squared_to(global_position) < 200.0:
+			return
 	var line := Barks.pick(key, voice)
 	if line == "" and meaning != "":
 		said = {"meaning": meaning, "time": Sea.time}      # the shout still carries, the words were heard already
 		Sim.make_noise(global_position, kind, self)
 	else:
 		say(line, kind, meaning)
+
+## Can words be made out between these two, or only that somebody is shouting?
+func within_words(p: Person) -> bool:
+	if p.ship != ship or ship == null:
+		return p.global_position.distance_to(global_position) < 25.0
+	var mine := ship.room_at(global_position)
+	var theirs := ship.room_at(p.global_position)
+	return mine == theirs or not ship.is_indoors(global_position) and not ship.is_indoors(p.global_position) or p.global_position.distance_to(global_position) < 5.0 and ship.sound_loss(global_position, p.global_position) < 3.0
 
 func quiet_for(seconds: float) -> bool:
 	return Sea.time - _speak_at > seconds
@@ -151,7 +171,7 @@ func _on_step(level: int, before: int) -> void:
 			Awareness.CURIOUS:
 				speak(perception.reason)
 			Awareness.SEARCHING:
-				if not alarm_known:
+				if not alarm_known and quiet_for(1.5):
 					speak("search")
 			Awareness.HOSTILE:
 				foe = quarry
@@ -160,7 +180,7 @@ func _on_step(level: int, before: int) -> void:
 				weapon_out = weapon != "none"
 				awareness.floor_level = Awareness.CURIOUS
 				speak("hostile_false" if perception.judged.get("fits", false) else ("hostile" if before < 3 and not heard_bell else "hostile_again"), "shout", "alarm")
-	elif before == Awareness.HOSTILE:
+	elif before == Awareness.HOSTILE and foe:
 		speak("lost", "shout", "alarm")
 	if level == Awareness.CALM:
 		weapon_out = false
@@ -194,15 +214,17 @@ func calm_down() -> void:
 func challenge(target: Person) -> void:
 	parley.begin(target)
 
-func answer(id: String) -> void:
-	parley.answer(id)
+func answer(id: String) -> bool:
+	return parley.answer(id)
 
 func order_to(local_pos: Vector3, then := "stand") -> void:
 	_order = {"at": local_pos, "do": then}
+	_order_left = 90.0 if faction == "navy" else INF
 	go_to(local_pos)
 
 func stay_put() -> void:
 	_order = {"at": position, "do": "stand"}
+	_order_left = INF
 
 func dismiss() -> void:
 	_order = {}
@@ -231,37 +253,58 @@ func oddity() -> Dictionary:
 
 func interact_prompt(who: Person) -> String:
 	if dead or unconscious > 0.0 or asleep or bound:
-		return "Take the keys" if items.get("iron_keys", 0) > 0 and faction != who.faction else ""
-	if surrendered:
+		return ""
+	if surrendered and faction != who.faction:
 		return "Tie him up" if errands.questioned else "Make him talk"
-	if _can_be_treated(who):
-		return "Offer the rum"
 	return ""
-
-func _can_be_treated(who: Person) -> bool:
-	return faction == "navy" and not is_officer() and awareness.level < 2 and drunk < 0.8 and "items" in who and who.items.get("rum", 0) > 0
 
 func interact_time() -> float:
 	return 1.8 if surrendered and errands.questioned else 0.0
 
 func interact(who: Person) -> void:
-	if items.get("iron_keys", 0) > 0 and (surrendered or not can_act()):
-		items.erase("iron_keys")
-		who.call("give", "iron_keys", 1)
-	if surrendered and can_act():
-		if errands.questioned:
-			bound = true
-		else:
-			errands.confess()
-	elif can_act() and _can_be_treated(who):
-		who.items.rum -= 1
-		mood.offered(who)
+	if interact_prompt(who) == "":
+		return
+	if errands.questioned:
+		bound = true
+	else:
+		errands.confess()
+
+## Something held out by hand: a bottle or a paper.
+func offer(item: String, who: Person) -> bool:
+	if not can_act() or faction != "navy" or awareness.level > 2:
+		return false
+	match item:
+		"rum":
+			if is_officer() or drunk > 0.8 or alarm_known:
+				return false
+			if parley.target == who:
+				parley.settle("rum")
+			else:
+				mood.offered(who)
+			return true
+		"transfer_order":
+			if parley.target != who:
+				parley.begin(who)
+			return parley.answer("transfer_order")
+	return false
+
+## An arm round the neck. Struggling is up to the one who holds on; a free man shouts.
+func on_grabbed(who: Person) -> void:
+	held_by = who
+	_path.clear()
+
+func on_released(who: Person) -> void:
+	held_by = null
+	if can_act():
+		perception.recognise(who)
 
 # --- each tick ----------------------------------------------------------------------
 func _physics_process(delta: float) -> void:
 	mode_time += delta
 	_body_clock(delta)
-	if can_act() and not climbing:
+	if held_by:
+		wish = Vector3.ZERO
+	elif can_act() and not climbing:
 		_think -= delta
 		if _think <= 0.0:
 			var dt := 0.1 if awareness.level > 0 or swimming else 0.2
@@ -287,7 +330,7 @@ func _physics_process(delta: float) -> void:
 func _move_cheaply(delta: float) -> void:
 	if asleep and climbing:
 		return
-	if wish == Vector3.ZERO and on_floor and not climbing and not carried_by and ship:
+	if wish == Vector3.ZERO and on_floor and not climbing and not carried_by and ship and staggered <= 0.0 and dazzled <= 0.0 and _push == Vector3.ZERO:
 		_rest += 1
 		if _rest > 5 and (_rest + get_index()) % 20 != 0:
 			velocity = Vector3.ZERO
@@ -513,7 +556,11 @@ func _pose(what: String, e: Dictionary) -> void:
 			model.set_pose(e.get("pose", p))
 
 func _order_tick(delta: float) -> void:
-	_do_work(_order.do, _order.at, _order, delta)
+	_order_left -= delta                       # an errand, not a new post for life
+	var o := _order
+	if _order_left <= 0.0:
+		_order = {}
+	_do_work(o.do, o.at, o, delta)
 
 ## Standing about: the head and shoulders turn now and then, which is what gives you your chance.
 func _idle(delta: float) -> void:
@@ -554,7 +601,7 @@ func _release_job() -> void:
 
 # --- being hurt ---------------------------------------------------------------------------
 func _on_hurt(amount: float, by: Node) -> void:
-	if dead:
+	if dead or health <= 0.0:
 		_tell_witnesses(by)
 		return
 	if model:
@@ -568,9 +615,9 @@ func _on_hurt(amount: float, by: Node) -> void:
 			speak("hurt")
 		if not Identity.knows(self, by):
 			perception.recognise(by)
-		brawler.stagger = 0.4
+		staggered = maxf(staggered, 0.4)
 		_tell_witnesses(by)
-	elif by is Reactive or by == null:
+	elif by is Reactive:
 		mood.burned(amount)
 
 ## Whoever can see both sides of a blow knows who struck it. Nobody else does.

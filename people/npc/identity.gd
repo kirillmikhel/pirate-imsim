@@ -65,7 +65,7 @@ static func judge(n: Npc, t: Person, seen: Dictionary) -> Dictionary:
 				wrong += 1
 				if why == "":
 					why = "place"
-	if seen.get("clothes", "") == "prisoner" and _in_cell(t):
+	if seen.get("clothes", "") == "prisoner" and in_cell(t):
 		return {"wrong": 0, "why": "", "fits": true}
 	# somebody has described this person to me, or I met them before
 	var hits := matches(n.wanted, seen)
@@ -80,7 +80,7 @@ static func judge(n: Npc, t: Person, seen: Dictionary) -> Dictionary:
 		wrong = mini(wrong, 2 if t.swimming or t.climbing or t.ship == null else 1)
 	return {"wrong": mini(wrong, 3), "why": why, "fits": fits}
 
-static func _in_cell(t: Person) -> bool:
+static func in_cell(t: Person) -> bool:
 	if t.ship == null or not t.ship.layout.marks.has("cell_cage_min"):
 		return false
 	var a: Vector3 = t.ship.layout.marks.cell_cage_min

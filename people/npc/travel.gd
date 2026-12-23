@@ -95,7 +95,9 @@ func climb(s: Ship, points: Array) -> void:
 	n.climbing = true
 
 func climb_tick(delta: float) -> void:
-	if _points.is_empty() or not is_instance_valid(_on):
+	if _points.is_empty():
+		return                                 # a ClimbRoute is carrying us
+	if not is_instance_valid(_on):
 		n.climbing = false
 		return
 	var goal := _on.to_global(_points[0])
@@ -140,6 +142,17 @@ func _swim_toward(at: Vector3, near: float) -> void:
 
 ## Swim to the nearest ladder of a ship and climb it.
 func board_from_water(s: Ship, _delta: float) -> void:
+	var route: ClimbRoute = null
+	for r: ClimbRoute in n.get_tree().get_nodes_in_group("climb_route"):
+		if r.deck == s and not r.needs_hook and r.points[0].y < 0.8 and r.points[-1].y > 0.5 \
+				and (route == null or _way(s, r.points[0]) < _way(s, route.points[0])):
+			route = r
+	if route:
+		if _flat(s.to_local(n.global_position) - route.points[0]).length() < 1.2:
+			route.interact(n)
+		else:
+			_swim_toward(s.to_global(_round_the_hull(s, route.points[0])), 0.2)
+		return
 	var best := Vector3.INF
 	for m: String in s.layout.marks:
 		if m.begins_with("ladder_") and not m.ends_with("_top"):
@@ -153,23 +166,34 @@ func board_from_water(s: Ship, _delta: float) -> void:
 		return
 	best.x += signf(best.x) * 0.45
 	var here := s.to_local(n.global_position)
-	var at := best
-	# go round the hull, never through it
-	var hb := s.layout.half_beam_max + 0.9
-	if signf(here.x) != signf(best.x) and not low:
-		var end := s.layout.length * 0.5 + 1.2
-		var side_z := end if here.z > 0.0 else -end
-		at = Vector3(here.x if absf(here.z) < end - 0.8 else best.x, 0, side_z)
-		if absf(here.z) < end - 0.8:
-			at.x = signf(here.x) * hb
-	elif not low and absf(here.x) < hb - 0.2 and absf(here.z - best.z) > 1.5 and absf(here.z) < s.layout.length * 0.5 + 0.6:
-		at = Vector3(signf(best.x) * (hb + 0.3), 0, here.z)
+	var at := best if low else _round_the_hull(s, best)
 	if _flat(here - best).length() < 1.3:
 		var top := ShipCollision.rail_top(s.layout, best.z) + 0.1
 		var deck := s.nav.nearest_pos(Vector3(best.x * 0.7, s.layout.floors[0].y, best.z))
 		climb(s, [Vector3(best.x, top, best.z), Vector3(deck.x, maxf(deck.y, top - 0.9) + 0.1, deck.z), deck])
 		return
 	_swim_toward(s.to_global(at), 0.2)
+
+func _way(s: Ship, p: Vector3) -> float:
+	var here := s.to_local(n.global_position)
+	return _flat(here - p).length() + (s.layout.length * 0.5 if signf(here.x) * signf(p.x) < 0.0 else 0.0)
+
+## Next point to swim to so as to pass round a hull, never through it.
+func _round_the_hull(s: Ship, goal: Vector3) -> Vector3:
+	var here := s.to_local(n.global_position)
+	var hb := s.layout.half_beam_max + 0.9
+	var end := s.layout.length * 0.5 + 1.2
+	if absf(goal.x) < 1.0 or absf(goal.z) > end - 0.5:         # at bow or stern: get past the end first
+		if absf(here.z) < end - 0.8 and signf(goal.z) * here.z < end - 0.8:
+			return Vector3(signf(here.x if here.x != 0.0 else 1.0) * hb, 0, signf(goal.z) * end)
+		return goal
+	if signf(here.x) != signf(goal.x):
+		if absf(here.z) < end - 0.8:
+			return Vector3(signf(here.x) * hb, 0, end if here.z > 0.0 else -end)
+		return Vector3(goal.x, 0, end if here.z > 0.0 else -end)
+	if absf(here.x) < hb - 0.2 and absf(here.z - goal.z) > 1.5 and absf(here.z) < end - 0.6:
+		return Vector3(signf(goal.x) * (hb + 0.3), 0, here.z)
+	return goal
 
 # --- following somebody anywhere --------------------------------------------------------------
 func follow_tick(_delta: float) -> void:

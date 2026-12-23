@@ -53,12 +53,18 @@ func tick(delta: float) -> void:
 	elif _left <= 0.0 or _away > 1.6:
 		answer("silent")
 
-func answer(id: String) -> void:
+func answer(id: String) -> bool:
 	if not active() or not options.any(func(o: Dictionary) -> bool: return o.id == id):
-		return
+		return false
+	return settle(id)
+
+## True if the answer satisfied (or a paper led to one more question).
+func settle(id: String) -> bool:
 	var t := target
 	var ok := false
 	var line := "reject"
+	if id == "rum" and t.has_method("spend"):
+		t.call("spend", "rum", 1)
 	match id:
 		"signal_tonight":
 			ok = true
@@ -69,16 +75,15 @@ func answer(id: String) -> void:
 			if not ok:
 				_asked_officer = true
 				target = null
-				n.say("The seal is good. And the word that goes with it?")
+				n.say("The seal is good. And tonight's signal to go with it?")
 				_ask_again(t)
-				return
+				return true
 		"bluff":
 			ok = not n.is_officer() and not n.alarm_known and Sim.night_hours() < 5.0 and _strikes == 0 and not t.bloody
 			line = "accept_bluff"
 		"rum":
 			ok = true
 			line = "offered"
-			t.items.rum -= 1
 			n.mood.offered(t)
 		"silent":
 			line = "no_answer"
@@ -90,7 +95,7 @@ func answer(id: String) -> void:
 		n.perception.accepted[t.get_instance_id()] = Sea.time + (600.0 if id != "bluff" else 240.0)
 		n.awareness.meter = 0.0
 		n.quarry = null
-		return
+		return true
 	_strikes += 1
 	n.speak("reject" if line.begins_with("accept") else line)
 	n.set_clue(t.global_position)
@@ -98,6 +103,7 @@ func answer(id: String) -> void:
 		n.perception.distrusted[t.get_instance_id()] = true      # from here suspicion climbs fast, but it still climbs
 		n.wanted.merge(n.perception.last_read if n.perception.last_read.has("clothes") else {"clothes": t.clothes}, true)
 	n.awareness.force(Awareness.SEARCHING, t.global_position)
+	return false
 
 func _ask_again(t: Person) -> void:
 	target = t

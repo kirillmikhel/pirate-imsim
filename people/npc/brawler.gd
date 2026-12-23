@@ -11,7 +11,6 @@ static var _turns := {}                    ## foe id -> {who, until, last}
 
 var n: Npc
 var loaded := true
-var stagger := 0.0
 var phase := ""                            ## "", wind, aim
 var _t := 0.0
 var _rest := 0.0
@@ -73,7 +72,6 @@ func flee_tick(_delta: float) -> void:
 func tick(delta: float) -> void:
 	var foe := n.foe
 	n.weapon_out = n.weapon != "none"
-	stagger = maxf(0.0, stagger - delta)
 	_rest = maxf(0.0, _rest - delta)
 	_guard = maxf(0.0, _guard - delta)
 	if not loaded and has_gun():
@@ -81,7 +79,7 @@ func tick(delta: float) -> void:
 		if _reload > 8.0:
 			loaded = true
 			_reload = 0.0
-	if stagger > 0.0:
+	if n.staggered > 0.0 or n.dazzled > 0.0:
 		_cancel()
 		return
 	var d := n.global_position.distance_to(foe.global_position)
@@ -156,9 +154,9 @@ func _wind(delta: float, foe: Person, d: float) -> void:
 	turn.last = Sea.time
 	turn.until = 0.0
 	if d < REACH and n.facing().angle_to(foe.global_position - n.global_position) < 0.8:
-		var got := foe.take_blow(DAMAGE.get(n.role, 22.0) * randf_range(0.85, 1.15), n)
-		if got == "blocked":
-			stagger = 0.45                         # a caught blade leaves you open
+		var got := foe.strike(DAMAGE.get(n.role, 22.0) * randf_range(0.85, 1.15), n)
+		if got != "hit":
+			n.staggered = maxf(n.staggered, 0.45)     # a caught blade leaves you open
 	else:
 		Sfx.play("swish", n.global_position)
 

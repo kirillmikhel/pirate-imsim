@@ -2,7 +2,7 @@ class_name Barks extends RefCounted
 ## Everything people say without being asked. Keys are looked up as "<voice>.<key>" then "<key>".
 ## No line repeats within a minute, whoever says it.
 
-const WORD := "Halcyon"                 ## the word for tonight
+const WORD := "Two white over one"      ## tonight's signal: said aloud at a challenge, shown with the lamps
 const REPEAT := 60.0
 static var _used := {}                  ## line -> time
 
@@ -31,7 +31,7 @@ static func reset() -> void:
 
 const LINES := {
 	# --- the ladder ---
-	"notice_seen": ["Who's that there?", "Hold hard. Something moved.", "Is that you, Pike?", "Here, who's skulking?", "I saw that. Whatever it was."],
+	"notice_seen": ["Who's that there?", "Hold hard. Something moved.", "Is that you, Finch?", "Here, who's skulking?", "I saw that. Whatever it was."],
 	"notice_heard": ["What was that?", "You hear something?", "That weren't the timbers.", "Hark.", "That's no rat. Not in boots."],
 	"notice_dark": ["Something in the dark there.", "Shadows don't walk, do they?", "My eyes are playing tricks."],
 	"look_nothing": ["Nothing. Getting old.", "Just the ship talking.", "Rats, belike.", "Cold makes a man hear things."],
@@ -56,11 +56,11 @@ const LINES := {
 	"bell_puzzle": ["Who's at that bell?", "That's no hour I know of.", "Bell's wrong. Who struck that?"],
 	"bell_nobody": ["There's nobody there. The bell rang and there's nobody there.", "It rang itself. Lord preserve us, it rang itself.", "Old Tom fell from that yard, you know. Right by that bell."],
 	"odd_whistle": ["Who's piping at this hour?", "That's no call of ours."],
-	"odd_voice": ["I don't know that voice.", "Who said that?"],
+	"odd_voice": ["Who's shouting?", "What's all that row?", "Who said that?"],
 	"odd_splash": ["Man in the water?", "Something went in the drink.", "That was no fish."],
 	"odd_gun": ["Gunfire! Where away?", "Was that ours?", "Guns! Look alive!"],
 	# --- odd things seen ---
-	"see_body": ["Oh Lord. He's down. He's down!", "Man down here!", "Pike? Pike! Wake up, man!"],
+	"see_body": ["Oh Lord. He's down. He's down!", "Man down here!", "Here, wake up! Wake up, man!"],
 	"see_dead": ["He's dead. He's been killed.", "Murder! There's murder done!"],
 	"see_cage": ["The cage is open. The cage is open!", "He's out! The prisoner's out!"],
 	"see_hook": ["That's no gear of ours. That's a boarding hook.", "Somebody's come up the side."],
@@ -77,13 +77,13 @@ const LINES := {
 	"officer.asleep_post": ["Asleep on watch! On your feet, man!", "I'll have your grog for a month!"],
 	"empty_post": ["Where's he got to? This post should be manned.", "Nobody here. That's not right."],
 	# --- identity ---
-	"challenge": ["Who goes there? Give the word.", "Halt a moment. What's the word tonight?", "I don't know your face. The word, if you please."],
-	"officer.challenge": ["You. I know every man aboard and I don't know you. The word?", "Stand still. The word, and your ship."],
+	"challenge": ["Who goes there? Give the signal.", "Halt a moment. What's the signal tonight?", "I don't know your face. Tonight's signal, if you please."],
+	"officer.challenge": ["You. I know every man aboard and I don't know you. Tonight's signal?", "Stand still. The signal, and your ship."],
 	"challenge_plain": ["You're no hand of ours. What's your business?", "Far enough. Who sent you?"],
-	"accept_word": ["Pass, friend.", "That's the word. Cold night for it.", "Right enough. On you go."],
+	"accept_word": ["Pass, friend.", "That's the one. Cold night for it.", "Right enough. On you go."],
 	"accept_order": ["Admiralty seal and all. Carry on, then.", "Transfer tonight? Nobody tells us anything. He's below."],
 	"accept_bluff": ["Off the shore boat? Should've said. Mind the cook.", "New hand, eh? You'll regret it."],
-	"reject": ["That's not the word.", "Wrong answer.", "No. No, I don't think so."],
+	"reject": ["That's not the signal.", "Wrong answer.", "No. No, I don't think so."],
 	"no_answer": ["Cat got your tongue? Hands where I can see 'em.", "Oi! I'm talking to you!"],
 	"greet": ["Evening.", "Cold one.", "All quiet?", "Mind how you go.", "Seen the cook? No? Good."],
 	"warn_wet": ["You're soaked, man. Been swimming?", "You're dripping on my deck."],
@@ -102,8 +102,8 @@ const LINES := {
 	"help": ["Help! Help here!", "To me! For pity's sake, to me!"],
 	"flee": ["I'm not dying for four pence a day!", "The devil take this!", "Run! Run!"],
 	"surrender": ["Quarter! I ask quarter!", "Enough! Enough. I yield.", "Don't. Please. I've a girl in Deptford."],
-	"bargain": ["Wait! You want keys? I've keys. Take them.", "Hold! Let me live and I'll tell you the word."],
-	"talk_word": ["The word's Halcyon. That's all I know. That's all, I swear."],
+	"bargain": ["Wait! You want keys? I've keys. Take them.", "Hold! Let me live and I'll tell you tonight's signal."],
+	"talk_word": ["It's two white over one. That's all I know. That's all, I swear."],
 	"talk_more": ["The captain keeps the irons' keys on his desk. There. Now let me be.", "Hatch in the captain's cabin goes down to the powder. Nobody watches it."],
 	"victory": ["Is he done? He's done.", "Tie him up. Mind his teeth."],
 	"swimming_foe": ["He's in the water! Shoot him!", "Overboard! He's gone overboard!"],
@@ -141,23 +141,23 @@ const LINES := {
 	"prisoner.wait": ["Here? You'll come back? Say you'll come back.", "I'll be a barrel. Nobody looks at barrels."],
 	"prisoner.freed": ["You're not navy. Oh, thank God, you're not navy.", "Whoever you are, I'm yours. Mind my leg."],
 	"prisoner.swim": ["I can't swim far. I told you I can't!", "Don't let go. Don't let go."],
-	"prisoner.secret": ["Listen. The silver ship. Her crew's thirty short, and the marines are painted boards.", "I kept her books. Half those chests are ballast. The silver's under the bread room."],
+	"prisoner.secret": ["Listen. The silver ship. There's a channel to her, under the fort. I drew it. Keep the chapel over the end of the mole and the guns can't dip low enough.", "Nobody's listening? Good. The silver's not in the chests they show. It's under the bread room. I saw it stowed when I sounded the channel."],
 	"prisoner.safe": ["Is that it? Are we away? I'd forgotten the sky did that.", "You've a kind ship. She smells terrible. I love her."],
 	"prisoner.lag": ["Wait. Wait, the leg.", "Slower. Please."],
 }
 
 ## Two people talk to pass the time. `teaches` becomes knowledge for anyone who hears that line. `fact` tells the notebook what it was.
 const TALKS := [
-	{"id": "word", "lines": [["A", "What's the word tonight? I've lost it again."], ["B", "Halcyon. And don't bawl it across the deck."], ["A", "Halcyon. Halcyon. What's it mean?"], ["B", "It means you'll be shot if you forget it."]],
-		"teaches": {1: "signal_tonight", 2: "signal_tonight"}, "fact": "Tonight's word is Halcyon."},
+	{"id": "word", "lines": [["A", "What's the signal tonight? I've lost it again."], ["B", "Two white over one. And don't bawl it across the deck."], ["A", "Two white over one. What's it mean?"], ["B", "It means you'll be shot if you forget it."]],
+		"teaches": {1: "signal_tonight", 2: "signal_tonight"}, "fact": "Tonight's signal: two white over one."},
 	{"id": "watch", "lines": [["A", "How long till we're relieved?"], ["B", "Midnight, same as ever. Everyone up at once, treading on each other's feet."], ["A", "Last week I handed my musket to a fellow I'd never seen before."], ["B", "Did he say thank you?"]],
 		"teaches": {1: "watch_change"}, "fact": "The watch changes at midnight. The deck will be crowded with faces nobody checks."},
 	{"id": "rum", "lines": [["A", "Cook's got the rum stowed right beside the stove."], ["B", "Beside the stove? One spark and we're a bonfire."], ["A", "I offered to move it. Cup at a time."]],
 		"teaches": {0: "rum_by_stove"}, "fact": "The rum is stowed beside the stove in the gun room."},
 	{"id": "planks", "lines": [["A", "Carpenter ever fix those planks in the cable store?"], ["B", "He leaned a cask on 'em. Says that's fixed."], ["A", "Port side, is it? I could put my boot through."], ["B", "Then you'd drown, and I'd have to write to your mother."]],
 		"teaches": {0: "loose_planks", 2: "loose_planks"}, "fact": "There are loose planks in the cable store, on the port side."},
-	{"id": "silver", "lines": [["A", "They say our fellow below kept the books for the silver ship."], ["B", "Then he knows what's in her."], ["A", "That's why it's the fort at dawn. And the rope after."], ["B", "Poor devil. He asked me for a candle. I gave him one."]],
-		"teaches": {0: "prisoner_silver"}, "fact": "The prisoner kept the books of the silver ship. They mean to hang him."},
+	{"id": "silver", "lines": [["A", "They say our fellow below drew the channel under the fort."], ["B", "What, right up to the silver ship?"], ["A", "That's why it's the fort at five. And the rope after."], ["B", "Poor devil. He asked me for a candle. I gave him one."]],
+		"teaches": {0: "prisoner_silver"}, "fact": "The prisoner drew the secret channel to the silver ship. They mean to hang him for it."},
 	{"id": "keys", "lines": [["A", "Who's got the keys to the cage?"], ["B", "Captain. On his desk, by his supper."], ["A", "Not on his belt?"], ["B", "He says they spoil the line of the coat."]],
 		"teaches": {1: "keys_on_desk"}, "fact": "The cage keys lie on the desk in the captain's cabin."},
 	{"id": "hatch", "lines": [["A", "I was sent down for powder. Through the captain's own cabin!"], ["B", "It's the only dry way. Hatch by his bed."], ["A", "He never even woke. Snores like a pump."]],

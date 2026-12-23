@@ -18,6 +18,12 @@ var _decide_at := -1.0
 func _init(owner: Npc) -> void:
 	n = owner
 
+func forget() -> void:
+	task = ""
+	signalled = false
+	_decide_at = -1.0
+	_told.clear()
+
 func active() -> bool:
 	if _decide_at > 0.0 and Sea.time > _decide_at:
 		_decide_at = -1.0
@@ -32,7 +38,7 @@ func on_news(what: Dictionary, by: Person) -> void:
 	if n.is_officer() and by:
 		n.speak("officer.told", "shout", "alarm")
 		Sim.file_report(n.wanted.duplicate(), n.home.ship_name, by.person_name)
-	elif by == null and not n.heard_bell:
+	elif by == null and not n.heard_bell and n.quiet_for(1.0):
 		n.speak("shout_alarm", "shout", "alarm")
 	_decide_at = Sea.time + (0.6 if by == null else 1.4)
 
@@ -80,9 +86,10 @@ func _send_signaller() -> void:
 	var at: Vector3 = n.home.layout.marks.signal_lamps
 	for p in Senses.people():
 		if p is Npc and p.home == n.home and p.can_act() and p.errands.task == "" and p.mode != "fight" and p.global_position.distance_to(n.global_position) < 20.0 \
-				and p.alarm_known and p.position.distance_to(at) < best.position.distance_to(at) + (8.0 if best == n else 0.0):
+				and p.alarm_known and n.within_words(p) and p.position.distance_to(at) < best.position.distance_to(at) + (8.0 if best == n else 0.0):
 			best = p
 	best.errands.task = "signal"
+	best.errands._decide_at = -1.0
 	best._path.clear()
 	best.speak("signal_go", "shout")
 
@@ -110,7 +117,7 @@ func _bell(_delta: float) -> void:
 	n.look_toward(n.home.mark("bell"))
 	if _beat > 0.0:
 		return
-	_beat = 0.65
+	_beat = 1.7
 	var bell := find_thing(n.home, "has_rope")
 	if bell and not bell.has_rope:
 		rope_seen_cut = true
@@ -124,7 +131,7 @@ func _bell(_delta: float) -> void:
 	else:
 		Sim.make_noise(n.home.mark("bell") + Vector3.UP * 1.5, "bell", n)
 	_strokes += 1
-	if _strokes >= 6:
+	if _strokes >= 5:
 		n.heard_bell = true
 		task = ""
 
@@ -198,5 +205,5 @@ func yield_tick(delta: float) -> void:
 func confess() -> void:
 	questioned = true
 	n.say(Barks.pick("talk_word") if randf() < 0.6 else Barks.pick("talk_more"))
-	Gossip.teach(n, "signal_tonight", "Tonight's word is %s." % Barks.WORD)
+	Gossip.teach(n, "signal_tonight", "Tonight's signal: %s." % Barks.WORD.to_lower())
 	Gossip.teach(n, "keys_on_desk", "")

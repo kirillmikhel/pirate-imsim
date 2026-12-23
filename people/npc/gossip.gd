@@ -49,7 +49,9 @@ static func _pick() -> Dictionary:
 
 static func tick(p: Npc, delta: float) -> void:
 	var id := p.home.get_instance_id()
-	var c: Dictionary = _talks[id]
+	var c: Dictionary = _talks.get(id, {})
+	if c.is_empty():
+		return
 	var other: Npc = c.b if c.a == p else c.a
 	if not is_instance_valid(other) or not _free(other) or p.position.distance_to(other.position) > 7.0:
 		_end(id)

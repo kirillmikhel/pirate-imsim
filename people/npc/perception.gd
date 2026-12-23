@@ -5,7 +5,7 @@ const DWELL := 0.55                        ## least time on each step, so there 
 const EXPECTED := ["sneak", "step", "run", "land", "door", "thud", "voice"]   ## ordinary where people are about
 ## how odd a sound is by nature, and how far it alone can push the ladder
 const ODD := {"sneak": [0.35, 1.6], "step": [0.55, 2.0], "run": [0.8, 2.0], "land": [0.9, 2.0], "door": [0.7, 1.8], "voice": [0.8, 1.9],
-	"thud": [0.9, 2.0], "splash": [1.1, 2.0], "clang": [1.3, 2.0], "break": [1.5, 2.0], "whistle": [1.1, 2.0], "fire": [0.0, 0.0],
+	"thud": [0.9, 2.0], "splash": [1.1, 2.0], "clang": [1.3, 2.0], "break": [2.3, 2.0], "whistle": [1.1, 2.0], "fire": [0.0, 0.0],
 	"shout": [1.4, 2.0], "bell": [1.2, 2.0], "pistol": [2.2, 2.0], "cannon": [2.2, 2.0], "blast": [2.5, 2.0]}
 
 var n: Npc
@@ -37,6 +37,8 @@ func sharpness() -> float:
 
 # --- eyes ----------------------------------------------------------------------------
 func look(dt: float) -> void:
+	if n.dazzled > 0.0:
+		return
 	for t in Senses.people():
 		if t == n or t.dead or t.carried_by or Identity.knows(n, t):
 			continue
@@ -81,7 +83,7 @@ func _notice(t: Person, v: float, dt: float) -> void:
 	judged = j
 	last_read = seen
 	n.set_clue(t.global_position)
-	var gain := v * Senses.RATE * dt * [0.0, 0.5, 0.8, 1.0][wrong] * (3.0 if again else (1.8 if n.alarm_known else 1.0))
+	var gain: float = v * Senses.RATE * dt * [0.0, 0.5, 0.8, 1.0][wrong] * (3.0 if again else (1.8 if n.alarm_known else 1.0))
 	n.awareness.add(gain, t.global_position, t.velocity, minf(float(wrong), step))
 	if n.awareness.level == Awareness.HOSTILE:
 		n.foe = t
@@ -137,9 +139,9 @@ func _look_for_oddities() -> void:
 	if n.faction == "prisoner":
 		return
 	for o in Senses.oddities():
-		var node: Node = o.node
-		if node == n or not is_instance_valid(node) or not node is Node3D:
+		if not is_instance_valid(o.node) or o.node == n or not o.node is Node3D:
 			continue
+		var node: Node3D = o.node
 		var key := [node.get_instance_id(), o.what]
 		if _noted.has(key):
 			continue
@@ -175,7 +177,7 @@ func react_to(node: Node3D, what: String, weight: float) -> void:
 	if reason == "":
 		n.say("What's this? %s?" % what.capitalize())
 	elif reason in ["see_body", "see_dead", "see_cage", "see_bound"]:
-		n.speak(reason, "shout", "help")
+		n.speak(reason, "shout", "alarm" if reason in ["see_dead", "see_cage"] else "help")
 	else:
 		n.speak(reason)
 	if person or what.contains("blood"):
@@ -201,8 +203,10 @@ func hear(ev: Dictionary) -> void:
 	if h <= 0.02:
 		return
 	var kind: String = ev.kind
+	if src is Person and src.faction == "prisoner" and Identity.in_cell(src):
+		return                                     # he has been moaning all night
 	if n.asleep:
-		if (kind in ["bell", "pistol", "cannon", "blast", "shout", "break"] and h > 0.12 or h > 0.55) and randf() > n.drunk:
+		if (kind in ["bell", "pistol", "cannon", "blast"] and h > 0.12 or h > 0.55) and randf() > n.drunk:
 			n.wake("bell" if kind == "bell" else "")
 		return
 	var friend := src is Person and Identity.knows(n, src)
@@ -238,6 +242,12 @@ func _understand(src: Npc, kind: String, h: float, _ev: Dictionary) -> bool:
 	if not kind in ["voice", "shout"] or src.said.is_empty() or Sea.time - src.said.time > 0.05:
 		return false
 	if h < 0.1:
+		return true
+	if not n.within_words(src):                    # shouting somewhere, but what about?
+		if kind == "shout" and src.said.meaning != "" and n.awareness.level == 0:
+			reason = "odd_voice"
+			n.set_clue(src.global_position)
+			n.awareness.add(1.3, src.global_position, Vector3.ZERO, 1.9)
 		return true
 	match src.said.meaning:
 		"alarm":

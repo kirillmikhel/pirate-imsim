@@ -168,12 +168,12 @@ func drink_tick(delta: float) -> void:
 		_lure = null
 		_drinking = true
 	_swig += delta
-	if _swig > 4.0:
+	if _swig > 6.0:
 		_swig = 0.0
-		n.drunk = minf(1.0, n.drunk + 0.3)
+		n.drunk = minf(1.0, n.drunk + 0.25)
 		if n.model:
 			n.model.play("drink")
-		n.speak("rum_more" if n.drunk < 0.7 else "drunk")
+		n.speak("rum_more" if n.drunk < 0.6 else "drunk")
 		_share()
 		if n.drunk >= 0.85:
 			_drinking = false
@@ -186,7 +186,7 @@ func drink_tick(delta: float) -> void:
 ## A bottle among friends goes round.
 func _share() -> void:
 	for p in Senses.people():
-		if p is Npc and p != n and p.faction == n.faction and p.can_act() and p.awareness.level == 0 and p.mood.thirst >= 0.5 and p.drunk < 0.5 and p.global_position.distance_squared_to(n.global_position) < 16.0:
+		if p is Npc and p != n and p.faction == n.faction and p.can_act() and p.awareness.level == 0 and p.mood.thirst >= 0.5 and p.drunk < 0.5 and p.global_position.distance_squared_to(n.global_position) < 30.0:
 			p.drunk = minf(1.0, p.drunk + 0.2)
 			if p.model:
 				p.model.play("drink")
