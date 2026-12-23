@@ -16,6 +16,23 @@ var goal := ""
 var facts := {}                                 ## free-form record of what happened, for the ending ledger
 var settings := {"mouse": 1.0, "invert_y": false, "volume": 0.8, "low_quality": false}
 var ui_open := false                            ## true while a menu owns the mouse
+var answering := false                          ## a challenge is on screen: number keys, wheel and E belong to the answer
+
+## Forget the last night. The scene is then loaded anew.
+func reset_night() -> void:
+	goal = ""
+	facts = {}
+	ui_open = false
+	answering = false
+	captain = null
+	player_ship = null
+	Sim.hour = 20.5
+	Sim.reports.clear()
+	Ship.all.clear()
+	Sea.terrain = Callable()
+	Sea.wind_dir = Vector3(1, 0, 0)
+	Sea.wind_speed = 8.0
+	Sea.roughness = 1.0
 
 func set_goal(t: String) -> void:
 	if t != goal:
