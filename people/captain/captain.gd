@@ -467,7 +467,7 @@ func watched_by() -> Person:
 			continue
 		var to: Vector3 = global_position - p.global_position
 		var d := to.length()
-		if d > 30.0 or (d > 2.0 and p.facing().dot(to / d) < 0.3) or exposure() * (12.0 / maxf(d, 1.0)) < 0.15:
+		if d > 30.0 or p.facing().dot(to / d) < (0.3 if d > 2.0 else 0.0) or exposure() * (12.0 / maxf(d, 1.0)) < 0.15:
 			continue
 		if clear_line(p.eye(), chest()):
 			return p
