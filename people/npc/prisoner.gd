@@ -66,6 +66,7 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 	if dead or unconscious > 0.0:
 		return
+	sneaking = calm and following and is_instance_valid(_guide) and not swimming and (_guide.sneaking or _guide.climbing or _guide.swimming)      # he goes as softly as you do
 	if fear > 0.7:
 		calm = false
 	if quiet_for(16.0) and not calm and fear > 0.45:

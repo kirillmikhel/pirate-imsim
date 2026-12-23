@@ -68,6 +68,12 @@ func _build_ships() -> void:
 	_fit_sloop(sloop)
 	_lamps(sloop, ["lamp_stern", "lamp_bow"])
 	_lamps(prison, ["lamp_main", "lamp_fore", "lamp_stern", "lamp_gun", "lamp_crew", "lamp_cabin", "lamp_cell"])
+	# light where the work is, and dark lanes between: the port side of the gun room, both ends of the hold, the ladder head
+	for m in [["lamp_gun", 5.6, Vector3(1.9, 3.15, -2.2)], ["lamp_cell", 5.2, Vector3(0.6, 0.4, 1.8)], ["lamp_main", 7.0, Vector3.INF], ["lamp_stern", 6.0, Vector3.INF], ["lamp_crew", 6.0, Vector3.INF]]:
+		var l: Node3D = things["prison_" + m[0]]
+		l.reach = m[1]
+		if m[2] != Vector3.INF:
+			l.position = m[2]
 	_lamps(frigate, ["lamp_stern", "lamp_main", "lamp_bow"])
 	shore_boat = ShoreBoat.new()
 	add_child(shore_boat)

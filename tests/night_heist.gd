@@ -24,7 +24,7 @@ func run(probe) -> void:
 	sloop = night.ships.sloop
 	route = OS.get_environment("ROUTE") if OS.has_environment("ROUTE") else "gunport"
 	var hour := OS.get_environment("HOUR")
-	Sim.hour = float(hour) if hour != "" else 23.0
+	Sim.hour = float(hour) if hour != "" else (22.8 if route == "stern" else 21.0)     # the captain is in bed from 22:36
 	c.beaten.connect(func(by): note("BEATEN by %s" % by.name))
 	for n: Npc in night.prison_kit.folk.values():
 		n.awareness.changed.connect(func(l: int, was: int):
@@ -51,6 +51,9 @@ func run(probe) -> void:
 	note("done: worst suspicion %d, alarm known to %d, lens in a wall %d frames" % [worst, night.prison_kit.folk.values().filter(func(n): return n.alarm_known).size(), inside])
 
 func _watch() -> void:
+	if OS.has_environment("TRACE") and Engine.get_physics_frames() % 60 == 0 and Sea.time - t0 > 40.0:
+		var m: Npc = night.prison_kit.folk[OS.get_environment("TRACE")]
+		note("%s at %s %s lvl %d, me %s" % [m.name, m.position.snapped(Vector3.ONE * 0.1), m.mode, m.awareness.level, s.to_local(c.global_position).snapped(Vector3.ONE * 0.1)])
 	if c.ship and c.cam and c.ship.is_indoors(c.chest()) and c.cam.global_position.distance_to(c.global_position) < 1.0 and not c.cam.first_person():
 		inside += 1
 
@@ -70,6 +73,7 @@ func stuck(what: String) -> bool:
 # --- hands ------------------------------------------------------------------------
 ## Look at a thing until its prompt shows, then hold E as long as asked.
 func use(n: Node3D, must := "", timeout := 4.0) -> bool:
+	if c.beaten_down: return false
 	var at := func() -> Vector3: return n.interact_at(c) if n.has_method("interact_at") else n.global_position + Vector3.UP * (1.0 if n is Person and not n.get("dead") and n.unconscious <= 0.0 else 0.1)
 	for i in int(timeout / 0.25):
 		if not is_instance_valid(n): return false
@@ -92,7 +96,7 @@ func sneak(on: bool) -> void:
 
 func walk(ship: Ship, to: Vector3, close := 0.5, timeout := 40.0) -> bool:
 	var end: float = Sea.time + timeout
-	while Sea.time < end:
+	while Sea.time < end and not c.beaten_down:
 		var path := ship.nav.path(ship.to_local(c.global_position), to)
 		if path.is_empty(): return false
 		var from := c.global_position
@@ -328,7 +332,8 @@ func _get_in() -> bool:
 	await p.shot("heist_way_" + route)
 	if route == "ladder":                              # the starboard hand walks forward now and then: go up behind his back
 		var hand: Npc = night.prison_kit.folk["Sailor Moss" if Sim.night_hours() < 6.0 else "Sailor Bly"]
-		await p.until(func() -> bool: return hand.position.z < -5.0 and hand.facing().dot(s.global_basis.z) < 0.0, 60.0)
+		var tull2: Npc = night.prison_kit.folk["Marine Tull"]
+		await p.until(func() -> bool: return hand.position.z < -4.0 and hand.wish.length() > 0.8 and hand.facing().dot(s.global_basis.z) < -0.7 and tull2.position.z < 3.0, 150.0)   # just gone forward
 		await sneak(true)
 	if not await climb(r): return false
 	if s.room_at(c.global_position + Vector3.UP * 0.1) != ROOM[route]: return await stuck("came out in the wrong place")
@@ -357,8 +362,8 @@ func _reach_prisoner() -> bool:
 			await p.shot("heist_cable_store")
 			if not await use(t.cable_cell_door): return await stuck("cable store door")
 		_:
-			if route == "ladder" and not await walk(s, Vector3(1.0, 0.95, 2.2)): return await stuck("down the main hatch")
 			var tull: Npc = night.prison_kit.folk["Marine Tull"]
+			if route == "ladder" and not await walk(s, Vector3(-1.0, 0.95, -1.6)): return await stuck("down the main hatch")
 			var cook: Npc = night.prison_kit.folk["Cook Barrow"]
 			var waited := Sea.time                      # among the crates until the marine is forward and the cook minds his pot
 			await p.until(func() -> bool: return tull.position.z < -5.0 and (cook.position.z < -5.0 or cook.asleep or cook.facing().dot((c.global_position - cook.global_position).normalized()) < 0.2), 90.0)
@@ -423,6 +428,9 @@ func _get_out() -> bool:
 	var r: ClimbRoute = night.things["way_" + ("gunport" if route == "ladder" else route)]
 	var way_in := r.points[-1]
 	if route == "stern" and not await walk(s, Vector3(1.6, -1.8, 8.0)): return await stuck("back through the powder store")
+	if route == "cable":                               # listen at the foot of the stairs until the marine has gone aft
+		var tull: Npc = night.prison_kit.folk["Marine Tull"]
+		await p.until(func() -> bool: return tull.position.z > -4.0 and tull.position.z < 1.0 and tull.facing().dot(s.global_basis.z) > 0.0, 60.0)
 	if not await walk(s, way_in): return await stuck("back to the way out")
 	await p.until(func() -> bool: return v.global_position.distance_to(c.global_position) < 3.0, 15.0)
 	note("prisoner is in %s, %.1f m behind" % [s.room_at(v.global_position + Vector3.UP * 0.1), v.global_position.distance_to(c.global_position)])

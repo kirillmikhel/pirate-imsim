@@ -27,12 +27,13 @@ func set_lit(b: bool) -> void:
 
 ## Opening the shutter in someone's face blinds them for a moment. Works on anyone who is looking this way.
 func _dazzle() -> void:
+	var beam: Vector3 = holder.cam.aim_dir() if holder is Captain and holder.cam else holder.facing()      # it shines where you look
 	for p in get_tree().get_nodes_in_group("person"):
 		if p == holder or p.asleep:
 			continue
 		var to: Vector3 = p.eye() - holder.chest()
 		var d := to.length()
-		if d < 4.5 and holder.facing().dot(to / d) > 0.75 and p.facing().dot(-to / d) > 0.4 and Sim.ambient_light < 0.5:
+		if d < 4.5 and beam.dot(to / d) > 0.75 and p.facing().dot(-to / d) > 0.4 and Sim.ambient_light < 0.5:
 			p.dazzled = maxf(p.dazzled, 2.6 - d * 0.3)
 			if holder == Game.captain and p.faction == "navy":
 				Game.hint.emit("He is blinded. Close in and hold [E] to take him down, even from the front.")

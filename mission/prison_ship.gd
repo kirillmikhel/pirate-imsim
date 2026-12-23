@@ -119,10 +119,10 @@ func man() -> void:
 	_hand("Lieutenant Harrow", "officer", "officer", [on.call(0.0, ALL_HANDS, "officer", "patrol", ["officer", "signal_lamps", Vector3(-2.6, 4.9, 14.0)]).merged({"to": SMALL_HOURS}, true),
 		on.call(SMALL_HOURS, ALL_HANDS, Vector3(-1.4, 4.9, 8.2), "sit").merged({"face": Vector3(0, 0, -1)}),        # tired: he watches the deck, not the water
 		on.call(ALL_HANDS, end, "helm", "man", [], "helm")])
-	_hand("Marine Colley", "guard", "cell_guard", [on.call(0.0, SMALL_HOURS, "cell_guard", "patrol", ["cell_guard", Vector3(-1.2, -1.8, 5.0), Vector3(-0.4, -1.8, 0.2)]),
+	_hand("Marine Colley", "guard", "cell_guard", [on.call(0.0, SMALL_HOURS, "cell_guard", "patrol", ["cell_guard", Vector3(-3.4, -1.8, -4.4)]).merged({"pauses": [14.0, 11.0]}),   # aft by the lamp, then a look at the forward corner
 		on.call(SMALL_HOURS, ALL_HANDS, Vector3(0.3, -1.8, 1.6), "sit"), on.call(ALL_HANDS, end, "cell_guard", "stand")])
-	_hand("Cook Barrow", "cook", "cook", [on.call(0.0, 7.5, "cook", "patrol", ["cook", Vector3(1.4, 0.95, -12.4)]).merged({"pauses": [34.0, 12.0], "face": Vector3(0.74, 0, -0.67)}), on.call(7.5, ALL_HANDS, "hammock_8", "sleep"), on.call(ALL_HANDS, end, "winch", "work")])
-	_hand("Marine Tull", "marine", Vector3(1.6, 0.95, 3.6), [on.call(0.0, SMALL_HOURS, Vector3(1.6, 0.95, 3.6), "patrol", [Vector3(1.6, 0.95, 3.6), Vector3(0.6, 0.95, -11.6)]).merged({"pauses": [12.0, 14.0]}),
+	_hand("Cook Barrow", "cook", "cook", [on.call(0.0, 7.5, "cook", "patrol", ["cook", Vector3(1.6, 0.95, -4.9)]).merged({"pauses": [34.0, 12.0], "face": Vector3(0.74, 0, -0.67)}), on.call(7.5, ALL_HANDS, "hammock_8", "sleep"), on.call(ALL_HANDS, end, "winch", "work")])
+	_hand("Marine Tull", "marine", Vector3(1.6, 0.95, 3.6), [on.call(0.0, SMALL_HOURS, Vector3(1.6, 0.95, 3.6), "patrol", [Vector3(1.6, 0.95, 3.6), Vector3(0.6, 0.95, -11.6)]).merged({"pauses": [16.0, 9.0]}),
 		on.call(SMALL_HOURS, ALL_HANDS, Vector3(1.6, 0.95, -1.6), "sit"), on.call(ALL_HANDS, end, "guard_main_p", "stand")])
 	var rounds := {"guard_fore": ["guard_fore", Vector3(-2.2, 3.7, -9.0), Vector3(2.2, 3.7, -8.6)],
 		"guard_main_p": ["guard_main_p", Vector3(-3.4, 3.7, 3.0)], "guard_main_s": ["guard_main_s", Vector3(2.4, 3.7, -9.4)]}
@@ -135,7 +135,9 @@ func man() -> void:
 		# first watch: on deck until midnight, then below. For a few minutes both watches are on deck.
 		_hand(first[i], "guard", post, [on.call(0.0, 6.12, post, "patrol", rounds[post]), on.call(6.12, ALL_HANDS, "hammock_%d" % (i + 1), "sleep"), on.call(ALL_HANDS, end, haul[post], "work")])
 		if post == "guard_main_s":                 # walks forward past the ladder: about half a minute with his back to it
-			folk[first[i]].routine[0].pauses = [9.0, 14.0]
+			folk[first[i]].routine[0].merge({"pauses": [9.0, 22.0], "face": Vector3(0.9, 0, -0.4)}, true)
+		elif post == "guard_main_p":               # keeps a lookout over the port side, back to the deck
+			folk[first[i]].routine[0].merge({"pauses": [14.0, 14.0], "face": Vector3(-1, 0, 0.1)}, true)
 		var r := [on.call(0.0, 5.85, "hammock_%d" % (i + 4), "sleep"), on.call(5.85, 6.12, Vector3(1.4 - i * 1.2, 3.7, 1.2), "stand")]
 		if by_stove[post] is String:
 			r.append(on.call(6.12, ALL_HANDS, post, "patrol", rounds[post]))

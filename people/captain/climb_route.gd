@@ -147,7 +147,9 @@ func interact_prompt(who: Person) -> String:
 	var top := deck.to_global(points[-1])
 	var out := (deck.to_global(points[0]) - top) * Vector3(1, 0, 1)
 	var from := (top - who.global_position) * Vector3(1, 0, 1)
-	if from.length() > 1.3 or out.length() > 0.05 and who.facing().dot(out.normalized()) < 0.35:
+	var look: Vector3 = who.cam.aim_dir() if who is Captain and who.cam else who.facing()      # eyes, not feet
+	var turned := maxf((look * Vector3(1, 0, 1)).normalized().dot(out.normalized()), who.facing().dot(out.normalized()))
+	if from.length() > 1.3 or from.length() > 0.55 and out.length() > 0.05 and turned < 0.35:
 		return ""
 	if points[-1].y <= points[0].y + 0.5:
 		return "Climb out"

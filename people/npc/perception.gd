@@ -44,7 +44,7 @@ func look(dt: float) -> void:
 			continue
 		if t.global_position.distance_squared_to(n.global_position) > 3600.0:
 			continue
-		if t.unconscious > 0.0 or t.bound:
+		if t.unconscious > 0.0 or t.bound or (t is Npc and t.surrendered):      # a man who has given up is no fight
 			continue
 		var v := Senses.visibility(n, t) * sharpness()
 		if t.global_position.distance_to(n.global_position) < 1.3 and not t.sneaking:
