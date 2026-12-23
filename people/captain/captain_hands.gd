@@ -100,7 +100,7 @@ func _person_action(p: Person) -> Dictionary:
 		if c.carrying == null and not c.swimming:
 			return {"node": p, "id": "lift", "text": "Lift the body", "time": 0.5}
 		return {}
-	if can_take_down(p):
+	if can_take_down(p) and not p.get("surrendered"):
 		return {"node": p, "id": "takedown", "text": "Take down", "time": 0.5 if p.asleep else GRAB_SECONDS}
 	return _thing_action(p)
 
@@ -197,6 +197,8 @@ func _finish() -> void:
 			var p: Person = a.node
 			p.asleep = false
 			p.staggered = 0.0
+			if "held_by" in p:
+				p.held_by = null
 			p.knock_out(240.0, c)
 			Sim.make_noise(p.global_position, "thud", c, 0.35)
 

@@ -236,7 +236,7 @@ func give(item: String, count := 1) -> void:
 	items[item] = items.get(item, 0) + count
 
 func oddity() -> Dictionary:
-	if carried_by:
+	if carried_by or hidden_in:
 		return {}
 	if dead:
 		return {"what": "body, dead", "weight": 1.0}
