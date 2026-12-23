@@ -21,7 +21,7 @@ func run(p) -> void:
 	Game.fx.emit("cannon", n.ships.prison.global_position, 1.0)
 	Sim.make_noise(n.ships.prison.mark("bell"), "bell", null)
 	var t0 := Sea.time
-	var up := await p.until(func(): return not f.anchor_down, 150.0)
+	var up: bool = await p.until(func(): return not f.anchor_down, 150.0)
 	p.check(up and Sea.time - t0 > 55.0 and Sea.time - t0 < 95.0, "the bell is heard; anchor up after %.0f s with her real crew" % (Sea.time - t0))
 	t0 = Sea.time
 	var next := 0.0
