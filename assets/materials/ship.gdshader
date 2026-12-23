@@ -95,7 +95,7 @@ void fragment() {
 	ROUGHNESS = mix(rough, 0.25, wetness);
 	METALLIC = metal;
 	SPECULAR = 0.35;
-	AO = ao * mix(0.4, 1.0, sky);
+	AO = ao * mix(0.55, 1.0, sky);
 	AO_LIGHT_AFFECT = 0.25;
 	EMISSION = glow;
 }

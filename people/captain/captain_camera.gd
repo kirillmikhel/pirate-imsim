@@ -212,7 +212,8 @@ func _follow(feet: Vector3, view: Basis, delta: float) -> void:
 		if room_name != "":
 			at.y = minf(at.y, maxf(_ship.layout.rooms[room_name].floor + 2.12, feet.y + 1.85))
 	var pos := _frame * at
-	pos.y = maxf(pos.y, Sea.height(pos.x, pos.z) + 0.45)
+	if mode != "indoor":                             # rooms below the waterline are dry
+		pos.y = maxf(pos.y, Sea.height(pos.x, pos.z) + 0.45)
 	_place(Transform3D(view, pos), delta)
 	captain.fade_model(_free < 0.55)
 
