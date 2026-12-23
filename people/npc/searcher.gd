@@ -9,6 +9,7 @@ var _places: Array[Vector3] = []
 var _pause := 0.0
 var _time := 0.0
 var _asked := false
+var asked_along := false                   ## came because somebody asked: does not ask others in turn
 var _begun := false
 var _help := 0.0
 
@@ -22,7 +23,8 @@ func _start() -> void:
 	_begun = true
 	_time = 0.0
 	_pause = 0.0
-	_asked = false
+	_asked = asked_along
+	asked_along = false
 	_places = [n.clue]
 	_places.append_array(hiding_places(n.home, n.clue, n.get_index()))
 
@@ -108,13 +110,18 @@ func _call_a_friend() -> void:
 	var left := 2 if n.is_officer() else 1
 	for p in Senses.people():
 		if left > 0 and p is Npc and p != n and p.home == n.home and p.faction == n.faction and p.can_act() and p.awareness.level < 2 \
-				and p.role != "cook" and p.global_position.distance_to(n.global_position) < 14.0 and p.quiet_for(1.0):
+				and p.role != "cook" and p.global_position.distance_to(n.global_position) < 14.0 and p.quiet_for(1.0) and _in_earshot(p):
 			left -= 1
 			if left == 0 or p.global_position.distance_to(n.global_position) < 8.0:
 				n.speak("search_friend", "voice")
 				p.clue = n.clue
+				p.searcher.asked_along = true
 				p.awareness.force(Awareness.SEARCHING, n.clue_world())
 				return
+
+## A spoken word carries across a room and through an open door, not through a deck.
+func _in_earshot(p: Npc) -> bool:
+	return n.within_words(p) or p.ship == n.ship and p.global_position.distance_to(n.global_position) + n.ship.sound_loss(n.global_position, p.global_position) < 7.0
 
 # --- somebody lying down ---------------------------------------------------------------------
 func tend_tick(delta: float) -> void:

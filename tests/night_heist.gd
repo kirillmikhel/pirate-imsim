@@ -28,10 +28,12 @@ func run(probe) -> void:
 	for n: Npc in night.prison_kit.folk.values():
 		n.awareness.changed.connect(func(l: int, was: int):
 			worst = maxi(worst, l)
-			if l > was: note("%s -> %s (%.1f m, seen %.2f, light %.2f) %s" % [n.name, ["calm", "curious", "searching", "HOSTILE"][l],
+			if l > was and (l > 1 or n.global_position.distance_to(c.global_position) < 9.0): note("%s -> %s (%.1f m, seen %.2f, light %.2f) %s" % [n.name, ["calm", "curious", "searching", "HOSTILE"][l],
 				n.global_position.distance_to(c.global_position), c.exposure(), Sim.light_at(c.chest()), n.perception.reason]))
 	p.get_tree().physics_frame.connect(_watch)
-	await p.wait(1.0)
+	Game.subtitle.connect(func(who: String, text: String, at: Node3D) -> void:
+		if at and at.get("ship") == s and c.global_position.distance_to(at.global_position) < 14.0: print("           %s: %s" % [who, text]))
+	await p.wait(30.0)                                 # everybody to where the hour wants them
 	t0 = Sea.time
 	note("route " + route)
 	if not await _leave_sloop() or not await _get_in():
@@ -210,15 +212,19 @@ func _reach_prisoner() -> bool:
 				if not await walk(s, Vector3(-1.4, 0.95, 0.2)): return await stuck("to the cell hatch")
 				if not await use(t.cell_hatch): return await stuck("cell hatch")
 	note("next to the cell")
+	await p.shot("heist_cell")
 	var guard: Npc = night.prison_kit.folk["Marine Colley"]
-	for i in 14:                                       # wait until his back is turned, then close in
-		if guard.unconscious > 0.0 or guard.dead: break
-		var behind := func() -> Vector3: return guard.global_position + guard.global_basis.z * 0.8
-		await walk(s, s.to_local(behind.call()), 0.6, 4.0)
+	for i in 90:                                       # stay in the dark until his back is turned, then close in
+		if guard.unconscious > 0.0 or guard.dead or c.beaten_down: break
 		if c.focus == guard and c.focus_text == "Take down":
-			if i == 0 or true: await p.shot("heist_takedown")
+			await p.shot("heist_takedown")
 			await use(guard, "Take down", 1.0)
-		elif c.focus: note("near the guard, focus: " + c.focus_text)
+			continue
+		var to := c.global_position - guard.global_position
+		if guard.facing().dot(to.normalized()) > 0.1 and to.length() > 2.0:
+			await p.wait(0.5)
+			continue
+		await walk(s, s.to_local(guard.global_position + guard.global_basis.z * 0.8), 0.6, 1.2)
 	if guard.unconscious <= 0.0 and not guard.dead: return await stuck("the guard could not be taken (%s)" % guard.mode)
 	note("guard down")
 	if c.items.get("iron_keys", 0) == 0:
