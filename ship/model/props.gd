@@ -12,7 +12,8 @@ static var P: Dictionary = ShipBuilder.palette("prison")
 const HANDHELD := ["keys", "hook", "cutlass", "pistol", "lantern"]
 const NAMES := ["barrel", "rum_barrel", "keg", "crate", "chest", "coil", "stove", "hammock", "desk", "bed", "table", "bench", "bell", "winch",
 	"cannon", "swivel", "lantern", "ladder", "cage_wall", "cage_door", "door", "iron_door", "hatch_cover", "keys", "signal_book", "navy_coat",
-	"bottle", "hook", "cutlass", "pistol", "planks", "bucket", "pump", "wheel", "compass", "chart_table", "rowboat_oars", "signal_lamp", "flag"]
+	"bottle", "hook", "cutlass", "pistol", "planks", "bucket", "pump", "wheel", "compass", "chart_table", "rowboat_oars", "signal_lamp", "flag",
+	"transfer_order", "powder", "whistle", "spyglass"]
 
 ## The one material shared by ships and props.
 static func material() -> ShaderMaterial:
@@ -23,6 +24,9 @@ static func material() -> ShaderMaterial:
 	return _mat
 
 static func make(name: String) -> Node3D:
+	match name:
+		"iron_keys": name = "keys"
+		"shot": name = "pistol"
 	match name:
 		"hatch_cover": return hatch_cover(Vector2(1.6, 2.6))
 		"cage_wall": return cage_wall(1.2)
@@ -205,6 +209,32 @@ static func draw(k: MeshKit, name: String) -> void:
 			k.use(M.IRON, P.iron)                                        # shutter paddle
 			k.block(Vector3(0.21, 0.23, 0), Vector3(0.02, 0.36, 0.26), 0.005)
 			k.cyl(Vector3(0.2, 0.3, 0.12), Vector3(0.34, 0.24, 0.16), 0.012, 0.016, 6)
+		"transfer_order":                                                  # folded letter with a seal
+			k.use(M.PLAIN, ShipBuilder.hex("#d9cba6"))
+			k.box(Transform3D(Basis(Vector3.UP, 0.1), Vector3(0, 0.004, 0)), Vector3(0.16, 0.006, 0.22), 0.002)
+			k.box(Transform3D(Basis(Vector3.UP, 0.1) * Basis(Vector3.BACK, 0.08), Vector3(0.0, 0.012, 0)), Vector3(0.155, 0.003, 0.11), 0.0)
+			k.use(M.PLAIN, ShipBuilder.hex("#8e1f1a"))
+			k.lathe(Transform3D(Basis(), Vector3(0, 0.014, 0.05)), [Vector2(0.024, 0), Vector2(0.022, 0.006), Vector2(0.012, 0.007), Vector2(0, 0.004)], 10)
+			k.block(Vector3(0.0, 0.01, 0.1), Vector3(0.018, 0.002, 0.08), 0.0)
+		"powder":                                                          # flask made of horn
+			k.use(M.PLAIN, ShipBuilder.hex("#6d4f31"))
+			k.limb([Vector3(0, 0.035, 0.1), Vector3(0, 0.045, 0.02), Vector3(0.02, 0.05, -0.07), Vector3(0.06, 0.055, -0.13)], [0.045, 0.045, 0.028, 0.013], 10)
+			k.use(M.BRASS, P.brass)
+			k.limb([Vector3(0, 0.035, 0.115), Vector3(0, 0.036, 0.095)], [0.048, 0.049], 10)
+			k.limb([Vector3(0.06, 0.055, -0.13), Vector3(0.078, 0.057, -0.155)], [0.016, 0.009], 8)
+			k.use(M.ROPE, P.rope)
+			k.sag_rope(Vector3(0, 0.08, 0.09), Vector3(0.06, 0.06, -0.12), 0.004, -0.05, 8, 4)
+		"whistle":                                                         # bosun's call
+			k.use(M.IRON, ShipBuilder.hex("#b9bcc0"))
+			k.cyl(Vector3(0, 0.012, 0.05), Vector3(0, 0.014, -0.045), 0.0045, 0.0035, 7)
+			k.lathe(Transform3D(Basis(), Vector3(0, 0.002, -0.052)), [Vector2(0, 0), Vector2(0.009, 0.003), Vector2(0.011, 0.01), Vector2(0.008, 0.018), Vector2(0, 0.02)], 9)
+			k.block(Vector3(0, 0.006, 0.0), Vector3(0.002, 0.012, 0.06), 0.0)
+		"spyglass":
+			k.use(M.WOOD, ShipBuilder.hex("#5a3520"))
+			k.cyl(Vector3(0, 0.03, 0.02), Vector3(0, 0.03, -0.2), 0.026, 0.029, 12)
+			k.use(M.BRASS, P.brass)
+			for d in [[0.2, 0.02, 0.018, 0.019], [-0.2, -0.225, 0.032, 0.032], [0.03, 0.01, 0.028, 0.028], [0.215, 0.195, 0.022, 0.022]]:
+				k.cyl(Vector3(0, 0.03, d[0]), Vector3(0, 0.03, d[1]), d[2], d[3], 12)
 		_: push_error("no prop " + name)
 
 static func _barrel(k: MeshKit, r: float, ht: float, wood: Color, hoop: Color) -> void:

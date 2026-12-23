@@ -32,6 +32,7 @@ void fragment() {
 	if (cut_away(world, FRAGCOORD.xy, 1.5)) discard;
 	vec3 c = texture(atlas, vec2(UV.x * 0.98 + 0.01, (design + clamp(UV.y, 0.01, 0.99)) / 3.0)).rgb;
 	if (pennant > 0.5) c = UV.x < 0.18 ? vec3(0.7, 0.62, 0.5) : vec3(0.3, 0.02, 0.015);
+	if (dot(NORMAL, VIEW) < 0.0) NORMAL = -NORMAL;
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 	EMISSION = c * 0.03;                          // moonlight through thin cloth

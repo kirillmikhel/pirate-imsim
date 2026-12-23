@@ -34,18 +34,19 @@ void fragment() {
 	if (k == 0 || k == 6) {                       // planking, bare or painted
 		float row = floor(UV.y);
 		float h = hash(vec2(row, 3.0));
-		float along = UV.x / 4.2 + h * 7.0;
+		float along = UV.x / 5.4 + h * 7.0;
 		float plank = hash(vec2(row, floor(along)));
 		vec3 g = texture(grain, vec2(UV.x * 0.32 + plank * 3.0, UV.y * 0.22 + h)).rgb;
 		float seam = max(line(UV.y, 0.075), line(along, 0.004));
-		float nail_u = abs(fract(along + 0.5) - 0.5) * 4.2;
+		float nail_u = abs(fract(along + 0.5) - 0.5) * 5.4;
 		float nail_v = abs(abs(fract(UV.y) - 0.5) - 0.22);
-		float nail = (1.0 - smoothstep(0.012, 0.03, length(vec2(nail_u - 0.09, nail_v * 0.2)))) * (1.0 - smoothstep(0.004, 0.02, fwidth(UV.x)));
+		float nail = (1.0 - smoothstep(0.006, 0.014, length(vec2(nail_u - 0.06, nail_v * 0.2)))) * (1.0 - smoothstep(0.004, 0.02, fwidth(UV.x)));
 		float paint = k == 6 ? 0.45 : 1.0;
-		c *= mix(1.0, 0.72 + 0.56 * plank, paint);
-		c *= mix(1.0, 0.62 + 0.76 * g.r, paint);
-		c = mix(c, c * vec3(0.8, 0.86, 0.9) + 0.02, (g.g - 0.4) * 0.7);   // weathering
-		c *= 1.0 - 0.72 * seam;
+		c *= mix(1.0, 0.85 + 0.3 * plank, paint);
+		c *= mix(1.0, 0.8 + 0.38 * g.r, paint);
+		vec3 far = texture(grain, vec2(UV.x * 0.045, UV.y * 0.021)).rgb;
+		c = mix(c, c * vec3(0.74, 0.8, 0.84) + 0.012, clamp((g.g - 0.3) * 0.5 + (far.g - 0.35) * 1.1, 0.0, 1.0));   // weathering
+		c *= 1.0 - 0.6 * seam;
 		c *= 1.0 - 0.6 * nail;
 		rough = (k == 6 ? 0.55 : 0.78) + 0.18 * g.b;
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(0.0, (g.r - 0.5) * 0.12, 0.0, 0.0)).xyz);
@@ -94,7 +95,7 @@ void fragment() {
 	ROUGHNESS = mix(rough, 0.25, wetness);
 	METALLIC = metal;
 	SPECULAR = 0.35;
-	AO = ao * sky;
+	AO = ao * mix(0.4, 1.0, sky);
 	AO_LIGHT_AFFECT = 0.25;
 	EMISSION = glow;
 }

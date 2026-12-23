@@ -30,6 +30,7 @@ func floor_y(i: int) -> float:
 
 # --- vessels ----------------------------------------------------------------------
 func _rowboat() -> void:
+	_transom([], [["deck", 0.0, b.rail(h - 0.1)]])
 	var k := b.kit("hull")
 	k.use(MeshKit.WOOD, pal.bulwark)
 	for z in [-0.75, 0.62, 1.5]:               # thwarts
@@ -134,7 +135,7 @@ func _prison() -> void:
 	_fife_rail(Vector3(0, d1, -8.0), 1.2)
 	_fife_rail(Vector3(0, d1, 3.15), 0.9)
 	_grating(Vector3(0, d1, -4.0), Vector2(1.6, 2.2))
-	_grating(Vector3(0, q, 15.0), Vector2(1.2, 1.4))
+	_grating(Vector3(1.3, q, 15.4), Vector2(1.2, 1.4))
 	_quarter_rail(6.0, q, 2.5)
 	var f := b.kit("foredeck")
 	f.use(MeshKit.WOOD, pal.rail)
@@ -267,7 +268,7 @@ func _headrails(top: float, reach: float) -> void:
 				var t := i / 8.0
 				pts.append(a.lerp(c, t) + Vector3(s * sin(PI * t) * 0.3, -sin(PI * t) * (0.55 - j * 0.12), 0))
 			k.use(MeshKit.GILT if j == 0 else MeshKit.PAINT, pal.gilt if j == 0 else pal.band)
-			k.sweep(pts, 0.1, 0.13, 0.03)
+			k.tube(pts, 0.07, 7)
 		k.use(MeshKit.WOOD, pal.wale)
 		for i in 4:                                                    # head timbers
 			var t := 0.2 + i * 0.2
@@ -277,26 +278,32 @@ func _headrails(top: float, reach: float) -> void:
 	k.use(MeshKit.GRATE, pal.timber)                                  # beakhead grating
 	k.quad(Vector3(-1.1, top - 0.95, -h - 0.1), Vector3(-0.3, top - 0.95, -h - reach + 0.7), Vector3(0.3, top - 0.95, -h - reach + 0.7), Vector3(1.1, top - 0.95, -h - 0.1), Vector3.UP)
 
-## A crowned lion, the usual navy figurehead of the time, built from rounded lumps.
+## A crowned sea lion: lion's head and breast, the body curling away under the headrails.
 func _figurehead(at: Vector3) -> void:
 	var k := b.kit("hull")
 	var keep := k.xf
-	k.xf = Transform3D(Basis(Vector3.RIGHT, 0.45), at)
-	k.use(MeshKit.GILT, pal.gilt)
-	var lump := func(c: Vector3, r: Vector3, tilt := 0.0): k.lathe(Transform3D(Basis(Vector3.RIGHT, tilt).scaled_local(r), c), [Vector2(0, -1), Vector2(0.5, -0.86), Vector2(0.87, -0.5), Vector2(1, 0), Vector2(0.87, 0.5), Vector2(0.5, 0.86), Vector2(0, 1)], 10)
-	lump.call(Vector3(0, -0.35, 0.25), Vector3(0.27, 0.62, 0.3), -0.25)          # body
-	lump.call(Vector3(0, 0.12, 0.02), Vector3(0.34, 0.4, 0.3))                    # mane
-	lump.call(Vector3(0, 0.36, -0.1), Vector3(0.21, 0.23, 0.22))                  # head
-	lump.call(Vector3(0, 0.28, -0.3), Vector3(0.12, 0.11, 0.13))                  # muzzle
-	for i in 9:                                                                 # mane locks
-		var a := PI * i / 8.0
-		lump.call(Vector3(cos(a) * 0.27, 0.3 + sin(a) * 0.27, 0.0), Vector3(0.09, 0.13, 0.09))
+	k.xf = Transform3D(Basis(Vector3.RIGHT, 0.3), at)
+	var gold: Color = pal.gilt
+	k.use(MeshKit.GILT, gold)
+	k.limb([Vector3(0, 0.42, 0.06), Vector3(0, 0.1, -0.12), Vector3(0, -0.35, -0.08), Vector3(0, -0.85, 0.3), Vector3(0, -1.25, 0.85), Vector3(0, -1.3, 1.3), Vector3(0, -1.0, 1.45), Vector3(0, -0.92, 1.2)],
+		[0.15, 0.25, 0.27, 0.23, 0.17, 0.11, 0.07, 0.03], 11)
+	k.limb([Vector3(0, 0.5, 0.12), Vector3(0, 0.5, -0.08), Vector3(0, 0.42, -0.26), Vector3(0, 0.39, -0.38), Vector3(0, 0.38, -0.43)], [0.05, 0.19, 0.14, 0.1, 0.03], 10)     # head
+	k.limb([Vector3(0, 0.33, -0.2), Vector3(0, 0.29, -0.33), Vector3(0, 0.28, -0.36)], [0.1, 0.07, 0.02], 8)                     # jaw
+	for i in 13:                                                                 # mane, two ranks of locks swept back
+		var a := lerpf(-0.75, PI + 0.75, i / 12.0)
+		for r in 2:
+			var o := Vector3(cos(a + r * 0.12), sin(a + r * 0.12), 0)
+			var root := Vector3(0, 0.44, 0.02 + r * 0.1) + o * (0.13 + r * 0.03)
+			k.limb([root, root + o * 0.12 + Vector3(0, -0.02, 0.03), root + o * (0.2 + r * 0.05) + Vector3(0, -0.08, 0.16)], [0.045, 0.055, 0.008], 5)
 	for s in [-1.0, 1.0]:
-		lump.call(Vector3(s * 0.15, 0.55, -0.08), Vector3(0.06, 0.07, 0.04))
-		k.tube([Vector3(s * 0.24, -0.1, -0.05), Vector3(s * 0.27, -0.2, -0.3), Vector3(s * 0.17, -0.08, -0.5)], 0.075, 7)
-		k.tube([Vector3(s * 0.2, -0.75, 0.3), Vector3(s * 0.26, -0.95, 0.05), Vector3(s * 0.2, -1.2, 0.2)], 0.09, 7)
-	k.use(MeshKit.GILT, Color(pal.gilt).lightened(0.15))
-	k.lathe(Transform3D(Basis(), Vector3(0, 0.55, -0.05)), [Vector2(0.17, 0), Vector2(0.18, 0.06), Vector2(0.21, 0.16), Vector2(0.17, 0.08), Vector2(0.0, 0.18)], 8)
+		k.limb([Vector3(s * 0.12, 0.66, 0.0), Vector3(s * 0.16, 0.74, 0.02)], [0.05, 0.015], 6)                                    # ears
+		k.limb([Vector3(s * 0.2, 0.0, -0.05), Vector3(s * 0.27, -0.2, -0.24), Vector3(s * 0.2, -0.14, -0.46), Vector3(s * 0.17, -0.06, -0.56)], [0.1, 0.09, 0.06, 0.075], 7)     # paws raised
+		k.limb([Vector3(s * 0.2, -0.75, 0.2), Vector3(s * 0.34, -0.8, 0.5), Vector3(s * 0.42, -0.62, 0.85)], [0.05, 0.1, 0.01], 6)   # fins
+	k.use(MeshKit.GILT, gold.lightened(0.2))
+	k.lathe(Transform3D(Basis(), Vector3(0, 0.64, 0.0)), [Vector2(0.12, 0), Vector2(0.13, 0.05), Vector2(0.12, 0.05), Vector2(0.12, 0.08), Vector2(0.05, 0.14), Vector2(0, 0.14)], 10)
+	for i in 6:
+		var o := Vector3(cos(TAU * i / 6), 0, sin(TAU * i / 6))
+		k.limb([Vector3(0, 0.7, 0) + o * 0.12, Vector3(0, 0.82, 0) + o * 0.15], [0.03, 0.006], 5)
 	k.xf = keep
 
 func _rudder(top: float) -> void:
@@ -460,7 +467,7 @@ func _hawse() -> void:                                            ## pale lining
 func _window(center: Vector3, w: float, ht: float, out := Vector3.BACK) -> void:
 	var g := b.kit("glass")
 	var side := Vector3.UP.cross(out).normalized()
-	g.use(MeshKit.PLAIN, Color(1, 1, 1))
+	g.use(MeshKit.PLAIN, Color(1, 1, 1) if out.z >= 0.0 or absf(out.x) > 0.5 else Color(0, 0, 0))   # black: seen from the cabin, never glows
 	var a := center - side * w * 0.5 - Vector3.UP * ht * 0.5
 	var i0 := g.vert(a, out, 0, 0)
 	var i1 := g.vert(a + side * w, out, w, 0)
@@ -581,7 +588,7 @@ func _stern_navy(lift: float) -> void:
 		var y := top + 0.1 + 0.55 * (1.0 - t * t)
 		k.box(Transform3D(Basis(Vector3.BACK, -t * 0.28), Vector3(x, y, h + 0.02)), Vector3(hb * 2 / 9 + 0.06, 0.13, 0.2), 0.035)
 		k.use(MeshKit.PAINT, ShipBuilder.hex("#23324f"))
-		k.block(Vector3(x, (top + y) * 0.5, h), Vector3(hb * 2 / 9 + 0.01, y - top, 0.09), 0.0)
+		k.block(Vector3(x, (top + y) * 0.5, h), Vector3(hb * 2 / 9 + 0.04, y - top + 0.06, 0.12), 0.0)
 		k.use(MeshKit.GILT, pal.gilt)
 	k.lathe(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, top + 0.32, h + 0.04)), [Vector2(0, 0.09), Vector2(0.12, 0.09), Vector2(0.2, 0.05), Vector2(0.24, 0.06), Vector2(0.26, 0.0)], 14)
 
@@ -915,8 +922,8 @@ func _powder_racks(d3: float) -> void:
 			for i in n:
 				if (i * 7 + int(y * 10)) % 5 == 0: continue
 				var p := a.lerp(c, (i + 0.5) / n) + Vector3(0, 0.03, 0)
-				k.use(MeshKit.CLOTH, ShipBuilder.hex("#a39a7e").darkened(0.08 * (i % 3)))      # flannel cartridges
-				k.lathe(Transform3D(Basis(), p), [Vector2(0, 0), Vector2(0.095, 0.01), Vector2(0.1, 0.2), Vector2(0.07, 0.29), Vector2(0.035, 0.31), Vector2(0.05, 0.35), Vector2(0, 0.35)], 9)
+				k.use(MeshKit.CLOTH, ShipBuilder.hex("#c9bfa2").darkened(0.08 * (i % 3)))      # flannel cartridges
+				k.lathe(Transform3D(Basis(), p), [Vector2(0, 0), Vector2(0.075, 0.0), Vector2(0.08, 0.02), Vector2(0.08, 0.24), Vector2(0.06, 0.28), Vector2(0.022, 0.295), Vector2(0.045, 0.34), Vector2(0, 0.33)], 9)
 		k.use(MeshKit.WOOD, pal.dark)
 		for z in [6.5, 9.0, 11.6]:
 			k.block(Vector3(s * (inner(11.6) - 0.36), d3 + 0.95, z), Vector3(0.07, 1.9, 0.08), 0.015)

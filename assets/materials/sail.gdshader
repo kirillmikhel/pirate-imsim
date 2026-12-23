@@ -95,6 +95,7 @@ void fragment() {
 		c *= 0.72 + 0.4 * abs(sin(metres.x * 2.6));
 		if (fract(metres.x / 1.2) < 0.05) c *= 0.35;
 	}
+	if (dot(NORMAL, VIEW) < 0.0) NORMAL = -NORMAL;
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 	BACKLIGHT = c * 0.55 * open;

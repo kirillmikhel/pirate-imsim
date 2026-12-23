@@ -109,6 +109,8 @@ static func steps(a: float, b: float, step: float, extra: Array = []) -> Array:
 	return r
 
 func rail(z: float) -> float:
+	if l.id == "rowboat":                    # collision is higher here, so nobody steps out by accident
+		return l.wall_top
 	return ShipCollision.rail_top(l, clampf(z, -h + 0.05, h - 0.05))
 
 ## Outer surface of the planking.
@@ -252,7 +254,7 @@ func _inside(side: float, ops: Array, ze: Array) -> void:
 		while z < z1 - 0.3 and l.id != "rowboat":
 			var x: float = inner.call(z, 0).x
 			if absf(x) > 0.9 and not ops.any(func(o): return z > o[0] - 0.12 and z < o[1] + 0.12 and o[3] > y0 and o[2] < y1):
-				k.use(MeshKit.WOOD, pal.dark if r.indoors else pal.bulwark.darkened(0.25))
+				k.use(MeshKit.WOOD, interior(n)[2] if r.indoors else pal.bulwark.darkened(0.25))
 				if r.indoors:
 					k.block(Vector3(x - side * 0.05, (y0 + y1 - DECK_T) * 0.5, z), Vector3(0.14, y1 - y0 - DECK_T, 0.17), 0.025)
 					k.beam(Vector3(x - side * 0.08, y1 - 0.72, z), Vector3(x - side * 0.5, y1 - 0.3, z), 0.13, 0.15)
@@ -335,7 +337,7 @@ func _deck(f: Dictionary) -> void:
 			if up:
 				k.use(MeshKit.PLANK, pal.deck if top else (pal.deck as Color).lerp(pal.timber, 0.55))
 			else:
-				k.use(MeshKit.PLANK, pal.ceiling)
+				k.use(MeshKit.PAINT, interior(where)[3])
 			var pw := 0.21 if up else 0.27
 			var a: float = zs[i]
 			var b: float = zs[i + 1]
@@ -369,7 +371,7 @@ func _beams(f: Dictionary, in_hole: Callable) -> void:
 			var hb := l.half_beam(z) - 0.1
 			var run := -hb
 			var k := kit(where)
-			k.use(MeshKit.WOOD, pal.dark)
+			k.use(MeshKit.WOOD, interior(where)[2])
 			var cuts: Array = [-hb, hb]
 			for r: Rect2 in f.holes:
 				if z > r.position.y - 0.1 and z < r.end.y + 0.1:
@@ -401,15 +403,16 @@ func _hatch(f: Dictionary, r: Rect2, weather: bool) -> void:
 				above.block(c + Vector3(sx * (r.size.x * 0.5 + 0.08), hh * 0.5, sz * (r.size.y * 0.5 + 0.08)), Vector3(0.19, hh + 0.015, 0.19), 0.02)
 
 # --- bulkheads and stairs -------------------------------------------------------
-func interior(room: String) -> Array:
+func interior(room: String) -> Array:          ## [class, lining colour, frame colour, ceiling colour]
 	match room:
-		"captains_cabin": return [MeshKit.PAINT, hex("#8b9a84")]
-		"powder_store": return [MeshKit.PAINT, hex("#b9b19c")]
-		"cell": return [MeshKit.PLANK, hex("#786a57")]
-		"cable_store": return [MeshKit.PLANK, hex("#877055")]
-		"crew_quarters": return [MeshKit.PLANK, hex("#9c8265")]
-		"cabin": return [MeshKit.PLANK, hex("#a0845f")]
-	return [MeshKit.PLANK, pal.timber]
+		"captains_cabin": return [MeshKit.PAINT, hex("#8b9a84"), hex("#c9bd9e"), hex("#cfc6ab")]
+		"powder_store": return [MeshKit.PAINT, hex("#bdb6a2"), hex("#7d6d5a"), hex("#aaa18c")]
+		"cell": return [MeshKit.PLANK, hex("#75695a"), hex("#55493c"), hex("#7b6d5c")]
+		"cable_store": return [MeshKit.PLANK, hex("#867461"), hex("#5e4f40"), hex("#8b7a65")]
+		"crew_quarters": return [MeshKit.PAINT, hex("#b3a68a"), hex("#6d5a47"), hex("#b7ab92")]
+		"gun_room": return [MeshKit.PAINT, hex("#9a5a48"), hex("#6d5a47"), hex("#b7ab92")]
+		"cabin": return [MeshKit.PLANK, hex("#a68b68"), hex("#6d5a47"), hex("#b0a085")]
+	return [MeshKit.PLANK, pal.timber, pal.dark, pal.ceiling]
 
 func _bulkhead(w: Dictionary) -> void:
 	var hb: float = l.half_beam(w.z) + 0.02
@@ -421,11 +424,15 @@ func _bulkhead(w: Dictionary) -> void:
 		ye.append(w.y0 + d[2])
 	for f in l.floors:
 		ye.append(f.y)
+	var crawl: bool = l.id == "prison" and w.z == -16.0            # the way in from the cable hole; climbing through is scripted
+	if crawl:
+		xe.append_array([-0.76, 0.76])
+		ye.append_array([w.y0 + 0.5, w.y0 + 1.9])
 	var skip := func(x, y):
 		for d in w.doors:
 			if absf(x - d[0]) < d[1] * 0.5 and y < w.y0 + d[2]:
 				return true
-		return false
+		return crawl and absf(x) < 0.76 and y > w.y0 + 0.5 and y < w.y0 + 1.9
 	var xs := steps(-hb, hb, 0.7, xe)
 	var ys := steps(w.y0, w.y1, 0.65, ye)
 	for s in [-1.0, 1.0]:

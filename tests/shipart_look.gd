@@ -1,4 +1,5 @@
 extends RefCounted
+## tools/play.sh tests/shipart_look.gd tests/shipart_stage.tscn --shots
 ## Looks at every vessel, deck, room and prop under moon and lamps. SHOTS=a,b in the environment picks a subset.
 var p
 var n
@@ -9,25 +10,34 @@ func run(probe) -> void:
 	p = probe
 	n = p.get_tree().current_scene
 	only = OS.get_environment("SHOTS").split(",", false)
-	p.get_tree().debug_collisions_hint = false
-	for l in n.find_children("*", "DirectionalLight3D", true, false):
-		l.visible = false
 	_stage()
-	for id in n.ships:
-		var s: Ship = n.ships[id]
+	var ships := {}
+	Game.world = n
+	for id in ["sloop", "prison", "frigate", "rowboat"]:
+		var s := Ship.new()
+		s.layout_id = id
+		n.add_child(s)
+		s.anchor_down = id in ["prison", "frigate"]
+		ships[id] = s
 		s.flag = {"sloop": "pirate"}.get(id, "navy")
 		s.ship_name = {"sloop": "Wren", "prison": "HMS Penance", "frigate": "HMS Resolute"}.get(id, "")
+		var t := Time.get_ticks_usec()
 		if not s.has_node("Model"):
-			var t := Time.get_ticks_usec()
 			ShipModel.create(s)
-			print("  built %s in %.0f ms" % [id, (Time.get_ticks_usec() - t) / 1000.0])
+		var ms := (Time.get_ticks_usec() - t) / 1000.0
+		p.check(ms < 600.0, "%s ready in %.0f ms, %d meshes" % [id, ms, s.find_children("*", "MeshInstance3D", true, false).size()])
 		s.set_physics_process(false)
-		s.global_transform = Transform3D(Basis(), {"sloop": Vector3(0, 0, 0), "prison": Vector3(300, 0, 0), "frigate": Vector3(600, 0, 0)}[id])
+		s.global_transform = Transform3D(Basis(), {"sloop": Vector3(0, 0, 0), "prison": Vector3(300, 0, 0), "frigate": Vector3(600, 0, 0), "rowboat": Vector3(30, 0, 5)}[id])
+		s.reset_physics_interpolation()
 		_lamps(s)
+	var cap := Captain.new()
+	n.add_child(cap)
+	Game.captain = cap
+	cap.process_mode = Node.PROCESS_MODE_DISABLED
 	await p.wait(0.2)
-	var sl: Ship = n.ships.sloop
-	var pr: Ship = n.ships.prison
-	var fr: Ship = n.ships.frigate
+	var sl: Ship = ships.sloop
+	var pr: Ship = ships.prison
+	var fr: Ship = ships.frigate
 	sl.sail_set = 1.0
 	sl.sail_trim = 0.35
 	Sea.wind_dir = Vector3(0.9, 0, 0.35).normalized()
@@ -36,10 +46,14 @@ func run(probe) -> void:
 	await _out(sl, "sloop_stern", Vector3(8, 3.0, 18), Vector3(0, 3.2, 0))
 	await _out(sl, "sloop_deck", Vector3(1.0, 3.9, 10.2), Vector3(0, 2.6, 2), 70)
 	await _out(sl, "sloop_deck2", Vector3(-1.6, 3.3, 0.4), Vector3(0.6, 1.9, -7), 70)
+	await _out(ships.rowboat, "rowboat", Vector3(-2.6, 2.1, 3.2), Vector3(0, 0.2, 0))
 	await _out(pr, "prison_star", Vector3(26, 3.5, -22), Vector3(0, 5, -2))
 	await _out(pr, "prison_port", Vector3(-15, 1.6, 10), Vector3(-3, 3.0, 0))
 	await _out(pr, "prison_stern", Vector3(6, 1.6, 30), Vector3(0, 4.0, 15))
 	await _out(pr, "prison_bow", Vector3(-5, 1.5, -29), Vector3(0, 3.2, -16))
+	await _out(pr, "prison_open_stern", Vector3(-3, 1.2, 23), Vector3(0, 2.8, 18), 60)
+	await _out(pr, "prison_figure", Vector3(-3.2, 4.6, -24), Vector3(0, 4.2, -20.4), 50)
+	await _out(sl, "sloop_gun", Vector3(0.2, 2.7, 3.6), Vector3(2.4, 1.6, 1.4), 60)
 	await _out(pr, "prison_deck", Vector3(1.6, 6.3, 5.4), Vector3(-0.3, 4.6, -6), 70)
 	await _out(pr, "prison_deck2", Vector3(-1.6, 6.2, -10.5), Vector3(0.5, 4.8, 4), 70)
 	await _out(pr, "prison_quarter", Vector3(1.5, 7.4, 6.8), Vector3(-0.4, 5.6, 16), 70)
@@ -65,13 +79,13 @@ func _stage() -> void:
 	v.background_color = Color(0.035, 0.05, 0.085)
 	v.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	v.ambient_light_color = Color(0.36, 0.47, 0.72)
-	v.ambient_light_energy = 0.32
+	v.ambient_light_energy = 0.6
 	v.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.environment = v
 	n.add_child(e)
 	sun = DirectionalLight3D.new()
 	sun.light_color = Color(0.62, 0.74, 1.0)
-	sun.light_energy = 0.85
+	sun.light_energy = 1.0
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 70
 	n.add_child(sun)
@@ -95,7 +109,7 @@ func _lamps(s: Ship) -> void:
 			lamp.position = s.layout.marks[k]
 			Props.set_glow(lamp, true)
 			var o := OmniLight3D.new()
-			o.light_color = Color(1.0, 0.62, 0.3)
+			o.light_color = Color(1.0, 0.72, 0.44)
 			o.light_energy = 1.5
 			o.omni_range = 9.0
 			o.omni_attenuation = 1.2
@@ -135,7 +149,7 @@ func _in(s: Ship, room: String, at: Vector3, yaw: float) -> void:
 		body.position.y = 0.875
 		c.add_child(body)
 	var lamp := OmniLight3D.new()                      # the captain's own shuttered lantern
-	lamp.light_color = Color(1.0, 0.62, 0.3); lamp.light_energy = 0.7; lamp.omni_range = 5.0
+	lamp.light_color = Color(1.0, 0.72, 0.44); lamp.light_energy = 0.7; lamp.omni_range = 5.0
 	c.add_child(lamp)
 	lamp.position = Vector3(0.3, 1.0, -0.3)
 	var back := Basis(Vector3.UP, yaw) * Vector3(0.45, 0, 2.5)
@@ -167,7 +181,7 @@ func _props() -> void:
 		var o := Props.make(name)
 		root.add_child(o)
 		Props.set_glow(o, true)
-		var small := name in ["keys", "signal_book", "bottle", "hook", "cutlass", "pistol", "bucket", "lantern"]
+		var small := name in ["keys", "signal_book", "bottle", "hook", "cutlass", "pistol", "bucket", "lantern", "transfer_order", "powder", "whistle", "spyglass"]
 		o.scale = Vector3.ONE * (2.2 if small else 1.0)
 		o.position = Vector3((i % 10) * 2.1, 0.02 if not name in ["hook", "hammock", "cutlass", "pistol", "flag"] else {"flag": 1.8, "hammock": 0.9}.get(name, 0.5), (i / 10) * 3.4)
 		o.rotation.y = PI + 0.5
@@ -176,7 +190,7 @@ func _props() -> void:
 		o.light_color = Color(1, 0.75, 0.5); o.omni_range = 14; o.light_energy = 1.6
 		root.add_child(o)
 		o.position = Vector3(i * 5 - 1, 4, 3)
-	for r in 4:
+	for r in 5:
 		var c := root.position + Vector3(9.4, 0, r * 3.4)
 		for half in 2:
 			p.camera(c + Vector3(-5 + half * 10, 2.3, 6.2 if r < 3 else 6.2), c + Vector3(-5 + half * 10, 0.7, 0), 62)

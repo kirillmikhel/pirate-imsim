@@ -169,6 +169,26 @@ func tube(points: Array, r: float, sides := 5, closed := false) -> void:
 		for s in sides:
 			quad_i(rows[i][s], rows[i][s + 1], rows[i + 1][s + 1], rows[i + 1][s])
 
+## Tapered limb: a smooth tube with its own radius at every point. Carving, horns, bodies.
+func limb(points: Array, radii: Array, sides := 9) -> void:
+	var cp := PackedVector3Array(points)
+	var pts: Array = []
+	var rs: Array = []
+	var m := cp.size()
+	for i in m - 1:
+		for j in 4:
+			var t := j / 4.0
+			pts.append(cp[i].cubic_interpolate(cp[i + 1], cp[maxi(i - 1, 0)], cp[mini(i + 2, m - 1)], t))
+			rs.append(lerpf(radii[i], radii[i + 1], t))
+	pts.append(cp[m - 1])
+	rs.append(radii[m - 1])
+	var first := pos.size()
+	tube(pts, 1.0, sides)
+	for i in range(first, pos.size()):
+		var row := (i - first) / (sides + 1)
+		var c: Vector3 = xf * pts[row]
+		pos[i] = c + (pos[i] - c) * rs[row]
+
 func ring(t: Transform3D, radius: float, r: float, seg := 14, sides := 5) -> void:
 	var pts: Array = []
 	for i in seg:

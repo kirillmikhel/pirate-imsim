@@ -21,5 +21,5 @@ void fragment() {
 	ROUGHNESS = mix(0.12 + 0.2 * pane, 0.7, bar);
 	SPECULAR = 0.6;
 	vec3 glow = vec3(1.0, 0.5, 0.17) * (0.75 + 0.5 * pane) * warm * 1.5;
-	EMISSION = mix(mix(vec3(0.006, 0.009, 0.014), glow, lit), vec3(0.0), bar);
+	EMISSION = mix(mix(vec3(0.006, 0.009, 0.014), glow, lit * COLOR.r), vec3(0.0), bar);
 }
