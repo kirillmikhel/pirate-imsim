@@ -8,6 +8,7 @@ const RATE := 1.5                   ## ladder steps per second at perfect visibi
 static var _frame := -1
 static var _people: Array[Person] = []
 static var _light := {}             ## instance id -> [time, light]
+static var _strangers := {}
 static var _odd_at := -9.0
 static var _odd: Array = []         ## [{node, what, weight}]
 static var _fires: Array = []
@@ -24,6 +25,14 @@ static func people() -> Array[Person]:
 			if not n.is_queued_for_deletion():
 				_people.append(n)
 	return _people
+
+## Everybody a member of this faction might wonder about. Refreshed twice a second.
+static func strangers(faction: String) -> Array:
+	var c: Array = _strangers.get(faction, [-9.0, []])
+	if absf(Sea.time - c[0]) > 0.5:
+		c = [Sea.time, people().filter(func(p: Person) -> bool: return p.faction != faction or not p is Npc or p.surrendered)]
+		_strangers[faction] = c
+	return c[1]
 
 ## Light falling on a person, refreshed a few times a second.
 static func light_on(p: Person) -> float:

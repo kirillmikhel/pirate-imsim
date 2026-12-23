@@ -151,7 +151,7 @@ func interact(who: Person) -> void:
 		_auto[who] = -1.0 if riders[who] > length * 0.6 else 1.0
 
 func _physics_process(delta: float) -> void:
-	for who: Person in _auto.keys():
+	for who in _auto.keys():                 # untyped: somebody may have been freed on the way
 		if not is_instance_valid(who) or not who.can_act():
 			_auto.erase(who)
 			riders.erase(who)

@@ -39,8 +39,8 @@ func sharpness() -> float:
 func look(dt: float) -> void:
 	if n.dazzled > 0.0:
 		return
-	for t in Senses.people():
-		if t == n or t.dead or t.carried_by or Identity.knows(n, t):
+	for t in Senses.strangers(n.faction):
+		if not is_instance_valid(t) or t.dead or t.carried_by or Identity.knows(n, t):
 			continue
 		if t.global_position.distance_squared_to(n.global_position) > 3600.0:
 			continue
@@ -217,7 +217,7 @@ func hear(ev: Dictionary) -> void:
 	if kind == "bell":
 		_bell(ev, src, friend, h)
 		return
-	if friend and (kind in EXPECTED or kind in ["shout", "whistle"] or src is Npc and src.awareness.level > 0) or kind == "fire":
+	if friend and kind != "pistol" or kind == "fire" or src is Ship and src == n.home:     # our own people and our own guns
 		return
 	if src is Person and saw(src, 0.7):
 		return                                     # already watching the one who made it

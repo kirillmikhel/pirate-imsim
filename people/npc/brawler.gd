@@ -158,7 +158,7 @@ func _wind(delta: float, foe: Person, d: float) -> void:
 		if got != "hit":
 			n.staggered = maxf(n.staggered, 0.45)     # a caught blade leaves you open
 	else:
-		Sfx.play("swish", n.global_position)
+		Sfx.play("swing", n.global_position)
 
 func _defend(foe: Person) -> void:
 	var coming: float = foe.get("wind_up") if foe.get("wind_up") != null else 0.0

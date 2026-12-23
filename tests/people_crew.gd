@@ -23,6 +23,8 @@ func run(probe) -> void:
 	p.check(Orders.give("douse_lights"), "the order was heard")
 	var ok: bool = await p.until(func() -> bool: return not s.is_lit(), 30.0)
 	p.check(ok, "she is dark after %.0f s" % (Sea.time - t0))
+	if s.cargo.is_empty():
+		for k in ["timber", "iron", "rum"]: s.stow(k)
 	var tons := s.load_tons
 	Orders.give("dump_cargo")
 	ok = await p.until(func() -> bool: return s.load_tons < tons - 4.0, 40.0)

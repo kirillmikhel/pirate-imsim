@@ -14,7 +14,7 @@ var _away := 0.0
 
 func _init(owner: Crew) -> void:
 	c = owner
-	Sea.wind_shift_warned.connect(func(_d: Vector3, _s: float) -> void: if c.crew_id == "pilot" and _aboard(): _call("wind_shift", 40.0))
+	Sea.wind_shift_warned.connect(func(_d: Vector3, _s: float) -> void: if _aboard() and c.crew_id == "pilot": _call("wind_shift", 40.0))
 
 func _aboard() -> bool:
 	return is_instance_valid(c) and c.can_act() and c.ship == c.home and c.ship != null and not c.ship.is_indoors(c.global_position)

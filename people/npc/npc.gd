@@ -71,6 +71,8 @@ var _order := {}
 var _order_left := INF
 var _entry := {}
 var _patrol := 0
+var _spot := Vector3.ZERO
+var _spot_for := Vector3.INF
 var _pause := 0.0
 var _repath := 0.0
 var _glance := 0.0
@@ -348,6 +350,9 @@ func _move_cheaply(delta: float) -> void:
 			return
 	else:
 		_rest = 0
+		if on_floor and ship and not climbing and not swimming and staggered <= 0.0 and _push == Vector3.ZERO and get_parent() == ship and travel.glide(delta):
+			wet = maxf(0.0, wet - delta)
+			return
 	move(delta)
 
 func _body_clock(delta: float) -> void:
@@ -379,7 +384,7 @@ func wake(kind := "") -> void:
 	travel.get_up()
 	mood.groggy = 6.0
 	unsettled = maxf(unsettled, 60.0)
-	if kind == "":
+	if kind == "" and quiet_for(30.0):
 		speak("notice_heard")
 
 func _set_mode(m: String) -> void:
@@ -510,16 +515,18 @@ func look_toward(world_pos: Vector3) -> void:
 		face(world_pos - global_position, 0.14)
 
 # --- the day's work --------------------------------------------------------------------
+const NOTHING := {}
+
 func current_entry() -> Dictionary:
 	var h := Sim.night_hours()
 	for e in routine:
 		if h >= e.get("from", 0.0) and h < e.get("to", 24.0):
 			return e
-	return {}
+	return NOTHING
 
 func _routine_tick(delta: float) -> void:
 	var e := current_entry()
-	if e.hash() != _entry.hash():
+	if not is_same(e, _entry):
 		_entry = e
 		_patrol = 0
 		_path.clear()
@@ -564,7 +571,10 @@ func _do_work(what: String, at: Vector3, e: Dictionary, delta: float) -> void:
 	_pose(what, e)
 
 func _near(at: Vector3) -> bool:
-	var spot := home.nav.nearest_pos(at)
+	if at != _spot_for:                        # searching the walking graph is not free
+		_spot_for = at
+		_spot = home.nav.nearest_pos(at)
+	var spot := _spot
 	return Vector2(position.x - spot.x, position.z - spot.z).length() < 0.6 and absf(position.y - spot.y) < 1.0
 
 func _walk_to(at: Vector3, speed: float) -> void:

@@ -12,6 +12,7 @@ var _last := Vector3.ZERO
 var _follow_at := 0.0
 var _land := false
 var _bed := false
+var _locked := false                       ## the path leads through a door that may not open
 
 func _init(owner: Npc) -> void:
 	n = owner
@@ -22,11 +23,35 @@ func path_to(local_pos: Vector3) -> bool:
 		return true
 	var here := n.ship.to_local(n.global_position)
 	n._path = n.ship.nav.path(here, local_pos)
-	# do not walk back to the middle of the first cell
-	while n._path.size() > 1 and _flat(n._path[0] - here).length() < 0.24 and absf(n._path[0].y - n._path[1].y) < 0.1:
+	# already on the way from the first point to the second (half way up a stair, say): do not go back for it
+	while n._path.size() > 1:
+		var on := Geometry3D.get_closest_point_to_segment(here, n._path[0], n._path[1])
+		if on.distance_to(here) > 0.4 or on.is_equal_approx(n._path[0]) and _flat(n._path[0] - here).length() > 0.24:
+			break
 		n._path.remove_at(0)
 	_stuck = 0.0
+	_locked = _through_a_lock(here, local_pos)
 	return not n._path.is_empty()
+
+func _through_a_lock(from: Vector3, to: Vector3) -> bool:
+	var nav := n.ship.nav
+	for id in nav.astar.get_id_path(nav.nearest(from), nav.nearest(to), true):
+		if nav.astar.get_point_weight_scale(id) > 10.0:
+			return true
+	return false
+
+## Nobody is looking closely: slide along the path without asking the physics engine. The walking graph already
+## keeps clear of walls. False if this person needs the real thing.
+func glide(delta: float) -> bool:
+	if _locked or n._path.is_empty() or _stuck > 0.2:
+		return false
+	var cam := n.get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_squared_to(n.global_position) < 400.0:
+		return false
+	n.position = n.position.move_toward(n._path[0], n.wish.length() * delta)
+	n.velocity = n.wish
+	n._footsteps(n.wish.length(), delta)
+	return true
 
 static func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z)
@@ -209,7 +234,7 @@ func follow_tick(_delta: float) -> void:
 	if leader.ship == n.ship:
 		if Sea.time > _follow_at:
 			_follow_at = Sea.time + REPATH
-			if d > 2.2:
+			if d > 2.2 and (n._path.is_empty() or n._path[-1].distance_to(n.ship.to_local(leader.global_position) if n.ship else leader.global_position) > 0.8):
 				path_to(n.ship.to_local(leader.global_position) if n.ship else leader.global_position)
 			elif d < 1.6:
 				n._path.clear()

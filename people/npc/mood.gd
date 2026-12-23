@@ -17,6 +17,7 @@ var _lure: Node3D
 var _lure_look := 0.0
 var _fire: Reactive
 var _throws := 0
+var _fill := 0.0
 var _has_water := false
 var _gave_up := false
 var _spot := Vector3.INF
@@ -33,8 +34,8 @@ func tick(dt: float) -> void:
 	_tick -= dt
 	if _tick > 0.0:
 		return
-	_tick += 0.5
-	_fear(0.5)
+	_tick += 1.0
+	_fear(1.0)
 	if phantom_bell != Vector3.INF and n.global_position.distance_to(phantom_bell) < 5.0 and n.perception.saw_nobody_near(phantom_bell):
 		phantom_bell = Vector3.INF
 		n.fear = minf(1.0, n.fear + 0.3 * superstition)
@@ -221,7 +222,7 @@ func fire_seen() -> bool:
 	return false
 
 ## Bucket chain: fetch at the nearest open rail or the pump, throw at the fire. Rum burns on.
-func fire_tick(_delta: float) -> void:
+func fire_tick(delta: float) -> void:
 	if not is_instance_valid(_fire):
 		return
 	var at := n.home.to_local(_fire.global_position)
@@ -231,10 +232,14 @@ func fire_tick(_delta: float) -> void:
 			n.travel.path_to(_spot)
 		if n.arrived():
 			if n.position.distance_to(_spot) < 1.2 or n.mode_time > 14.0:
+				_fill += delta
+				if _fill < 1.8:                # hauling a bucket up takes a moment
+					return
+				_fill = 0.0
 				_has_water = true
 				_spot = Vector3.INF
 				n._repath = 0.0
-				Sfx.play("bucket", n.global_position)
+				Sfx.play("pour", n.global_position)
 			else:
 				_spot = Vector3.INF
 	else:
