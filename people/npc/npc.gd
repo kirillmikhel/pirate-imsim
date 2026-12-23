@@ -426,6 +426,8 @@ func _decide() -> String:
 			return "errand"
 		else:
 			return "fight"
+	if _works_the_ship():
+		return "order" if not _order.is_empty() else "routine"
 	if errands.active():
 		return "errand"
 	if mood.fire_seen():
@@ -572,6 +574,12 @@ func _do_work(what: String, at: Vector3, e: Dictionary, delta: float) -> void:
 		_:
 			_idle(delta)
 	_pose(what, e)
+
+## A ship under way needs her helmsman and the hand at the sheets: no mere suspicion sends them below to look.
+func _works_the_ship() -> bool:
+	if home == null or ship != home or home.anchor_down or home.sail_order < 0.1 or awareness.level >= Awareness.HOSTILE:
+		return false
+	return home.crew_jobs.get("helm") == self or home.crew_jobs.get("sails") == self
 
 func _near(at: Vector3) -> bool:
 	if at != _spot_for:                        # searching the walking graph is not free

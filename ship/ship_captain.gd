@@ -32,6 +32,7 @@ var watching: Ship = null
 var read_traits := {}                              ## everything read of the quarry so far; this is what a report holds
 var alarm := false                                 ## something is badly wrong tonight
 var foes := {}                                     ## Ship -> true: seen doing harm, or caught in a lie
+var expected := {}                                 ## Ship -> night_hours from which one of ours is due to be under way
 var cleared := {}                                  ## Ship -> Sea.time until which it is trusted
 var dismissed := {}                                ## boats found empty
 var wanted: Array[Dictionary] = []                 ## traits from reports that reached home while we were there
@@ -163,7 +164,7 @@ func _suspicion(s: Dictionary) -> float:
 		return 3.0
 	if t.get("flag", "") == "pirate":
 		return 3.0
-	if o.faction == ship.faction and not moving:
+	if o.faction == ship.faction and (not moving or Sim.night_hours() >= expected.get(o, INF)):
 		return 0.0                                     # ours, lying where she should
 	if cleared.get(o, -1.0) > Sea.time:
 		return 0.0 if not o.flash > 0.0 else 3.0

@@ -173,6 +173,8 @@ func _build_frigate() -> void:
 		if "ship" in frigate_captain:
 			frigate_captain.set("ship", f)
 		f.add_child(frigate_captain)
+		if "expected" in frigate_captain:          # everybody in the squadron knows when she sails
+			frigate_captain.expected[ships.prison] = PrisonShip.SAILS
 
 ## A lamp message or a missing one reaches the frigate only if a living lookout there can see the prison ship.
 func tell_frigate(what: String, about: Vector3) -> bool:
