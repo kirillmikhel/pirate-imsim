@@ -42,7 +42,7 @@ func run(p) -> void:
 			var k: MeshKit = kits[c]
 			if c not in ["shadow", "sails", "boom", "gaff", "cable", "rig", "glass"] and not c.begins_with("yards"):
 				_bake(k, space, q, root.position)
-			out[c] = k.mesh()
+			out[c] = k.mesh() if c in ["shadow", "sails", "glass"] else Lods.add(k.mesh())
 			verts += k.pos.size()
 		var r := Resource.new()
 		r.set_meta("fingerprint", ShipModel.fingerprint(l))

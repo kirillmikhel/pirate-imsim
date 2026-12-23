@@ -55,6 +55,8 @@ func _init() -> void:
 	d.glows = bp.glows
 	plants(d)
 	DirAccess.make_dir_recursive_absolute("res://world/baked")
+	for q in d.islands + d.towns:
+		q.mesh = Lods.add(q.mesh)
 	print("save ", ResourceSaver.save(d, "res://world/baked/world_data.res", ResourceSaver.FLAG_COMPRESS))
 	quit()
 

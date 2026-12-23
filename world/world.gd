@@ -183,6 +183,20 @@ func _plants() -> void:
 		var m := MultiMeshInstance3D.new()
 		m.multimesh = p.multimesh
 		m.position = p.center
+		var far := FarPlants.mesh(p.kind)
+		if far:                            # a grove is up to 370 m across: at this range its nearest tree is some 150 m off
+			var f := MultiMeshInstance3D.new()
+			f.multimesh = MultiMesh.new()
+			f.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			f.multimesh.mesh = far
+			f.multimesh.instance_count = p.multimesh.instance_count
+			f.multimesh.buffer = p.multimesh.buffer
+			f.position = p.center
+			f.material_override = _plant_mats[p.kind]
+			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			f.visibility_range_begin = FarPlants.RANGE
+			m.visibility_range_end = FarPlants.RANGE
+			add_child(f)
 		m.material_override = _plant_mats[p.kind]
 		if p.kind == 2:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

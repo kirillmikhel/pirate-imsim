@@ -14,7 +14,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 			await get_tree().process_frame
 			var s = load(path)
-			if s == null:
+			if s == null or not s.can_instantiate():
 				printerr("PROBE: cannot load ", path)
 				get_tree().quit(2)
 				return
