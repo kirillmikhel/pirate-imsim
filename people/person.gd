@@ -24,6 +24,9 @@ var sneaking := false
 var swimming := false
 var climbing := false                      ## set by whoever scripts a climb; disables gravity and steering
 var bound := false
+var dive := 0.0                            ## 0 = swim at the surface, 1 = under water (hidden, holding breath)
+var staggered := 0.0                       ## seconds off balance: cannot walk, strike or block
+var dazzled := 0.0                         ## seconds of blindness after a bright light in the eyes
 var carrying: Node3D = null
 var carried_by: Person = null
 var wish := Vector3.ZERO                   ## desired velocity, WORLD space, horizontal
@@ -32,6 +35,9 @@ var on_floor := false
 var _stride := 0.0
 var _vy := 0.0
 var _collider: CollisionShape3D
+var _push := Vector3.ZERO                  ## shove momentum, world space, fades quickly
+var _exposure := 0.0
+var _exposure_time := -1.0
 
 func _init() -> void:
 	collision_layer = 4
@@ -64,6 +70,22 @@ func chest() -> Vector3:
 func facing() -> Vector3:
 	return -global_basis.z
 
+## How easy this person is to see right now, 0..1: light on the body, posture, movement. The guards' senses
+## and the captain's own display both use this, so what the player reads is what the guards get.
+func exposure() -> float:
+	if absf(Sea.time - _exposure_time) < 0.1:
+		return _exposure
+	_exposure_time = Sea.time
+	var e := Sim.light_at(chest())
+	if swimming:
+		e *= 0.35 * (1.0 - dive)
+	elif climbing:
+		e *= 0.8
+	else:
+		e *= (0.6 if sneaking else 1.0) * (0.7 + 0.12 * minf(flat_speed(), 5.0))
+	_exposure = clampf(e, 0.0, 1.0)
+	return _exposure
+
 ## What someone looking at this person can read.
 func traits() -> Dictionary:
 	return {"clothes": clothes, "weapon": weapon_out, "wet": wet > 0.0, "bloody": bloody, "sneaking": sneaking,
@@ -72,9 +94,13 @@ func traits() -> Dictionary:
 # --- moving -------------------------------------------------------------------
 func move(delta: float) -> void:
 	_board_check()
+	staggered = maxf(0.0, staggered - delta)
+	dazzled = maxf(0.0, dazzled - delta)
 	if climbing or carried_by:
 		velocity = Vector3.ZERO
 		return
+	if staggered > 0.0:
+		wish = Vector3.ZERO
 	var up := ship.global_basis.y if ship else Vector3.UP
 	up_direction = up
 	var surface := Sea.height(global_position.x, global_position.z)
@@ -83,7 +109,7 @@ func move(delta: float) -> void:
 	swimming = not indoors and submerged > (0.9 if swimming else 1.15)
 	if swimming:
 		wet = 60.0
-		_vy = lerpf(_vy, clampf((submerged - 1.35) * 3.0, -2.5, 2.5), delta * 5.0)
+		_vy = lerpf(_vy, clampf((submerged - 1.35 - dive * 1.5) * 3.0, -2.5, 2.5), delta * 5.0)
 		velocity = wish.limit_length(1.7) + Vector3.UP * _vy
 		move_and_slide()
 		on_floor = false
@@ -97,7 +123,9 @@ func move(delta: float) -> void:
 	else:
 		_vy -= GRAVITY * delta
 	jump_now = false
-	var flat := wish - up * wish.dot(up)
+	_push = _push.move_toward(Vector3.ZERO, delta * (9.0 if on_floor else 2.0))
+	var flat := wish + _push
+	flat -= up * flat.dot(up)
 	velocity = flat + up * _vy
 	floor_snap_length = 0.0 if _vy > 0.1 else 0.35
 	var was := on_floor
@@ -113,7 +141,7 @@ func move(delta: float) -> void:
 	if is_on_ceiling():
 		_vy = minf(_vy, 0.0)
 	if on_floor:
-		_footsteps(flat.length(), delta)
+		_footsteps((velocity - up * velocity.dot(up)).length(), delta)   # real speed: no steps against a wall
 
 func flat_speed() -> float:
 	return Vector2(wish.x, wish.z).length()
@@ -141,9 +169,14 @@ func go_aboard(s: Ship) -> void:
 	var g := global_transform
 	var parent: Node = s if s else Game.world
 	if parent and get_parent() != parent:
-		reparent.call_deferred(parent, true)
+		_change_parent.call_deferred(parent)
 	global_transform = g
 	changed_ship.emit(s)
+
+func _change_parent(parent: Node) -> void:
+	if is_instance_valid(parent) and get_parent() != parent:
+		reparent(parent, true)
+		reset_physics_interpolation()     # or it is drawn for a frame at the old local place in the new parent
 
 func place(world_pos: Vector3, look := Vector3.ZERO) -> void:
 	global_position = world_pos
@@ -184,6 +217,27 @@ func damage(amount: float, by: Node) -> void:
 		dead = true
 		_drop_down()
 		downed.emit(true, by)
+
+## Every hand-to-hand blow goes through here, whoever deals it. Override to block or parry.
+## Returns "hit", "blocked" or "parried"; a parried attacker is staggered.
+func strike(amount: float, by: Person) -> String:
+	damage(amount, by)
+	return "hit"
+
+## Push someone. Next to a rail or an open edge they go over it.
+func shove(dir: Vector3, power: float, _by: Node = null) -> void:
+	dir.y = 0.0
+	dir = dir.normalized()
+	staggered = maxf(staggered, 0.3 * power)
+	_push = dir * minf(power, 3.0) * 2.0
+	if ship and not ship.is_indoors(global_position):
+		var out := ship.to_local(global_position + dir)
+		var hb := ship.layout.half_beam(out.z)
+		var here := ship.to_local(global_position)
+		var beyond := absf(out.x) > hb and absf(out.x) > absf(here.x)
+		if beyond or absf(out.z) > ship.layout.length * 0.5:
+			global_position += dir * 0.95 + Vector3.UP * 1.05
+			_vy = 1.5
 
 func knock_out(seconds: float, by: Node) -> void:
 	if dead:

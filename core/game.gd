@@ -29,7 +29,7 @@ const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"run": [KEY_SHIFT], "sneak": [KEY_CTRL, KEY_C], "jump": [KEY_SPACE], "interact": [KEY_E], "drop": [KEY_G],
 	"lantern": [KEY_F], "whistle": [KEY_V], "spyglass": [KEY_Z], "orders": [KEY_TAB, KEY_Q], "map": [KEY_M],
-	"tool_1": [KEY_1], "tool_2": [KEY_2], "tool_3": [KEY_3], "tool_4": [KEY_4], "tool_5": [KEY_5],
+	"tool_1": [KEY_1], "tool_2": [KEY_2], "tool_3": [KEY_3], "tool_4": [KEY_4], "tool_5": [KEY_5], "tool_6": [KEY_6], "coat": [KEY_X],
 	"trim_in": [KEY_R], "trim_out": [KEY_T], "pause": [KEY_ESCAPE, KEY_P], "help": [KEY_H],
 }
 
