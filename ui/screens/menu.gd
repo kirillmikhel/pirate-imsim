@@ -240,6 +240,8 @@ func _toggle(words: String, key: String) -> void:
 	b.custom_minimum_size.x = 230
 	b.pressed.connect(func():
 		Game.settings[key] = not Game.settings[key]
+		if key == "low_quality":
+			Quality.players_choice()
 		b.text = "Yes" if Game.settings[key] else "No"
 		apply_settings()
 		Sfx.play_ui("ui_select", 0.7))
@@ -268,11 +270,11 @@ func save_settings() -> void:
 		return
 	var f := ConfigFile.new()
 	for k in Game.settings:
-		f.set_value("settings", k, Game.settings[k])
+		f.set_value("settings", k, Quality.chosen(k))
 	f.save(SAVE)
 
 func apply_settings() -> void:
-	get_viewport().scaling_3d_scale = 0.7 if Game.settings.low_quality else 1.0
+	hud.quality.apply()
 
 static func restart() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
@@ -343,3 +345,5 @@ func _draw_controls() -> void:
 				draw_string(UiStyle.text(), Vector2(x + 142, y), row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(UiStyle.PAPER, _a))
 				y += 32.5
 			y += 22.0
+	if OS.has_feature("web"):
+		UiStyle.say(self, UiStyle.fell_i(), Vector2(mid, size.y - 92), "In a browser sneaking is on C alone: Ctrl with W would close the page.", 19, Color(UiStyle.PAPER_DIM, _a), 0.5)

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #0b111a; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status {
+	position: absolute; inset: 0; box-sizing: border-box; padding: 0 7.5vw;
+	display: flex; flex-direction: column; justify-content: center;
+	background: linear-gradient(#0b111a 0%, #16222f 62%, #0a1018 62.2%, #070b11 100%);
+	color: #e8dcc0; font-family: "IM Fell English", "Palatino Linotype", Palatino, Georgia, serif;
+}
+#status h1 { font-size: clamp(38px, 8vw, 100px); line-height: .92; font-weight: 400; font-variant: small-caps; letter-spacing: .03em; margin: 0 0 .3em; }
+#status p { font-size: clamp(15px, 1.6vw, 21px); font-style: italic; color: #a99f88; margin: 0 0 1.6em; min-height: 1.3em; }
+#bar { width: min(540px, 80vw); height: 1px; background: #57523f; position: relative; }
+#fill { position: absolute; left: 0; top: -1px; height: 3px; width: 0; background: #e8dcc0; transition: width .25s linear; }
+#status-notice { display: none; max-width: 640px; line-height: 1.5; font-size: 18px; }
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+		<noscript>This game needs JavaScript.</noscript>
+		<div id="status">
+			<h1>Under<br>Dark Sail</h1>
+			<p id="words">Bringing the ship round</p>
+			<div id="bar"><div id="fill"></div></div>
+			<div id="status-notice"></div>
+		</div>
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+(function () {
+	const status = document.getElementById('status');
+	const words = document.getElementById('words');
+	const fill = document.getElementById('fill');
+	const notice = document.getElementById('status-notice');
+	const canvas = document.getElementById('canvas');
+
+	function fail(err) {
+		console.error(err);
+		document.getElementById('bar').style.display = 'none';
+		words.textContent = 'She will not float here.';
+		notice.textContent = (err && err.message) || String(err || 'An unknown error occurred.');
+		notice.style.display = 'block';
+	}
+	// The game takes the bar over from the download (0 to 0.7) and calls ready() when the first picture stands.
+	window.darkSail = {
+		progress: function (part, text) {
+			fill.style.width = Math.round(part * 100) + '%';
+			if (text) { words.textContent = text; }
+		},
+		ready: function () { status.remove(); canvas.focus(); },
+	};
+	// Keys the game uses must not scroll the page, move the focus or open a browser panel.
+	window.addEventListener('keydown', function (e) {
+		if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || (e.ctrlKey && /^Key[ASDEFGRTHMQZXCVP]$/.test(e.code))) {
+			e.preventDefault();
+		}
+	}, { capture: true });
+	// Inside a frame (itch.io) keys only arrive once the frame has the focus.
+	canvas.addEventListener('mousedown', function () { window.focus(); canvas.focus(); });
+	canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+	// Ctrl+W closes the tab and no page can refuse it. In full screen Chrome hands such keys to the game;
+	// elsewhere the browser asks first while a night is under way.
+	document.addEventListener('fullscreenchange', function () {
+		if (document.fullscreenElement && navigator.keyboard && navigator.keyboard.lock) {
+			navigator.keyboard.lock(['KeyW', 'KeyT', 'KeyN', 'Tab']).catch(function () {});
+		}
+	});
+	window.addEventListener('beforeunload', function (e) {
+		if (document.pointerLockElement) { e.preventDefault(); e.returnValue = ''; }
+	});
+
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		fail('This browser lacks: ' + missing.join(', '));
+		return;
+	}
+	engine.startGame({
+		onProgress: function (current, total) {
+			if (total > 0) { window.darkSail.progress(0.7 * current / total); }
+		},
+	}).catch(fail);
+}());
+		</script>
+	</body>
+</html>

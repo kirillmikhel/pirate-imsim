@@ -17,12 +17,17 @@ static func instance() -> Hud:
 	var t := Engine.get_main_loop() as SceneTree
 	return t.get_first_node_in_group("hud") as Hud
 
+var quality: Quality
+var _held_mouse := false             ## the game had the mouse last frame
+
 func _init() -> void:
 	layer = 10
 	process_mode = PROCESS_MODE_ALWAYS
 
 func _ready() -> void:
 	add_to_group("hud")
+	quality = Quality.new()
+	add_child(quality)
 	vignette = ColorRect.new()
 	vignette.material = ShaderMaterial.new()
 	vignette.material.shader = load("res://ui/vignette.gdshader")
@@ -60,6 +65,7 @@ func title() -> void:
 func _process(delta: float) -> void:
 	play_layer.visible = not (parts.menu.is_open() or parts.ledger.is_open() or parts.chart.is_open())
 	Game.ui_open = parts.menu.is_open() or parts.ledger.is_open() or parts.chart.is_open() or parts.wheel.is_open()
+	_watch_mouse()
 	var hush: float = parts.wheel._a               # the wheel has the floor
 	for n in PARTS:
 		if n != "wheel":
@@ -75,6 +81,13 @@ func _process(delta: float) -> void:
 	m.set_shader_parameter("dark", lerpf(m.get_shader_parameter("dark") if m.get_shader_parameter("dark") else 0.0, 1.0 if c.dead or c.unconscious > 0.0 else 0.0, 1.0 - exp(-delta * 2.5)))
 	m.set_shader_parameter("dazzle", clampf(c.dazzled * 0.5, 0.0, 1.0))
 	vignette.visible = _hurt > 0.01 or c.dazzled > 0.0 or c.unconscious > 0.0 or c.dead or float(m.get_shader_parameter("dark")) > 0.01
+
+## In a browser Esc takes the mouse away and the game never hears the key: losing the mouse means pause.
+func _watch_mouse() -> void:
+	var held := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if _held_mouse and not held and not Game.ui_open and OS.has_feature("web"):
+		parts.menu.open_pause()
+	_held_mouse = held
 
 func _unhandled_input(e: InputEvent) -> void:
 	if parts.menu.is_open() or parts.ledger.is_open():

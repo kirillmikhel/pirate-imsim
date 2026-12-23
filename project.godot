@@ -2,7 +2,9 @@ config_version=5
 
 [application]
 config/name="Under Dark Sail"
-run/main_scene="res://main.tscn"
+run/main_scene="res://boot.tscn"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.043, 0.067, 0.102, 1)
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
