@@ -37,7 +37,7 @@ func receive_stim(kind: String, amount: float, _from: Vector3, source: Node) -> 
 func _physics_process(delta: float) -> void:
 	_lit_for += delta
 	if _lit_for > 0.075:
-		Stim.emit(Stim.FIRE, global_position + Vector3.UP * 0.05, 0.62, 0.8, _by if is_instance_valid(_by) else null)
+		Stim.emit(Stim.FIRE, global_position + Vector3.UP * 0.05, 0.9, 0.9, _by if is_instance_valid(_by) else null)
 		Sim.make_noise(global_position, "fire", self, 0.5)
 		Game.fx.emit("sparks", global_position, 0.5)
 		queue_free()

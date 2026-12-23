@@ -136,7 +136,7 @@ func run(p) -> void:
 	var keg := Reactive.new(); keg.mat = Reactive.Mat.POWDER; keg.size = 0.3
 	pr.add_child(keg); keg.position = Vector3(3.2, 3.9, -1.6)
 	await p.press("tool_3")
-	p.hold("attack"); p.hold("forward"); await p.wait(1.75); p.release("forward"); p.release("attack"); await p.wait(0.3)
+	p.hold("attack"); p.hold("forward"); await p.wait(1.95); p.release("forward"); p.release("attack"); await p.wait(0.3)
 	var grains: int = pr.get_children().filter(func(x): return x is PowderGrain).size()
 	p.check(grains >= 11 and c.powder_charges == 2, "a trail of %d pinches for one charge" % grains)
 	put(Vector3(3.2, 3.7, 4.3), Vector3(0, 0, -1))
