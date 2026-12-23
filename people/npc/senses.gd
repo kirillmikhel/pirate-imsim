@@ -11,6 +11,7 @@ static var _light := {}             ## instance id -> [time, light]
 static var _odd_at := -9.0
 static var _odd: Array = []         ## [{node, what, weight}]
 static var _fires: Array = []
+static var _rum: Array = []
 static var _contrast := Callable()
 static var _query: PhysicsRayQueryParameters3D
 
@@ -105,6 +106,12 @@ static func fires() -> Array:
 		_scan()
 	return _fires
 
+## Bottles left where a sailor can find them.
+static func rum() -> Array:
+	if absf(Sea.time - _odd_at) > 0.5:
+		_scan()
+	return _rum
+
 static func _scan() -> void:
 	_odd_at = Sea.time
 	_odd = []
@@ -117,6 +124,10 @@ static func _scan() -> void:
 	for n in tree.get_nodes_in_group("reactive"):
 		if n is Reactive and n.burning:
 			_fires.append(n)
+	_rum = tree.get_nodes_in_group("rum")
+	for n in tree.get_nodes_in_group("loose"):
+		if n.get("item_id") == "rum" and n.is_visible_in_tree():
+			_rum.append(n)
 	for id in _light.keys():
 		if Sea.time - _light[id][0] > 5.0:
 			_light.erase(id)
