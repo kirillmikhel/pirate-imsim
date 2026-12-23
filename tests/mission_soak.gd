@@ -8,7 +8,7 @@ func run(p) -> void:
 	await p.wait(1.0)
 	var worst := 0
 	var last := -1
-	for i in 1500:
+	for i in 1700:
 		await p.wait(1.0)
 		for f: Person in h.n.prison_kit.folk.values():
 			if Kit.level(f) > worst:

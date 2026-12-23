@@ -42,7 +42,7 @@ func wants_out() -> bool:
 			friends += 1 if p is Npc and p.weapon != "none" else 0
 		elif p == n.foe or p.weapon_out and n.perception.saw(p, 3.0):
 			foes += 1
-	var heart := n.nerve + 0.13 * clampi(friends - foes, -3, 3) - 0.75 * (1.0 - n.health / 100.0) - 0.35 * n.fear + 0.3 * n.drunk
+	var heart := n.nerve + 0.22 * clampi(friends + 1 - foes, -2, 2) - 0.75 * (1.0 - n.health / 100.0) - 0.35 * n.fear + 0.3 * n.drunk
 	if n.weapon == "none":
 		heart -= 0.6
 	_broken = heart < (0.25 if _broken else 0.0)

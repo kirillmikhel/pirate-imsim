@@ -1,7 +1,7 @@
 class_name Fx extends Node3D
 ## Short-lived effects. Listens to `Game.fx`, dresses burning things in flames, puts spray at bows and a halo round lamps.
 ## CPUParticles3D only, so it works in the browser. Everything drifts with the wind.
-const KINDS := ["explosion", "splash", "sparks", "smoke", "blood", "splinters", "muzzle", "cannon", "dust", "bubbles", "drops", "lantern_flash"]
+const KINDS := ["explosion", "splash", "sparks", "smoke", "blood", "splinters", "muzzle", "cannon", "dust", "bubbles", "drops", "lantern_flash", "linstock"]
 const MAX_FLAMES := 8
 const MAX_FLASHES := 3
 
@@ -167,6 +167,9 @@ func _on_fx(kind: String, pos: Vector3, power: float) -> void:
 			burst(pos, {"amount": int(10 * k) + 4, "life": 0.45, "speed": 5.0, "dir": (away + Vector3.UP * 0.5).normalized(), "spread": 70.0, "gravity": Vector3(0, -9, 0), "size": 0.045, "grow": 0.4, "add": true,
 				"colors": [Color(1, 0.95, 0.75), Color(1, 0.6, 0.2), Color(0.8, 0.2, 0, 0)]})
 			burst(pos, {"amount": 1, "life": 0.1, "speed": 0.0, "size": 0.45, "add": true, "colors": [Color(1, 0.85, 0.6, 0.7), Color(1, 0.6, 0.3, 0)]})
+		"linstock":                                  # a slow match burning by the gun: the only warning before she fires
+			burst(pos, {"amount": 1, "life": k * 1.3, "speed": 0.0, "size": 0.5, "grow": 1.0, "add": true, "colors": [Color(1, 0.5, 0.2, 0.9), Color(1, 0.4, 0.12, 0.8), Color(1, 0.3, 0.1, 0)]})
+			burst(pos, {"amount": 10, "life": 1.2, "speed": 0.9, "spread": 60.0, "gravity": Vector3(0, -1.5, 0), "size": 0.06, "add": true, "explosive": 0.0, "colors": [Color(1, 0.8, 0.45), Color(1, 0.4, 0.1), Color(0.6, 0.1, 0, 0)]})
 		"smoke":
 			_smoke(pos, int(6 * k) + 3, 3.4, 1.0, 0.6 * k, wind, 0.4, Color(0.6, 0.58, 0.55))
 		"blood":

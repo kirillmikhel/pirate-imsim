@@ -147,7 +147,7 @@ Optional methods the captain calls on a Person when present: `offer(item, who) -
 - **Loops**: `sea_calm sea_rough lapping bow_wash wind_low rigging below_deck crowd fire flood sail_flap`. The beds, fire on any burning `Reactive`, flooding, luffing sails, gulls and the harbour crowd run by themselves.
 - Music follows the worst suspicion near the captain by itself. All sound is synthesised by `audio/synth/*.py`.
 
-**Effects.** `Game.fx.emit(kind, pos, power)` with `explosion splash sparks smoke blood splinters muzzle cannon dust bubbles drops lantern_flash`. Flames on burning `Reactive` nodes, lamp halos and bow spray appear by themselves. `Fx` is made by the HUD.
+**Effects.** `Game.fx.emit(kind, pos, power)` with `explosion splash sparks smoke blood splinters muzzle cannon dust bubbles drops lantern_flash linstock`. Flames on burning `Reactive` nodes, lamp halos and bow spray appear by themselves. `Fx` is made by the HUD.
 
 **Hud** (`Hud.new()`, one CanvasLayer, made by Night after the captain). Title and pause are skipped under a probe (`Hud.title()` shows it).
 - Texts from others: `Game.say(...)` subtitles, `Game.hint.emit("Press [E] to climb")` keys in square brackets become key caps, each hint shows once; `Game.set_goal(...)`; `Game.ended.emit(kind, facts)` opens the ledger.

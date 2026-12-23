@@ -29,24 +29,31 @@ func run(p) -> void:
 	# a real guard on the foredeck
 	var g: Person = null
 	var was := {}
-	for tries in 40:                                   # they patrol, so wait for one to stop
+	var moved := {}
+	var was_at := {}
+	for tries in 120:                                  # they patrol, so wait for one who has only just stopped
 		for q in pr.get_children():
-			if q is Person and q.faction == "navy" and q.can_act() and not pr.is_indoors(q.chest()) and was.has(q) \
-					and q.position.distance_to(was[q]) < 0.01 and c.ray(q.chest(), q.chest() - q.facing() * 2.8).is_empty():
+			if q is Person and q.faction == "navy" and q.can_act() and not pr.is_indoors(q.chest()) and was.has(q) and Sea.time - moved.get(q, -9.0) < 2.0 \
+					and q.position.distance_to(was[q].origin) < 0.01 and q.basis.z.dot(was[q].basis.z) > 0.999 and c.ray(q.chest(), q.chest() - q.facing() * 2.8).is_empty():
 				g = q
 		if g: break
 		was.clear()
 		for q in pr.get_children():
-			if q is Person: was[q] = q.position
+			if q is Person:
+				if was_at.has(q) and q.position.distance_to(was_at[q]) > 0.05: moved[q] = Sea.time
+				was_at[q] = q.position
+				was[q] = q.transform
 		await p.wait(0.5)
 	p.check(g != null, "found a guard: " + (g.person_name if g else "none"))
 	if g == null: return
+	c.place(pr.to_global(Vector3(0, 0.95, 5.0)))
+	await p.press("sneak")
 	c.place(g.global_position - g.facing() * 2.6 + Vector3.UP * 0.1, g.facing())
 	c.wet = 0.0                                        # dried off: wet shoes are heard further
 	g.awareness.changed.connect(func(l, b): print("  guard ", b, " -> ", l, " because ", g.perception.reason, " at ", c.global_position.distance_to(g.global_position)))
 	await Drive.turn_to(p, g.facing(), -0.15)
-	await p.press("sneak")
-	await p.wait(0.4)
+	if not c.sneaking: await p.press("sneak")
+	await p.wait(0.1)
 	await p.shot("night_behind")
 	var ok: bool = await Drive.walk_to(p, func(): return g.global_position, 1.0, 8.0)
 	await p.wait(0.15)

@@ -132,6 +132,7 @@ func guns(p) -> void:
 		var sails := 0
 		var t := Lib.ship(n, "frigate", Vector3(-400, 0, -650 + d), Vector3(-1, 0, 0), "navy")
 		t.anchor_down = true
+		t.sail_set = 1.0                       # canvas spread, or a high ball may pass between bare masts
 		for i in 12:
 			var h := t.holes.size()
 			var sd := t.sail_damage

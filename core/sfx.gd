@@ -17,7 +17,7 @@ const NAMES := {
 	"ui_tick": 0, "ui_select": 0, "ui_page": 0, "ui_page_close": 0, "ui_quill": 0, "ui_stamp": 0, "goal": 0, "heartbeat": 0,
 	"notice_calm": 0, "notice_curious": 0, "notice_searching": 0, "notice_hostile": 0,
 }
-const ALIAS := {"swish": "swing", "bucket": "pour", "cannon_near": "cannon", "explosion": "blast", "footstep": "step", "gun": "musket"}
+const ALIAS := {"swish": "swing", "bucket": "pour", "cannon_near": "cannon", "explosion": "blast", "footstep": "step", "gun": "musket", "lamp": "ui_tick"}
 const LOOPS := ["sea_calm", "sea_rough", "lapping", "bow_wash", "wind_low", "rigging", "below_deck", "crowd", "fire", "flood", "sail_flap"]
 ## Metres at which a sound fades out, when it is not simply its Sim.LOUD range.
 const REACH := {
