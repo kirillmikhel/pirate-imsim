@@ -2,11 +2,12 @@ class_name Quality extends Node
 ## Keeps the night running smoothly: when frames stay slow, draws the 3D picture coarser, then without the moon's shadows.
 ## Words and interface stay sharp. If none of it helps (the processor is the brake, not the picture) the looks come back.
 const SLOW := 1.0 / 42.0
-const LOOK := 180                          ## frames judged at a time
+const LOOK := 180                          ## frames judged at a time, or what came in five seconds
 const LEVELS := [[1.0, false], [0.8, false], [0.7, true], [0.55, true]]     ## render scale, low quality
 static var level := 0                      ## kept when the night begins again
 static var _shadowless := false            ## low quality because of us, not by the player's choice
 var _times := PackedFloat32Array()
+var _span := 0.0
 var _last := 0
 var _rest := 4.0                           ## seconds before judging: loading and first shaders do not count
 var _first := 0.0                          ## typical frame at full quality
@@ -36,10 +37,12 @@ func _process(_delta: float) -> void:
 		_rest -= minf(dt, 0.1)
 		return
 	_times.append(dt)
-	if _times.size() < LOOK:
+	_span += dt
+	if _times.size() < LOOK and (_span < 5.0 or _times.size() < 8):
 		return
 	_times.sort()
-	var typical := _times[LOOK / 2]
+	var typical := _times[_times.size() / 2]
+	_span = 0.0
 	_times.clear()
 	if not _settled and not _hands_off and typical > SLOW:
 		_step(typical)

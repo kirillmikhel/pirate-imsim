@@ -46,23 +46,21 @@ func _ready() -> void:
 func start(c: Captain) -> void:
 	captain = c
 	_ship = c.ship
+	yaw = wrapf(_yaw_of(c.global_transform) - _yaw_of(_frame_of(_ship, false)), -PI, PI)    # behind the captain, aboard or not yet
 	_frame = _frame_of(_ship, true)
 	_pivot = _frame.affine_inverse() * (c.global_position + Vector3.UP * 1.6)
 	make_current()
 
 # --- mouse ---------------------------------------------------------------------
-var _mouse_since := 0
+var _held_frames := 0
 
 func has_mouse() -> bool:
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		_mouse_since = Time.get_ticks_msec()
-		return Probe.active
-	return true
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Probe.active
 
 func _input(event: InputEvent) -> void:
 	if not event is InputEventMouseMotion or not has_mouse() or Game.ui_open:
 		return
-	if not Probe.active and Time.get_ticks_msec() - _mouse_since < 120:   # browsers may report the jump to the middle as a move
+	if not Probe.active and _held_frames < 4:          # browsers may report the jump to the middle as a move
 		return
 	var s: float = SENS * Game.settings.mouse * (fov / 66.0)
 	yaw = wrapf(yaw - event.screen_relative.x * s, -PI, PI)
@@ -136,6 +134,7 @@ func _process(delta: float) -> void:
 	if captain == null or not captain.is_inside_tree():
 		return
 	just_captured = maxf(0.0, just_captured - delta)
+	_held_frames = _held_frames + 1 if has_mouse() else 0
 	var was := mode
 	mode = _pick_mode()
 	if mode == "helm" and was != "helm":
@@ -252,9 +251,9 @@ func _change_ship(s: Ship) -> void:
 	if s == _ship:
 		return
 	var old := _frame
+	yaw = wrapf(yaw + _yaw_of(_frame_of(_ship, false)) - _yaw_of(_frame_of(s, false)), -PI, PI)   # true headings: a ship just placed is drawn turning
 	_ship = s
 	_frame = _frame_of(s, true)
-	yaw = wrapf(yaw + _yaw_of(old) - _yaw_of(_frame), -PI, PI)
 	_pivot = _frame.affine_inverse() * (old * _pivot)
 	_peek = {}
 
