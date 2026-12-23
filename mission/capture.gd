@@ -104,6 +104,7 @@ func _to_cell() -> void:
 	_pass_time(1.1, 9.8)
 	kit.cage.door.repair()
 	c.go_aboard(prison)
+	c._change_parent(prison)           # at once: the ship they were on is about to be moved from under them
 	c.place(prison.to_global(kit.cage.inner.position + Vector3(1.0, 0.05, 0.9)), prison.global_basis.x)
 	# the prisoner goes back where he was if they could lay hands on him
 	var pr := night.prisoner
@@ -113,12 +114,15 @@ func _to_cell() -> void:
 		pr.set("following", false)
 		pr.bound = true
 		pr.go_aboard(prison)
+		pr._change_parent(prison)
 		pr.place(prison.mark("prisoner") + Vector3.UP * 0.05)
 	_settle(prison)
 	_settle(night.ships.frigate)
 	var back: Ship = night.ships.frigate
 	if _afloat(back) and back.global_position.distance_to(World.PLACES.frigate_anchor) > 60.0:
 		_move_ship(back, World.PLACES.frigate_anchor, Vector3(-1, 0, 0))
+	if _afloat(back) and night.frigate_captain:
+		night.frigate_captain.rest()
 	if taken:
 		_take_sloop(sloop, prison)
 	var boat: Ship = night.ships.rowboat
@@ -175,7 +179,7 @@ func _settle(s: Ship) -> void:
 			p.call("dismiss")
 		if "wanted" in p:
 			p.get("wanted").clear()
-	if s == night.ships.frigate and night.frigate_captain and night.frigate_captain.get("awareness"):
+	if s == night.ships.frigate and night.frigate_captain:
 		night.frigate_captain.awareness.floor_level = 0
 		night.frigate_captain.awareness.calm()
 
@@ -185,6 +189,8 @@ func _take_sloop(sloop: Ship, prison: Ship) -> void:
 	sloop.rudder = 0.0
 	sloop.anchor_down = true
 	night._flag(sloop, "navy")
+	if night.frigate_captain:
+		night.frigate_captain.cleared[sloop] = Sea.time + 400.0
 	var i := 0
 	for id in night.crew:
 		var p: Person = night.crew[id]
@@ -221,6 +227,7 @@ func _to_shore() -> void:
 	_pass_time(0.9, 10.6)
 	var beach := find_shore(from)
 	c.go_aboard(null)
+	c._change_parent(Game.world)
 	c.place(beach + Vector3.UP * 0.3)
 	var water := find_water(beach, 0.9, 2.5)
 	var boat := night._ship("fishing_boat_%d" % times, "rowboat", "a fishing boat", "free", water, Vector3(-1, 0, 0))

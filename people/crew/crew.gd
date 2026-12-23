@@ -53,6 +53,7 @@ func _listen_for_signal(ev: Dictionary) -> void:
 	if ev.source is Person and ev.source.faction == "crew" and ev.source.ship != ship and Sim.hearing(ev, eye(), ship) > 0.0:
 		obey("signal", ev.source, null, true)
 
+const SHIP_WORK := ["make_sail", "shorten_sail", "weigh_anchor", "drop_anchor", "steer", "to_stations", "patch"]
 const IDLE_TALK := ["idle", "unsettled", "odd_voice", "odd_whistle", "odd_gun", "odd_splash", "notice_heard", "notice_dark", "look_nothing", "search", "search_on", "search_friend", "search_join", "search_end", "fear_omen", "fear_dark", "relieved"]
 
 ## Nobody chats about pitch and shares with a frigate behind them.
@@ -76,6 +77,8 @@ func obey(order: String, from: Person, target: Variant, answers := false) -> voi
 	_due.append([Sea.time + (0.35 if trust >= 0.35 else 2.5), order, from, target, answers])
 
 func _carry_out(order: String, from: Person, target: Variant, answers: bool) -> void:
+	if ship and ship != home and order in SHIP_WORK and from.ship == ship and not ship is Rowboat:      # told to work a prize: she is ours now
+		_adopt(ship)
 	var b := bill
 	var line := order
 	b.at_ease = false if order != "at_ease" else true
@@ -181,17 +184,35 @@ func _decide() -> String:
 			_due.remove_at(i)
 			_carry_out(o[1], o[2], o[3], o[4])
 	if ship and ship != home and ship == Game.player_ship:      # the captain has a new vessel, and so have we
-		home = ship
-		bill = _bill_of(ship)
+		_adopt(ship)
 	if ship == home:
 		bill.assign()
 	watch.think()
+	if foe and not surrendered and ship and _hopeless():
+		errands.give_in()
 	var leader := travel.leader
 	if leader and is_instance_valid(leader) and awareness.level >= 1 and foe == null and leader.ship != home:
 		awareness.meter = minf(awareness.meter, 0.9)            # on somebody else's deck we are the noise in the dark
 	if leader and foe and leader.ship != home and not leader.weapon_out and not (foe is Npc and foe.awareness.level >= 3) and health > 95.0:
 		return "follow"                                           # quiet until the captain, or the enemy, is not
 	return super()
+
+## Brave, not mad: hurt and outnumbered they yield, unless the captain is fighting beside them.
+func _hopeless() -> bool:
+	if health > 55.0:
+		return false
+	var ours := 0
+	var theirs := 0
+	for p in ship.people():
+		if p.can_act() and not p.get("surrendered"):
+			ours += 1 if p.faction == "crew" else 0
+			theirs += 1 if p.faction == "navy" else 0
+	return theirs >= ours and (health < 35.0 or not (Game.captain.ship == ship and Game.captain.weapon_out))
+
+func _adopt(s: Ship) -> void:
+	home = s
+	bill = _bill_of(s)
+	travel.leader = null
 
 func _bill_of(s: Ship) -> Watchbill:
 	for o in Senses.people():

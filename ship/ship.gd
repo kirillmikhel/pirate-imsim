@@ -403,6 +403,7 @@ func _anchor_work(delta: float) -> void:
 
 func grapple(o: Ship) -> void:
 	grappled = o
+	GrappleLine.hook(self, o)
 	Sim.make_noise(global_position, "thud", self)
 
 func cast_off() -> void:

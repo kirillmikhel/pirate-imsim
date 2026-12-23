@@ -7,6 +7,7 @@ signal spyglass(target: Ship)                      ## the lookout is studying th
 signal challenge(target: Ship, text: String)       ## answer with hail(...) before time runs out
 signal guns_warning(side: String, seconds: float)  ## linstocks are lit on this side ("p", "s", "chaser")
 signal boarding(target: Ship, party: Array)
+signal taken(target: Ship)                          ## the prize is in our hands
 signal lost(target: Ship)
 signal aground_by_mistake
 signal gave_up(report: Dictionary)
@@ -62,6 +63,9 @@ var _shots := 0
 var _cargo_seen := {}
 var _party: Array = []
 var _party_sent := false
+var _hooks_after := 0.0                            ## the lines were cut: it takes time to throw new ones
+var _fought := 0.0
+var _searched := 0.0
 var _report_due := false
 var _quiet_until := 0.0
 var _reef_sight := 150.0
@@ -164,12 +168,13 @@ func _suspicion(s: Dictionary) -> float:
 			return 2.0
 		return 1.0
 	# A flag that changes under our eyes, or that something visible contradicts, is a lie.
-	if t.has("flag"):
+	var trusted: bool = cleared.get(o, -1.0) > Sea.time and not foes.has(o)      # a prize with our own men in her
+	if t.has("flag") and not trusted:
 		var known = _flags.get(o)
 		if known and known.flag != t.flag and Sea.time - known.at < 6.0:
 			_caught(o, "She has changed her colours! She is false!")
 		_flags[o] = {"flag": t.flag, "at": Sea.time}
-	if ShipLookout.contradicted(t):
+	if ShipLookout.contradicted(t) and not trusted:
 		_caught(o, "Those are no navy men!")
 	if foes.has(o) and (t.has("hull") or o == quarry):
 		return 3.0
@@ -461,10 +466,12 @@ func _chase(delta: float) -> void:
 	var gap := 1e9
 	if d < 60.0:
 		gap = ShipContact.closest(ship, quarry).gap
-	if gap < 7.0 and (s.vel - ship.velocity_world()).length() < 4.0 and not quarry is Rowboat:
+	if Sea.time > _hooks_after and gap < 7.0 and (s.vel - ship.velocity_world()).length() < 4.0 and not quarry is Rowboat:
 		ship.grapple(quarry)
 		_go("board")
 		_work = 0.0
+		_fought = Sea.time
+		_searched = 0.0
 		_party_sent = false
 		_speak("Grapples away! Boarders, make ready!")
 		return
@@ -637,6 +644,7 @@ func _fire(side: String) -> void:
 func _board(delta: float) -> void:
 	pilot.heave_to()
 	if quarry == null or not is_instance_valid(quarry) or quarry.gone or ship.grappled != quarry:
+		_hooks_after = Sea.time + 25.0
 		_go("search")
 		return
 	awareness.force(Awareness.HOSTILE, quarry.global_position)
@@ -649,6 +657,66 @@ func _board(delta: float) -> void:
 		_speak("Board her!")
 		for i in _party.size():
 			cross(_party[i], quarry, i)
+
+	elif _party_sent:
+		_hold_prize(delta)
+
+## Whoever yields is tied. When nobody is left standing they go through her room by room, and then she is theirs.
+func _hold_prize(delta: float) -> void:
+	_party = _party.filter(func(p): return is_instance_valid(p) and p.can_act() and p.ship == quarry)
+	if _party.is_empty():
+		if _work > 40.0:                               # beaten off: think twice before sending more
+			ship.cast_off()
+		return
+	for p in quarry.people():
+		if p.faction == _party[0].faction or p.dead or p.bound:
+			continue
+		var near := _party.any(func(m): return m.global_position.distance_to(p.global_position) < 5.0)
+		if (p.get("surrendered") or p.unconscious > 0.0) and near and p != Game.captain:
+			Bonds.tie(p)
+		elif _party.any(func(m): return m.awareness.level >= Awareness.HOSTILE and m.foe == p) or p.can_act() and p.weapon_out:
+			_fought = Sea.time
+	if Sea.time - _fought < 8.0:
+		return
+	var before := int(_searched / 12.0)
+	_searched += delta
+	var rooms: Array = quarry.layout.rooms.keys()
+	if int(_searched / 12.0) != before or _searched <= delta:
+		for i in _party.size():
+			var r: Dictionary = quarry.layout.rooms[rooms[(before + i) % rooms.size()]]
+			var mid: Vector3 = r.aabb.get_center()
+			_party[i].order_to(quarry.nav.nearest_pos(Vector3(mid.x, r.floor, mid.z)))
+	if _searched > 12.0 * rooms.size() + 12.0:
+		_speak("She's ours. Two hands stay with the prize. Cast off!")
+		for i in range(2, _party.size()):
+			cross(_party[i], ship, i)
+		for i in mini(2, _party.size()):
+			_party[i].post = quarry.layout.marks[["helm", "lookout"][i]]
+			_party[i].home = quarry
+			_party[i].stay_put()
+		quarry.sail_set = 0.0
+		quarry.anchor_down = true
+		ship.cast_off()
+		cleared[quarry] = Sea.time + 400.0
+		taken.emit(quarry)
+		awareness.floor_level = Awareness.CALM
+		_give_up()
+		wanted.clear()
+		awareness.calm()
+
+## The night went on without her: back at her berth with her anchor down.
+func rest() -> void:
+	ship.cast_off()
+	ship.sail_set = 0.0
+	ship.anchor_down = true
+	guns_ready.clear()
+	foes.clear()
+	quarry = null
+	alarm = false
+	wanted.clear()
+	awareness.floor_level = Awareness.CALM
+	awareness.calm()
+	_go("watch")
 
 func _choose_party() -> Array:
 	var out: Array = []
