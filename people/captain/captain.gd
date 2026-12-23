@@ -186,7 +186,10 @@ func pace() -> float:
 func blocking_now() -> bool:
 	return fight.blocking
 
+var _air := 0.0                               ## seconds off the ground; a bobbing boat gives a few hundredths, a jump more
+
 func _walk(delta: float) -> void:
+	_air = 0.0 if on_floor else _air + delta
 	aiming = tools.wants_aim()
 	if _pressed("sneak"):
 		sneaking = not sneaking
@@ -201,7 +204,7 @@ func _walk(delta: float) -> void:
 		if on_floor and carrying == null:
 			jump_now = true
 			sneaking = false
-	elif not on_floor and dir.length() > 0.5 and carrying == null and try_mantle(dir.normalized(), 0.95):
+	elif _air > 0.18 and dir.length() > 0.5 and carrying == null and try_mantle(dir.normalized(), 0.95):
 		return
 	var target := dir * pace()
 	if (sneaking or ship is Rowboat) and on_floor and target.length() > 0.1 and _edge_ahead(target.normalized()):
