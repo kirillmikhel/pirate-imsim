@@ -89,6 +89,8 @@ static func clear(from: Vector3, to: Vector3) -> bool:
 
 ## Line of sight to the head or chest.
 static func sees(viewer: Person, target: Person) -> bool:
+	if viewer.ship and target.ship != viewer.ship and viewer.position.y + 1.6 < viewer.ship.waterline() + 0.4:
+		return false                               # the hold has no windows
 	return clear(viewer.eye(), target.eye()) or clear(viewer.eye(), target.chest())
 
 ## Everything unusual that can be seen anywhere, twice a second for everybody together.

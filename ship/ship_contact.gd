@@ -145,6 +145,8 @@ static func hulls(s: Ship, delta: float) -> Vector3:
 	return push
 
 static func _crash(a: Ship, b: Ship, v: float, at: Vector3) -> void:
+	if a.get("moored_to") == b or b.get("moored_to") == a or a.get("towed_by") == b or b.get("towed_by") == a:
+		return                                     # her own line pulls her in, against fenders
 	if Sea.time - a.last_crash < 2.0 or Sea.time - b.last_crash < 2.0:
 		return
 	a.last_crash = Sea.time
@@ -154,11 +156,13 @@ static func _crash(a: Ship, b: Ship, v: float, at: Vector3) -> void:
 		Sim.make_noise(at, "thud", a if a.layout_id == "rowboat" else b, clampf(0.5 + v * 0.25, 0.5, 1.6))
 	else:
 		Sim.make_noise(at, "break", a, 1.0 + v * 0.3)
+	if v < 3.2 and "rowboat" in [a.layout_id, b.layout_id]:
+		return
 	Game.fx.emit("splinters", at, clampf(v * 0.3, 0.5, 2.0))
 	Stim.emit(Stim.FORCE, at + Vector3.UP * 1.5, 6.0, v * 3.0, a, true)
 	for pair in [[a, b], [b, a]]:
 		var s: Ship = pair[0]
 		var share: float = pair[1].spec.mass / (pair[1].spec.mass + s.spec.mass)
 		var force := v * share
-		if force > 1.0:
+		if force > (3.2 if s.layout_id == "rowboat" else 1.0):      # a boat bumps off at rowing speed; run down, she is matchwood
 			s.breach(at - Vector3.UP * 0.25, clampf(force / 5.0, 0.15, 1.2))

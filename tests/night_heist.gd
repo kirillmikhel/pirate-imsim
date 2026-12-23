@@ -201,6 +201,8 @@ func _get_in() -> bool:
 	if c.swimming:
 		var foot := r.points[0]
 		await swim(func() -> Vector3: return s.to_global(foot), 1.3, 40.0)
+	elif c.ship is Rowboat:                          # to the end of the boat nearest the ladder
+		await Drive.walk_to(p, func() -> Vector3: return c.ship.to_global(Vector3(0, 0, clampf(c.ship.to_local(s.to_global(r.points[0])).z, -1.7, 1.7))), 0.3, 4.0)
 	await p.shot("heist_way_" + route)
 	if not await climb(r): return false
 	if s.room_at(c.global_position + Vector3.UP * 0.1) != ROOM[route]: return await stuck("came out in the wrong place")
@@ -311,7 +313,8 @@ func _home() -> void:
 	if boat.towed_by:                                         # into the boat from the water, and out again
 		c.place(boat.to_global(Vector3(2.4, -1.0, 0.3)))
 		await p.wait(0.6)
-		for i in 10:
+		for i in 6:
+			p.hold('forward'); await p.wait(0.6); p.release('forward')
 			await Drive.turn_to(p, boat.global_position - c.global_position)
 			await p.press("jump"); await p.wait(0.5)
 			if c.ship == boat: break
