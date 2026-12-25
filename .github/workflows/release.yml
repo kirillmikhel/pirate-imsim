@@ -32,7 +32,7 @@ jobs:
           path: |
             ~/bin/godot
             ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT }}-web-win-linux
+          key: godot-${{ env.GODOT }}-web-win-linux-mac
 
       - name: Install Godot and its export templates
         if: steps.godot.outputs.cache-hit != 'true'
@@ -44,7 +44,7 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           mv "/tmp/godot/Godot_v$GODOT-stable_linux.x86_64" ~/bin/godot
           unzip -qj /tmp/templates.zip 'templates/web_nothreads*' templates/version.txt \
-            'templates/windows_release_x86_64*' templates/linux_release.x86_64 \
+            'templates/windows_release_x86_64*' templates/linux_release.x86_64 templates/macos.zip \
             -d ~/.local/share/godot/export_templates/$GODOT.stable
 
       - name: Import assets
@@ -54,7 +54,7 @@ jobs:
         run: tools/play.sh tests/core_deck.gd
 
       - name: Export
-        run: tools/export.sh Web Windows Linux
+        run: tools/export.sh Web Windows Linux macOS
 
       - name: Upload to itch.io
         env:
@@ -64,6 +64,32 @@ jobs:
           curl -fsSL -o /tmp/butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
           unzip -q /tmp/butler.zip -d /tmp/butler && chmod +x /tmp/butler/butler
           version=$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}
-          for pair in web:html5 windows:windows linux:linux; do
+          for pair in web:html5 windows:windows linux:linux macos:mac; do
             /tmp/butler/butler push "build/UnderDarkSail-${pair%%:*}.zip" "$ITCH:${pair##*:}" --userversion "$version"
           done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: build/UnderDarkSail-macos.zip
+          retention-days: 3
+
+  # The Mac app is built on Linux, so start it once on a real Mac.
+  mac_starts:
+    needs: release
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos
+      - name: Signature and start
+        run: |
+          unzip -q UnderDarkSail-macos.zip
+          codesign --verify --deep --verbose=2 UnderDarkSail.app
+          "UnderDarkSail.app/Contents/MacOS/Under Dark Sail" --headless --quit-after 300 2>&1 | tee start.log
+          ! grep -E "SCRIPT ERROR|^ERROR" start.log
+      - name: Start with a window (the runner may have no graphics)
+        continue-on-error: true
+        run: |
+          "UnderDarkSail.app/Contents/MacOS/Under Dark Sail" --audio-driver Dummy --quit-after 200
